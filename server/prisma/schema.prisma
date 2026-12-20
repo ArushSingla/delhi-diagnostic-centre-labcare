@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String        @id @default(cuid())
+  name                 String
+  email                String        @unique
+  passwordHash         String
+  role                 UserRole      @default(LAB_TECHNICIAN)
+  patient              Patient?
+  assignedAppointments Appointment[] @relation("TechnicianAppointments")
+  assignedReports      Report[]      @relation("TechnicianReports")
+  notifications        Notification[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  patientCode  String        @unique
+  fullName     String
+  dateOfBirth  DateTime?
+  gender       String?
+  phone        String
+  email        String?
+  address      String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+  reports      Report[]
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId       String?       @unique
+
+  @@index([phone])
+  @@index([fullName])
+}
+
+model Test {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  name            String
+  category        String
+  description     String?
+  pricePaise      Int
+  sampleType      String
+  preparation     String?
+  turnaroundHours Int?
+  active          Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  reportItems     ReportTest[]
+  appointmentItems AppointmentTest[]
+}
+
+model TestPackage {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  pricePaise  Int
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Report {
+  id                   String         @id @default(cuid())
+  reportNumber         String         @unique
+  patientId            String
+  status               ReportStatus   @default(DRAFT)
+  pdfStorageKey        String?
+  qrTokenHash          String?        @unique
+  accessPinHash        String?
+  publishedAt          DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  aiExplanation        AIExplanation?
+  patient              Patient        @relation(fields: [patientId], references: [id])
+  tests                ReportTest[]
+  assignedTechnicianId String?
+  assignedTechnician   User?          @relation("TechnicianReports", fields: [assignedTechnicianId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([assignedTechnicianId])
+}
+
+model ReportTest {
+  id             String   @id @default(cuid())
+  reportId       String
+  testId         String
+  resultValue    String?
+  unit           String?
+  referenceRange String?
+  flag           String?
+  technicianNote String?
+  createdAt      DateTime @default(now())
+  report         Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  test           Test     @relation(fields: [testId], references: [id])
+
+  @@index([reportId])
+}
+
+model Appointment {
+  id                   String            @id @default(cuid())
+  patientId            String
+  scheduledAt          DateTime
+  status               AppointmentStatus @default(REQUESTED)
+  notes                String?
+  paymentMethod        String            @default("COD")
+  paymentStatus        String            @default("PENDING_COLLECTION")
+  paymentAmountPaise   Int               @default(0)
+  paymentGatewayOrderId   String?
+  paymentGatewayPaymentId String?         @unique
+  paymentUpdatedAt     DateTime?
+  createdAt            DateTime          @default(now())
+  patient              Patient           @relation(fields: [patientId], references: [id])
+  assignedTechnicianId String?
+  assignedTechnician   User?             @relation("TechnicianAppointments", fields: [assignedTechnicianId], references: [id], onDelete: SetNull)
+  requestedTests       AppointmentTest[]
+
+  @@index([scheduledAt, status])
+  @@index([assignedTechnicianId])
+}
+
+
+model AppointmentTest {
+  id            String      @id @default(cuid())
+  appointmentId String
+  testId        String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  test          Test        @relation(fields: [testId], references: [id])
+
+  @@unique([appointmentId, testId])
+  @@index([testId])
+}
+
+model AIExplanation {
+  id            String   @id @default(cuid())
+  reportId      String   @unique
+  explanation   String
+  modelName     String?
+  reviewedByLab Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  report        Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  resource    String
+  resourceId  String
+  createdAt   DateTime @default(now())
+
+  @@index([resource, resourceId])
+  @@index([createdAt])
+}
+
+enum UserRole {
+  ADMIN
+  LAB_TECHNICIAN
+  PATIENT
+}
+
+enum ReportStatus {
+  DRAFT
+  PROCESSING
+  SUBMITTED
+  VERIFIED
+  PUBLISHED
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("APPOINTMENT_BOOKED")
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}

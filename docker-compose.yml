@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: labcare-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: medical_lab
+    ports:
+      - "5432:5432"
+    volumes:
+      - labcare_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d medical_lab"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: labcare-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: "postgresql://postgres:password@postgres:5432/medical_lab?schema=public"
+      CLIENT_ORIGIN: "http://localhost:5173"
+      PUBLIC_APP_URL: "http://localhost:5173"
+      JWT_SECRET: "labcare-enterprise-production-jwt-key-2026"
+    ports:
+      - "4000:4000"
+    volumes:
+      - labcare_uploads:/app/uploads
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: labcare-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "5173:80"
+
+volumes:
+  labcare_pgdata:
+  labcare_uploads:

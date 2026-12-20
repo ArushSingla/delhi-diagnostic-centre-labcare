@@ -1,0 +1,28 @@
+{
+  "name": "delhi-diagnostic-centre-labcare",
+  "version": "1.0.0",
+  "description": "Full-Stack NABL Diagnostic Laboratory & Pathology Management System",
+  "private": true,
+  "scripts": {
+    "dev": "npm run dev:all",
+    "dev:all": "node -e \"const { spawn } = require('child_process'); const s = spawn('npm', ['run', 'dev'], { cwd: './server', stdio: 'inherit', shell: true }); const c = spawn('npm', ['run', 'dev'], { cwd: './client', stdio: 'inherit', shell: true }); process.on('SIGINT', () => { s.kill(); c.kill(); process.exit(); });\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "test:backend": "npm run test:backend --prefix server",
+    "health": "npm run health --prefix server",
+    "db:status": "npm run db:status --prefix server",
+    "db:backup": "npm run db:backup --prefix server",
+    "db:studio": "npm run db:studio --prefix server",
+    "build": "npm run build --prefix client",
+    "seed": "npm run seed --prefix server"
+  },
+  "keywords": [
+    "diagnostic-lab",
+    "pathology",
+    "lims",
+    "healthcare",
+    "nabl"
+  ],
+  "author": "Delhi Diagnostic Centre",
+  "license": "Commercial"
+}
