@@ -1,9 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { BrowserRouter } from "react-router-dom";
 
-const App = dynamic(() => import("../client/src/App.jsx"), {
+const BrowserApp = dynamic(() => import("./BrowserApp.jsx"), {
   ssr: false,
   loading: () => (
     <div
@@ -22,9 +21,5 @@ const App = dynamic(() => import("../client/src/App.jsx"), {
 });
 
 export default function ClientShell() {
-  return (
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  );
+  return <BrowserApp />;
 }

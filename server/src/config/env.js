@@ -1,5 +1,20 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __envDir = path.dirname(fileURLToPath(import.meta.url));
+// Load root .env (default cwd) first, then server/.env without overriding existing vars
+dotenv.config();
+for (const candidate of [
+  path.resolve(__envDir, "../../.env"),
+  path.resolve(process.cwd(), "server/.env"),
+]) {
+  if (fs.existsSync(candidate)) {
+    dotenv.config({ path: candidate });
+  }
+}
 
 const isProd = process.env.NODE_ENV === "production";
 
