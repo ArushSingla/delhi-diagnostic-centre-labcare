@@ -39,7 +39,11 @@ export const config = {
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   publicAppUrl: process.env.PUBLIC_APP_URL || process.env.CLIENT_ORIGIN || "http://localhost:5173",
   databaseUrl: process.env.DATABASE_URL,
-  googleClientId: process.env.GOOGLE_CLIENT_ID || "",
+  googleClientId: (
+    process.env.GOOGLE_CLIENT_ID ||
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+    ""
+  ).trim(),
   aiApiUrl: process.env.AI_API_URL || "https://api.groq.com/openai/v1/chat/completions",
   groqApiKey: process.env.GROQ_API_KEY || "",
   aiModel: process.env.AI_MODEL || "openai/gpt-oss-120b",

@@ -2940,7 +2940,7 @@ function PublicBooking() {
 
   return (
     <div className="public-page" style={{ padding: "40px 16px" }}>
-      {authToken && user && (
+      {token && user && (
         <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <button
             type="button"
@@ -7146,6 +7146,8 @@ function Login({ onLogin, token }) {
 
     const initGoogleButton = () => {
       if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      const containerWidth = googleBtnRef.current.clientWidth || 320;
+      const btnWidth = Math.max(220, Math.min(360, containerWidth));
       window.google.accounts.id.initialize({
         client_id: googleConfig.googleClientId,
         callback: async (response) => {
@@ -7175,9 +7177,15 @@ function Login({ onLogin, token }) {
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: "outline",
         size: "large",
-        width: 360,
-        text: isRegister ? "signup_with" : "signin_with",
+        shape: "rectangular",
+        width: btnWidth,
+        text: isRegister ? "signup_with" : "continue_with",
+        logo_alignment: "left",
       });
+    };
+
+    const handleScriptError = () => {
+      setError("Could not load Google Sign-In script. Check your internet connection or ad-blocker.");
     };
 
     if (window.google?.accounts?.id) {
@@ -7188,7 +7196,11 @@ function Login({ onLogin, token }) {
     const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
     if (existingScript) {
       existingScript.addEventListener("load", initGoogleButton);
-      return () => existingScript.removeEventListener("load", initGoogleButton);
+      existingScript.addEventListener("error", handleScriptError);
+      return () => {
+        existingScript.removeEventListener("load", initGoogleButton);
+        existingScript.removeEventListener("error", handleScriptError);
+      };
     }
 
     const script = document.createElement("script");
@@ -7196,6 +7208,7 @@ function Login({ onLogin, token }) {
     script.async = true;
     script.defer = true;
     script.onload = initGoogleButton;
+    script.onerror = handleScriptError;
     document.head.appendChild(script);
   }, [googleConfig, mode, isRegister, onLogin]);
 
@@ -7281,6 +7294,33 @@ function Login({ onLogin, token }) {
                   ? "Enter the 6-digit code sent to your email and choose a new password."
                   : "Patients, laboratory staff and pathologists login here."}
         </p>
+
+        {(mode === "login" || mode === "register") && (
+          <div style={{ marginTop: 8, marginBottom: 4 }}>
+            {googleConfig.googleEnabled ? (
+              <div ref={googleBtnRef} style={{ display: "flex", justifyContent: "center", width: "100%", minHeight: 44 }} />
+            ) : (
+              <div
+                style={{
+                  textAlign: "center",
+                  fontSize: 12,
+                  color: "#64748b",
+                  background: "#f8fafc",
+                  border: "1px dashed #cbd5e1",
+                  borderRadius: 8,
+                  padding: "10px 12px",
+                }}
+              >
+                Google Sign-In is ready — add <code>GOOGLE_CLIENT_ID</code> in <code>server/.env</code> (or Vercel Environment Variables) and restart to activate it.
+              </div>
+            )}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0 12px", color: "#94a3b8", fontSize: 11.5, fontWeight: 600 }}>
+              <span style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+              <span>OR CONTINUE WITH EMAIL</span>
+              <span style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+            </div>
+          </div>
+        )}
 
         <form onSubmit={submit}>
           {isRegister && (
@@ -7401,33 +7441,6 @@ function Login({ onLogin, token }) {
                       : "Sign In"}
           </button>
         </form>
-
-        {(mode === "login" || mode === "register") && (
-          <div style={{ marginTop: 14 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "12px 0", color: "#94a3b8", fontSize: 12 }}>
-              <span style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
-              <span>OR</span>
-              <span style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
-            </div>
-            {googleConfig.googleEnabled ? (
-              <div ref={googleBtnRef} style={{ display: "flex", justifyContent: "center" }} />
-            ) : (
-              <div
-                style={{
-                  textAlign: "center",
-                  fontSize: 12,
-                  color: "#64748b",
-                  background: "#f8fafc",
-                  border: "1px dashed #cbd5e1",
-                  borderRadius: 8,
-                  padding: "8px 12px",
-                }}
-              >
-                Google Sign-In is ready — add <code>GOOGLE_CLIENT_ID</code> to <code>server/.env</code> and restart the server to activate it.
-              </div>
-            )}
-          </div>
-        )}
 
         <div style={{ textAlign: "center", marginTop: 18, fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
           {mode === "login" && (

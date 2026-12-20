@@ -3,7 +3,7 @@ import { config } from "../config/env.js";
 export function errorHandler(err, _req, res, _next) {
   console.error("Unhandled Server Error:", err?.message || err);
 
-  if (err?.statusCode && err.statusCode >= 400 && err.statusCode < 500) {
+  if (err?.statusCode && ((err.statusCode >= 400 && err.statusCode < 500) || err.statusCode === 503)) {
     return res.status(err.statusCode).json({ error: err.message });
   }
 

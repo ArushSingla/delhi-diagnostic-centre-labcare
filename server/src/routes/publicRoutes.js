@@ -45,7 +45,7 @@ async function calculateServerOrderAmount({ testIds = [], packageId = null, coll
   }
 
   const isHome = collectionType === "HOME" || (typeof notes === "string" && notes.includes("HOME PICKUP"));
-  const homeFeePaise = isHome && baseTotalPaise < 50000 && baseTotalPaise > 0 ? 15000 : 0;
+  const homeFeePaise = isHome && baseTotalPaise < 50000 && baseTotalPaise > 0 ? 10000 : 0;
   return {
     selectedTests,
     isHome,
