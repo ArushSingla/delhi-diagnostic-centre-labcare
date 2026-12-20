@@ -47,19 +47,14 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
-    // Ensure a single copy of React Router (and client React) is bundled across
-    // app/ and client/src/ even when client/node_modules is present locally.
-    // Never alias `react` on the server — Next.js needs its bundled RSC React.
+    // Ensure a single copy of React Router & icons is bundled across app/ and
+    // client/src/ even when client/node_modules is present locally.
+    // Never alias `react` or `react-dom` — Next.js 15 App Router requires its
+    // bundled React 19 (with React.use / React.cache) on both server and client.
     config.resolve.alias = {
       ...config.resolve.alias,
       "react-router-dom": path.resolve(__dirname, "node_modules/react-router-dom"),
       "lucide-react": path.resolve(__dirname, "node_modules/lucide-react"),
-      ...(isServer
-        ? {}
-        : {
-            react: path.resolve(__dirname, "node_modules/react"),
-            "react-dom": path.resolve(__dirname, "node_modules/react-dom"),
-          }),
     };
     if (isServer) {
       const existing = Array.isArray(config.externals)
