@@ -9,6 +9,7 @@ import { communicationService } from "../services/communicationService.js";
 import { pdfService } from "../services/pdfService.js";
 import { pickLeastLoadedTechnician } from "../services/dispatchService.js";
 import { sanitizeReportForPublic } from "../utils/sanitize.js";
+import { validatePasswordStrength } from "../utils/authCrypto.js";
 
 const router = Router();
 
@@ -63,8 +64,9 @@ router.patch(
 
     let passwordHash;
     if (password && String(password).trim()) {
-      if (String(password).length < 8) {
-        return res.status(400).json({ error: "Password must be at least 8 characters" });
+      const pwError = validatePasswordStrength(password);
+      if (pwError) {
+        return res.status(400).json({ error: pwError });
       }
       if (!currentPassword) {
         return res.status(400).json({ error: "Current password is required to change password" });
@@ -117,12 +119,21 @@ router.patch(
       const userUpdate = {};
       if (fullName) userUpdate.name = String(fullName).trim();
       if (nextEmail) userUpdate.email = nextEmail;
-      if (passwordHash) userUpdate.passwordHash = passwordHash;
+      if (passwordHash) {
+        userUpdate.passwordHash = passwordHash;
+        userUpdate.tokenVersion = { increment: 1 };
+      }
 
       if (Object.keys(userUpdate).length > 0) {
         await tx.user.update({
           where: { id: req.user.id },
           data: userUpdate,
+        });
+      }
+      if (passwordHash) {
+        await tx.session.updateMany({
+          where: { userId: req.user.id, revokedAt: null },
+          data: { revokedAt: new Date() },
         });
       }
 

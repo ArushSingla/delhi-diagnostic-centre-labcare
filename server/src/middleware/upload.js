@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const uploadDir = path.join(__dirname, "../../uploads");
+export const uploadDir = process.env.VERCEL
+  ? path.join("/tmp", "labcare-uploads")
+  : path.join(__dirname, "../../uploads");
 export const prescriptionsDir = path.join(uploadDir, "prescriptions");
 export const reportsDir = path.join(uploadDir, "reports");
 

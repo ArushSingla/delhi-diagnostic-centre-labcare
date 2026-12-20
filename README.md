@@ -14,7 +14,7 @@ Designed to be operated directly by a diagnostic centre or sold as a turnkey B2B
 - **Curated High-Value Health Packages:** 6 pre-configured preventive checkup packages (Executive Full Body, Senior Citizen, Diabetic Care, Women's Hormone, Basic Vitals, Fever Profile) with visible savings badges (Save up to 64%).
 - **Interactive Test Explorer:** Live search across 75+ laboratory investigations with category filters (Hematology, Biochemistry, Diabetes, Endocrinology, Serology, Clinical Pathology).
 - **Payment Processing:** Integrated Razorpay checkout (UPI, Google Pay, PhonePe, Debit/Credit Cards, Net Banking) and Cash on Sample Collection (COD).
-- **WhatsApp Quick Connect:** Floating, pulsing WhatsApp booking widget (`+91 98120 44555`) with pre-filled consultation messages.
+- **WhatsApp Quick Connect:** Floating, pulsing WhatsApp booking widget (`+91 93068 48671`) with pre-filled consultation messages.
 
 ### 2. Clinical Grade Pathology & Reporting
 - **NABL ISO 15189:2012 Standard PDF Reports:** Pixel-perfect, two-color clinical PDF report generation featuring laboratory accreditation headers, demographic boxes, specimen barcode strings, and test observation tables.

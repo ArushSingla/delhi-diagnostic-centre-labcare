@@ -1,4 +1,4 @@
-import "./App.css";
+"use client";
 import React, { useEffect, useState, useMemo, useCallback, createContext, useContext, useRef } from "react";
 import {
   Routes,
@@ -72,7 +72,7 @@ import {
   SAAS_PLANS,
 } from "./constants";
 
-const API = import.meta.env.VITE_API_URL || "/api";
+const API = (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) || "/api";
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
@@ -104,20 +104,26 @@ function fetchPublicPackages() {
   return _cachedPackagesPromise;
 }
 
-// Authenticated invoice viewer/downloader (sends Authorization header via fetch + Blob)
+// Authenticated invoice viewer/downloader (uses HttpOnly session cookie via credentials: "include")
 async function openAuthenticatedInvoice(path) {
-  const token = localStorage.getItem("labcare_token");
-  if (!token) {
-    alert("Please sign in to view or download this invoice.");
-    return;
-  }
   try {
-    const res = await fetch(API + path, {
+    let res = await fetch(API + path, {
+      credentials: "include",
       headers: {
-        Authorization: `Bearer ${token}`,
         Accept: path.includes("format=pdf") ? "application/pdf" : "text/html",
       },
     });
+    if (res.status === 401) {
+      const refreshed = await tryRefreshSession();
+      if (refreshed) {
+        res = await fetch(API + path, {
+          credentials: "include",
+          headers: {
+            Accept: path.includes("format=pdf") ? "application/pdf" : "text/html",
+          },
+        });
+      }
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || "Unable to open invoice");
@@ -167,18 +173,50 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-async function request(path, options = {}) {
-  const token = localStorage.getItem("labcare_token");
+let _refreshInFlight = null;
+async function tryRefreshSession() {
+  if (!_refreshInFlight) {
+    _refreshInFlight = fetch(API + "/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+    })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => {
+        _refreshInFlight = null;
+      });
+  }
+  return _refreshInFlight;
+}
+
+const NO_REFRESH_PATHS = new Set([
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/mfa/verify-login",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+]);
+
+async function request(path, options = {}, _retried = false) {
   const res = await fetch(API + path, {
     ...options,
+    credentials: "include",
     headers: {
       ...(options.body instanceof FormData
         ? {}
         : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
     },
   });
+  if (res.status === 401 && !_retried && !NO_REFRESH_PATHS.has(path)) {
+    const refreshed = await tryRefreshSession();
+    if (refreshed) {
+      return request(path, options, true);
+    }
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "Request failed");
   return data;
@@ -192,36 +230,51 @@ function App() {
   const location = useLocation();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [token, setToken] = useState(localStorage.getItem("labcare_token"));
-  const [user, setUser] = useState(
-    JSON.parse(localStorage.getItem("labcare_user") || "null"),
-  );
+  const [token, setToken] = useState(null);
+  const [user, setUser] = useState(null);
   const [menu, setMenu] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const updateUser = useCallback((nextUser, nextToken) => {
-    if (nextToken) {
-      localStorage.setItem("labcare_token", nextToken);
-      setToken(nextToken);
-    }
-    setUser((prev) => {
-      const merged = { ...prev, ...nextUser };
-      localStorage.setItem("labcare_user", JSON.stringify(merged));
-      return merged;
-    });
+  // Restore session safely via HttpOnly cookie & clear any legacy localStorage JWT
+  useEffect(() => {
+    localStorage.removeItem("labcare_token");
+    localStorage.removeItem("labcare_user");
+    let active = true;
+    request("/auth/me")
+      .then((me) => {
+        if (active && me?.id) {
+          setUser(me);
+          setToken("cookie-session");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null);
+          setToken(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateUser = useCallback((nextUser) => {
+    setUser((prev) => ({ ...prev, ...nextUser }));
   }, []);
 
   const login = useCallback((data) => {
-    localStorage.setItem("labcare_token", data.token);
-    localStorage.setItem("labcare_user", JSON.stringify(data.user));
-    setToken(data.token);
+    setToken("cookie-session");
     setUser(data.user);
     navigate("/");
   }, [navigate]);
 
   const logout = useCallback(() => {
+    fetch(API + "/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => {});
     localStorage.removeItem("labcare_token");
     localStorage.removeItem("labcare_user");
     setToken(null);
@@ -1520,7 +1573,7 @@ function HomePage() {
                 <p>
                   Call: <strong>{LAB_INFO.phone}</strong>
                   <br />
-                  WhatsApp: <strong>+91 98120 44555</strong>
+                  WhatsApp: <strong>+91 93068 48671</strong>
                   <br />
                   Email: {LAB_INFO.reportsEmail}
                 </p>
@@ -2466,7 +2519,7 @@ function PublicInfoPage({ page }) {
             </p>
             <div style={{ margin: "16px 0", display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
               <div>📞 <strong>Phone Helpline:</strong> {LAB_INFO.phone}</div>
-              <div>💬 <strong>WhatsApp Desk:</strong> +91 98120 44555</div>
+              <div>💬 <strong>WhatsApp Desk:</strong> +91 93068 48671</div>
               <div>✉️ <strong>Reports Email:</strong> {LAB_INFO.reportsEmail}</div>
               <div>🕒 <strong>Timings:</strong> {LAB_INFO.hoursWeekday}</div>
             </div>
@@ -3684,10 +3737,14 @@ function PatientPortal() {
 
   async function downloadReport(id, number) {
     try {
-      const token = localStorage.getItem("labcare_token");
-      const resp = await fetch(API + "/patient/reports/" + id + "/pdf", {
-        headers: { Authorization: `Bearer ${token}` },
+      let resp = await fetch(API + "/patient/reports/" + id + "/pdf", {
+        credentials: "include",
       });
+      if (resp.status === 401 && (await tryRefreshSession())) {
+        resp = await fetch(API + "/patient/reports/" + id + "/pdf", {
+          credentials: "include",
+        });
+      }
       if (!resp.ok) throw new Error("Could not download report PDF");
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
@@ -6454,9 +6511,14 @@ function Reports() {
 
   async function download(r) {
     try {
-      const resp = await fetch(API + `/reports/${r.id}/pdf`, {
-        headers: { Authorization: "Bearer " + localStorage.getItem("labcare_token") },
+      let resp = await fetch(API + `/reports/${r.id}/pdf`, {
+        credentials: "include",
       });
+      if (resp.status === 401 && (await tryRefreshSession())) {
+        resp = await fetch(API + `/reports/${r.id}/pdf`, {
+          credentials: "include",
+        });
+      }
       if (!resp.ok) throw new Error("Download failed");
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
@@ -7045,30 +7107,144 @@ function ResultEditor({ report, isAdmin, close, onSaved, onSubmitted }) {
 // ----------------------------------------------------
 function Login({ onLogin, token }) {
   const navigate = useNavigate();
-  const [isRegister, setIsRegister] = useState(false);
+  const [mode, setMode] = useState("login"); // "login" | "register" | "mfa" | "forgot" | "reset"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState("Male");
   const [address, setAddress] = useState("");
+  const [mfaTicket, setMfaTicket] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [info, setInfo] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [googleConfig, setGoogleConfig] = useState({ googleEnabled: false, googleClientId: null });
+  const googleBtnRef = useRef(null);
+
+  const isRegister = mode === "register";
 
   useEffect(() => {
     if (token) navigate("/");
   }, [token, navigate]);
 
+  useEffect(() => {
+    fetch(API + "/auth/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setGoogleConfig(d);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!googleConfig.googleEnabled || !googleConfig.googleClientId) return;
+    if (mode !== "login" && mode !== "register") return;
+    if (!googleBtnRef.current) return;
+
+    const initGoogleButton = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: googleConfig.googleClientId,
+        callback: async (response) => {
+          setBusy(true);
+          setError("");
+          setInfo("");
+          try {
+            const data = await request("/auth/google", {
+              method: "POST",
+              body: JSON.stringify({ credential: response.credential }),
+            });
+            if (data.mfaRequired && data.mfaTicket) {
+              setMfaTicket(data.mfaTicket);
+              setInfo(data.message || "Enter your 6-digit authenticator code.");
+              setMode("mfa");
+              return;
+            }
+            onLogin(data);
+          } catch (err) {
+            setError(err.message || "Google sign-in failed");
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = "";
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: "outline",
+        size: "large",
+        width: 360,
+        text: isRegister ? "signup_with" : "signin_with",
+      });
+    };
+
+    if (window.google?.accounts?.id) {
+      initGoogleButton();
+      return;
+    }
+
+    const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    if (existingScript) {
+      existingScript.addEventListener("load", initGoogleButton);
+      return () => existingScript.removeEventListener("load", initGoogleButton);
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = initGoogleButton;
+    document.head.appendChild(script);
+  }, [googleConfig, mode, isRegister, onLogin]);
+
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError("");
+    setInfo("");
     try {
+      if (mode === "mfa") {
+        const data = await request("/auth/mfa/verify-login", {
+          method: "POST",
+          body: JSON.stringify({ mfaTicket, totpCode }),
+        });
+        onLogin(data);
+        return;
+      }
+      if (mode === "forgot") {
+        const data = await request("/auth/forgot-password", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        setInfo(data.message || "Reset code sent if the account exists.");
+        setMode("reset");
+        return;
+      }
+      if (mode === "reset") {
+        const data = await request("/auth/reset-password", {
+          method: "POST",
+          body: JSON.stringify({ email, code: resetCode, newPassword }),
+        });
+        setInfo(data.message || "Password updated. Please sign in.");
+        setResetCode("");
+        setNewPassword("");
+        setPassword("");
+        setMode("login");
+        return;
+      }
       const endpoint = isRegister ? "/auth/register" : "/auth/login";
       const payload = isRegister
         ? { email, password, name, phone, gender, address }
         : { email, password };
       const data = await request(endpoint, { method: "POST", body: JSON.stringify(payload) });
+      if (data.mfaRequired && data.mfaTicket) {
+        setMfaTicket(data.mfaTicket);
+        setInfo(data.message || "Enter your 6-digit authenticator code.");
+        setMode("mfa");
+        return;
+      }
       onLogin(data);
     } catch (e) {
       setError(e.message);
@@ -7083,11 +7259,27 @@ function Login({ onLogin, token }) {
         <div className="brandmark big" style={{ margin: "0 auto 12px" }}>
           <Activity />
         </div>
-        <h1>{isRegister ? "Create Patient Account" : "Sign In to Your Account"}</h1>
+        <h1>
+          {mode === "register"
+            ? "Create Patient Account"
+            : mode === "mfa"
+              ? "Two-Factor Verification"
+              : mode === "forgot"
+                ? "Forgot Password"
+                : mode === "reset"
+                  ? "Reset Your Password"
+                  : "Sign In to Your Account"}
+        </h1>
         <p>
-          {isRegister
+          {mode === "register"
             ? "Access your diagnostic reports, manage family bookings and download official medical tax receipts."
-            : "Patients, laboratory staff and pathologists login here."}
+            : mode === "mfa"
+              ? "Enter the 6-digit code from your authenticator app to finish signing in."
+              : mode === "forgot"
+                ? "Enter your account email to receive a 6-digit password reset code."
+                : mode === "reset"
+                  ? "Enter the 6-digit code sent to your email and choose a new password."
+                  : "Patients, laboratory staff and pathologists login here."}
         </p>
 
         <form onSubmit={submit}>
@@ -7127,56 +7319,146 @@ function Login({ onLogin, token }) {
             </>
           )}
 
-          <Field label="Email Address *">
-            <input
-              required
-              type="email"
-              placeholder="name@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </Field>
+          {mode !== "mfa" && (
+            <Field label="Email Address *">
+              <input
+                required
+                type="email"
+                placeholder="name@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </Field>
+          )}
 
-          <Field label="Password *">
-            <input
-              required
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </Field>
+          {(mode === "login" || mode === "register") && (
+            <Field label={isRegister ? "Password * (Min 8 chars, letter + number)" : "Password *"}>
+              <input
+                required
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </Field>
+          )}
 
+          {mode === "mfa" && (
+            <Field label="6-Digit Authenticator Code *">
+              <input
+                required
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value)}
+              />
+            </Field>
+          )}
+
+          {mode === "reset" && (
+            <>
+              <Field label="6-Digit Reset Code *">
+                <input
+                  required
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value)}
+                />
+              </Field>
+              <Field label="New Password * (Min 8 chars, letter + number)">
+                <input
+                  required
+                  type="password"
+                  placeholder="••••••••"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+
+          {info && (
+            <div style={{ background: "#f0f9ff", border: "1px solid #bae6fd", color: "#0c4a6e", padding: "8px 12px", borderRadius: 8, fontSize: 12.5, marginBottom: 10 }}>
+              {info}
+            </div>
+          )}
           {error && <div className="error">{error}</div>}
 
           <button className="btn primary full" disabled={busy}>
-            {busy ? "Authenticating..." : isRegister ? "Create My Account" : "Sign In"}
+            {busy
+              ? "Authenticating..."
+              : mode === "register"
+                ? "Create My Account"
+                : mode === "mfa"
+                  ? "Verify Code & Sign In"
+                  : mode === "forgot"
+                    ? "Send Reset Code"
+                    : mode === "reset"
+                      ? "Reset Password"
+                      : "Sign In"}
           </button>
         </form>
 
-        <div style={{ textAlign: "center", marginTop: 18, fontSize: 13 }}>
-          {isRegister ? (
-            <span>
-              Already have an account?{" "}
+        {(mode === "login" || mode === "register") && (
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "12px 0", color: "#94a3b8", fontSize: 12 }}>
+              <span style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+              <span>OR</span>
+              <span style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+            </div>
+            {googleConfig.googleEnabled ? (
+              <div ref={googleBtnRef} style={{ display: "flex", justifyContent: "center" }} />
+            ) : (
+              <div
+                style={{
+                  textAlign: "center",
+                  fontSize: 12,
+                  color: "#64748b",
+                  background: "#f8fafc",
+                  border: "1px dashed #cbd5e1",
+                  borderRadius: 8,
+                  padding: "8px 12px",
+                }}
+              >
+                Google Sign-In is ready — add <code>GOOGLE_CLIENT_ID</code> to <code>server/.env</code> and restart the server to activate it.
+              </div>
+            )}
+          </div>
+        )}
+
+        <div style={{ textAlign: "center", marginTop: 18, fontSize: 13, display: "flex", flexDirection: "column", gap: 8 }}>
+          {mode === "login" && (
+            <>
               <button
                 type="button"
-                onClick={() => setIsRegister(false)}
-                style={{ background: "none", border: 0, color: "#087f8c", fontWeight: 700, cursor: "pointer" }}
+                onClick={() => { setError(""); setInfo(""); setMode("forgot"); }}
+                style={{ background: "none", border: 0, color: "#64748b", fontWeight: 600, cursor: "pointer", fontSize: 12.5 }}
               >
-                Sign In
+                Forgot password?
               </button>
-            </span>
-          ) : (
-            <span>
-              New patient?{" "}
-              <button
-                type="button"
-                onClick={() => setIsRegister(true)}
-                style={{ background: "none", border: 0, color: "#087f8c", fontWeight: 700, cursor: "pointer" }}
-              >
-                Create an account
-              </button>
-            </span>
+              <span>
+                New patient?{" "}
+                <button
+                  type="button"
+                  onClick={() => { setError(""); setInfo(""); setMode("register"); }}
+                  style={{ background: "none", border: 0, color: "#087f8c", fontWeight: 700, cursor: "pointer" }}
+                >
+                  Create an account
+                </button>
+              </span>
+            </>
+          )}
+          {mode !== "login" && (
+            <button
+              type="button"
+              onClick={() => { setError(""); setInfo(""); setMode("login"); }}
+              style={{ background: "none", border: 0, color: "#087f8c", fontWeight: 700, cursor: "pointer" }}
+            >
+              ← Back to Sign In
+            </button>
           )}
         </div>
 

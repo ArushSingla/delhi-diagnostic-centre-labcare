@@ -1,22 +1,174 @@
 import { Router } from "express";
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import prisma from "../config/db.js";
-import { auth, signIn } from "../middleware/auth.js";
+import { config } from "../config/env.js";
+import {
+  auth,
+  issueAuthSession,
+  clearAuthCookies,
+  verifyCsrfForCookie,
+  createMfaTicket,
+  verifyMfaTicket,
+  REFRESH_COOKIE_NAME,
+} from "../middleware/auth.js";
 import { authRateLimiter } from "../middleware/security.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
 import { audit } from "../services/auditService.js";
+import { communicationService } from "../services/communicationService.js";
 import { makeCode } from "../utils/sanitize.js";
+import {
+  hashToken,
+  generateOtp,
+  parseCookies,
+  validatePasswordStrength,
+  generateTotpSecret,
+  buildOtpAuthUri,
+  encryptSecret,
+  decryptSecret,
+  verifyTotp,
+} from "../utils/authCrypto.js";
+import { verifyGoogleIdToken } from "../utils/googleAuth.js";
 
 const router = Router();
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+const OTP_TTL_MS = 15 * 60 * 1000;
+
+async function createAndSendOtp(user, purpose) {
+  const code = generateOtp();
+  // Invalidate prior unused OTPs for same user + purpose
+  await prisma.verificationToken.updateMany({
+    where: { userId: user.id, purpose, consumedAt: null },
+    data: { consumedAt: new Date() },
+  });
+  await prisma.verificationToken.create({
+    data: {
+      userId: user.id,
+      purpose,
+      codeHash: hashToken(code),
+      expiresAt: new Date(Date.now() + OTP_TTL_MS),
+    },
+  });
+  await communicationService.sendAuthCodeEmail({
+    to: user.email,
+    name: user.name,
+    purpose,
+    code,
+  });
+}
+
+async function consumeValidOtp(userId, purpose, code) {
+  const clean = String(code || "").trim();
+  if (!/^\d{6}$/.test(clean)) return false;
+
+  const tokenRow = await prisma.verificationToken.findFirst({
+    where: {
+      userId,
+      purpose,
+      codeHash: hashToken(clean),
+      consumedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!tokenRow) return false;
+
+  await prisma.verificationToken.update({
+    where: { id: tokenRow.id },
+    data: { consumedAt: new Date() },
+  });
+  return true;
+}
+
 // ----------------------------------------------------
-// Authentication: Login & Register
+// Public Auth Config (safe public client settings only)
+// ----------------------------------------------------
+router.get("/config", (_req, res) => {
+  res.json({
+    googleEnabled: Boolean(config.googleClientId),
+    googleClientId: config.googleClientId || null,
+  });
+});
+
+// ----------------------------------------------------
+// Google OAuth 2.0 Sign-In (verifies Google ID token cryptographically)
+// ----------------------------------------------------
+router.post(
+  "/google",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { credential } = req.body;
+    const identity = await verifyGoogleIdToken(credential);
+
+    let user = await prisma.user.findUnique({
+      where: { email: identity.email },
+    });
+
+    if (user) {
+      if (user.lockedUntil && user.lockedUntil > new Date()) {
+        const mins = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000);
+        return res.status(423).json({
+          error: `Account temporarily locked. Try again in ${mins} minute(s).`,
+        });
+      }
+
+      if (!user.emailVerified) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: { emailVerified: true, failedLoginAttempts: 0, lockedUntil: null },
+        });
+      }
+
+      // Honor MFA if the user enabled 2FA on their account
+      if (user.mfaEnabled && user.mfaSecret) {
+        return res.json({
+          mfaRequired: true,
+          mfaTicket: createMfaTicket(user),
+          message: "Enter the 6-digit code from your authenticator app.",
+        });
+      }
+    } else {
+      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 12);
+      user = await prisma.$transaction(async (tx) => {
+        const u = await tx.user.create({
+          data: {
+            email: identity.email,
+            name: identity.name,
+            passwordHash: randomPasswordHash,
+            role: "PATIENT",
+            emailVerified: true,
+          },
+        });
+        await tx.patient.create({
+          data: {
+            patientCode: makeCode("PAT"),
+            fullName: identity.name,
+            phone: "",
+            email: identity.email,
+            gender: "Other",
+            userId: u.id,
+          },
+        });
+        return u;
+      });
+    }
+
+    await audit(user.id, "LOGIN_GOOGLE", "User", user.id);
+    const session = await issueAuthSession(req, res, user);
+    res.json(session);
+  }),
+);
+
+// ----------------------------------------------------
+// Login (with lockout, MFA challenge, HttpOnly cookies + rotating session)
 // ----------------------------------------------------
 router.post(
   "/login",
   authRateLimiter,
   asyncRoute(async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password, totpCode } = req.body;
     if (!email || !password) {
       return res.status(400).json({ error: "Email address and password are required" });
     }
@@ -28,16 +180,100 @@ router.post(
       return res.status(401).json({ error: "Invalid email address or password" });
     }
 
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const mins = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000);
+      return res.status(423).json({
+        error: `Account temporarily locked due to repeated failed attempts. Try again in ${mins} minute(s).`,
+      });
+    }
+
     const matches = await bcrypt.compare(String(password), user.passwordHash);
     if (!matches) {
+      const attempts = (user.failedLoginAttempts || 0) + 1;
+      const shouldLock = attempts >= MAX_FAILED_ATTEMPTS;
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: shouldLock ? 0 : attempts,
+          lockedUntil: shouldLock ? new Date(Date.now() + LOCKOUT_MS) : null,
+        },
+      });
+      await audit(user.id, shouldLock ? "ACCOUNT_LOCKED" : "LOGIN_FAILED", "User", user.id);
+      if (shouldLock) {
+        return res.status(423).json({
+          error: "Too many failed login attempts. Account locked for 15 minutes.",
+        });
+      }
       return res.status(401).json({ error: "Invalid email address or password" });
     }
 
+    // Reset lockout counters on correct password
+    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { failedLoginAttempts: 0, lockedUntil: null },
+      });
+    }
+
+    // Enforce TOTP MFA if enabled
+    if (user.mfaEnabled && user.mfaSecret) {
+      if (!totpCode) {
+        return res.status(200).json({
+          mfaRequired: true,
+          mfaTicket: createMfaTicket(user),
+          message: "Enter the 6-digit code from your authenticator app.",
+        });
+      }
+      const secret = decryptSecret(user.mfaSecret);
+      if (!secret || !verifyTotp(secret, totpCode)) {
+        await audit(user.id, "MFA_LOGIN_FAILED", "User", user.id);
+        return res.status(401).json({ error: "Invalid authenticator code" });
+      }
+    }
+
     await audit(user.id, "LOGIN", "User", user.id);
-    res.json(signIn(user));
+    const session = await issueAuthSession(req, res, user);
+    res.json(session);
   }),
 );
 
+// Complete MFA login challenge using 5-minute mfaTicket + 6-digit TOTP
+router.post(
+  "/mfa/verify-login",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { mfaTicket, totpCode } = req.body;
+    if (!mfaTicket || !totpCode) {
+      return res.status(400).json({ error: "MFA ticket and 6-digit authenticator code are required" });
+    }
+
+    let payload;
+    try {
+      payload = verifyMfaTicket(String(mfaTicket));
+    } catch {
+      return res.status(401).json({ error: "MFA challenge expired or invalid. Please sign in again." });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: payload.id } });
+    if (!user || !user.mfaEnabled || !user.mfaSecret) {
+      return res.status(401).json({ error: "MFA is not active for this account" });
+    }
+
+    const secret = decryptSecret(user.mfaSecret);
+    if (!secret || !verifyTotp(secret, totpCode)) {
+      await audit(user.id, "MFA_LOGIN_FAILED", "User", user.id);
+      return res.status(401).json({ error: "Invalid authenticator code" });
+    }
+
+    await audit(user.id, "LOGIN_MFA", "User", user.id);
+    const session = await issueAuthSession(req, res, user);
+    res.json(session);
+  }),
+);
+
+// ----------------------------------------------------
+// Register (strict password policy, blocks phone hijack, sends email OTP)
+// ----------------------------------------------------
 router.post(
   "/register",
   authRateLimiter,
@@ -48,10 +284,10 @@ router.post(
         error: "Full name, mobile phone number, email and password are required",
       });
     }
-    if (String(password).length < 8) {
-      return res.status(400).json({
-        error: "Password must be at least 8 characters in length",
-      });
+
+    const pwError = validatePasswordStrength(password);
+    if (pwError) {
+      return res.status(400).json({ error: pwError });
     }
 
     const cleanEmail = String(email).toLowerCase().trim();
@@ -64,7 +300,6 @@ router.post(
       });
     }
 
-    // Security: do NOT hijack or auto-link existing Patient records based on unverified phone number
     const existingPatient = await prisma.patient.findFirst({
       where: { phone: cleanPhone },
       select: { id: true, userId: true },
@@ -86,6 +321,7 @@ router.post(
           passwordHash,
           name: String(name).trim(),
           role: "PATIENT",
+          emailVerified: false,
         },
       });
 
@@ -104,8 +340,347 @@ router.post(
       return u;
     });
 
+    createAndSendOtp(user, "EMAIL_VERIFY").catch((err) =>
+      console.warn("Email verification OTP dispatch failed:", err?.message || err),
+    );
+
     await audit(user.id, "REGISTER", "User", user.id);
-    res.status(201).json(signIn(user));
+    const session = await issueAuthSession(req, res, user);
+    res.status(201).json(session);
+  }),
+);
+
+// ----------------------------------------------------
+// Refresh Token Rotation (with reuse detection!)
+// ----------------------------------------------------
+router.post(
+  "/refresh",
+  asyncRoute(async (req, res) => {
+    if (!verifyCsrfForCookie(req, res)) return;
+
+    const cookies = parseCookies(req);
+    const rawRefresh = cookies[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
+    if (!rawRefresh) {
+      return res.status(401).json({ error: "Refresh token required" });
+    }
+
+    const tokenHash = hashToken(rawRefresh);
+    const sessionRow = await prisma.session.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+
+    if (!sessionRow) {
+      clearAuthCookies(res);
+      return res.status(401).json({ error: "Invalid refresh session. Please sign in again." });
+    }
+
+    // Reuse detection: revoked token presented -> revoke ALL sessions for this user immediately
+    if (sessionRow.revokedAt) {
+      await prisma.$transaction([
+        prisma.session.updateMany({
+          where: { userId: sessionRow.userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+        prisma.user.update({
+          where: { id: sessionRow.userId },
+          data: { tokenVersion: { increment: 1 } },
+        }),
+      ]);
+      clearAuthCookies(res);
+      await audit(sessionRow.userId, "REFRESH_REUSE_DETECTED", "User", sessionRow.userId);
+      return res.status(401).json({ error: "Session compromised or reused. Please sign in again." });
+    }
+
+    if (sessionRow.expiresAt <= new Date()) {
+      clearAuthCookies(res);
+      return res.status(401).json({ error: "Session expired. Please sign in again." });
+    }
+
+    // Rotate atomically: revoke old refresh token & issue new session pair
+    await prisma.session.update({
+      where: { id: sessionRow.id },
+      data: { revokedAt: new Date(), lastUsedAt: new Date() },
+    });
+
+    const newSession = await issueAuthSession(req, res, sessionRow.user);
+    res.json(newSession);
+  }),
+);
+
+// ----------------------------------------------------
+// Logout & Logout All Devices
+// ----------------------------------------------------
+router.post(
+  "/logout",
+  asyncRoute(async (req, res) => {
+    const cookies = parseCookies(req);
+    const rawRefresh = cookies[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
+    if (rawRefresh) {
+      await prisma.session.updateMany({
+        where: { tokenHash: hashToken(rawRefresh), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    clearAuthCookies(res);
+    res.json({ success: true, message: "Signed out successfully." });
+  }),
+);
+
+router.post(
+  "/logout-all",
+  auth,
+  asyncRoute(async (req, res) => {
+    await prisma.$transaction([
+      prisma.session.updateMany({
+        where: { userId: req.user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+      prisma.user.update({
+        where: { id: req.user.id },
+        data: { tokenVersion: { increment: 1 } },
+      }),
+    ]);
+    clearAuthCookies(res);
+    await audit(req.user.id, "LOGOUT_ALL", "User", req.user.id);
+    res.json({ success: true, message: "All active sessions have been revoked." });
+  }),
+);
+
+// ----------------------------------------------------
+// Active Sessions Management
+// ----------------------------------------------------
+router.get(
+  "/sessions",
+  auth,
+  asyncRoute(async (req, res) => {
+    const sessions = await prisma.session.findMany({
+      where: {
+        userId: req.user.id,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: {
+        id: true,
+        userAgent: true,
+        ipAddress: true,
+        createdAt: true,
+        lastUsedAt: true,
+        expiresAt: true,
+      },
+      orderBy: { lastUsedAt: "desc" },
+    });
+    res.json(sessions);
+  }),
+);
+
+router.delete(
+  "/sessions/:id",
+  auth,
+  asyncRoute(async (req, res) => {
+    const updated = await prisma.session.updateMany({
+      where: { id: req.params.id, userId: req.user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (updated.count === 0) {
+      return res.status(404).json({ error: "Active session not found" });
+    }
+    res.json({ success: true });
+  }),
+);
+
+// ----------------------------------------------------
+// Email Verification OTP
+// ----------------------------------------------------
+router.post(
+  "/resend-verification",
+  auth,
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user) return res.status(404).json({ error: "User not found" });
+    if (user.emailVerified) {
+      return res.json({ success: true, message: "Email is already verified." });
+    }
+    await createAndSendOtp(user, "EMAIL_VERIFY");
+    res.json({ success: true, message: "Verification code sent to your email." });
+  }),
+);
+
+router.post(
+  "/verify-email",
+  auth,
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { code } = req.body;
+    const valid = await consumeValidOtp(req.user.id, "EMAIL_VERIFY", code);
+    if (!valid) {
+      return res.status(400).json({ error: "Invalid or expired verification code" });
+    }
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { emailVerified: true },
+    });
+    await audit(req.user.id, "EMAIL_VERIFIED", "User", req.user.id);
+    res.json({ success: true, emailVerified: true, message: "Email verified successfully." });
+  }),
+);
+
+// ----------------------------------------------------
+// Forgot & Reset Password (non-enumerating + revokes all sessions)
+// ----------------------------------------------------
+router.post(
+  "/forgot-password",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: "Email address is required" });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: String(email).toLowerCase().trim() },
+    });
+    if (user) {
+      createAndSendOtp(user, "PASSWORD_RESET").catch((err) =>
+        console.warn("Password reset OTP dispatch failed:", err?.message || err),
+      );
+      await audit(user.id, "PASSWORD_RESET_REQUESTED", "User", user.id);
+    }
+
+    // Always return identical response to prevent account enumeration
+    res.json({
+      success: true,
+      message: "If an account exists for that email, a 6-digit password reset code has been sent.",
+    });
+  }),
+);
+
+router.post(
+  "/reset-password",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { email, code, newPassword } = req.body;
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({ error: "Email, reset code, and new password are required" });
+    }
+
+    const pwError = validatePasswordStrength(newPassword);
+    if (pwError) {
+      return res.status(400).json({ error: pwError });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: String(email).toLowerCase().trim() },
+    });
+    if (!user) {
+      return res.status(400).json({ error: "Invalid or expired reset code" });
+    }
+
+    const valid = await consumeValidOtp(user.id, "PASSWORD_RESET", code);
+    if (!valid) {
+      return res.status(400).json({ error: "Invalid or expired reset code" });
+    }
+
+    const passwordHash = await bcrypt.hash(String(newPassword), 12);
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          tokenVersion: { increment: 1 },
+        },
+      }),
+      prisma.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    clearAuthCookies(res);
+    await audit(user.id, "PASSWORD_RESET_COMPLETED", "User", user.id);
+    res.json({ success: true, message: "Password updated. Please sign in with your new password." });
+  }),
+);
+
+// ----------------------------------------------------
+// TOTP Multi-Factor Authentication (MFA / 2FA)
+// ----------------------------------------------------
+router.post(
+  "/mfa/setup",
+  auth,
+  asyncRoute(async (req, res) => {
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const secret = generateTotpSecret();
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { mfaSecret: encryptSecret(secret), mfaEnabled: false },
+    });
+
+    res.json({
+      secret,
+      otpauthUri: buildOtpAuthUri({ secret, email: user.email }),
+      message: "Scan this URI or enter the secret in your authenticator app, then confirm with a 6-digit code.",
+    });
+  }),
+);
+
+router.post(
+  "/mfa/enable",
+  auth,
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { totpCode } = req.body;
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user || !user.mfaSecret) {
+      return res.status(400).json({ error: "Run MFA setup first before enabling." });
+    }
+    const secret = decryptSecret(user.mfaSecret);
+    if (!secret || !verifyTotp(secret, totpCode)) {
+      return res.status(400).json({ error: "Invalid 6-digit authenticator code" });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { mfaEnabled: true },
+    });
+    await audit(user.id, "MFA_ENABLED", "User", user.id);
+    res.json({ success: true, mfaEnabled: true, message: "Two-factor authentication enabled." });
+  }),
+);
+
+router.post(
+  "/mfa/disable",
+  auth,
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const { currentPassword, totpCode } = req.body;
+    if (!currentPassword || !totpCode) {
+      return res.status(400).json({ error: "Current password and 6-digit authenticator code are required" });
+    }
+    const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (!user || !user.mfaEnabled || !user.mfaSecret) {
+      return res.status(400).json({ error: "MFA is not currently enabled." });
+    }
+    const pwOk = await bcrypt.compare(String(currentPassword), user.passwordHash);
+    if (!pwOk) {
+      return res.status(400).json({ error: "Current password does not match" });
+    }
+    const secret = decryptSecret(user.mfaSecret);
+    if (!secret || !verifyTotp(secret, totpCode)) {
+      return res.status(400).json({ error: "Invalid 6-digit authenticator code" });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { mfaEnabled: false, mfaSecret: null },
+    });
+    await audit(user.id, "MFA_DISABLED", "User", user.id);
+    res.json({ success: true, mfaEnabled: false, message: "Two-factor authentication disabled." });
   }),
 );
 
@@ -127,6 +702,8 @@ router.get(
       name: user.name,
       email: user.email,
       role: user.role,
+      emailVerified: Boolean(user.emailVerified),
+      mfaEnabled: Boolean(user.mfaEnabled),
       phone: user.patient?.phone || null,
       address: user.patient?.address || null,
       patientCode: user.patient?.patientCode || null,
@@ -148,16 +725,15 @@ router.patch(
     });
     if (!user) return res.status(404).json({ error: "User not found" });
 
-    // Validate email uniqueness if changing
     const nextEmail = email ? String(email).toLowerCase().trim() : user.email;
-    if (nextEmail !== user.email) {
+    const emailChanged = nextEmail !== user.email;
+    if (emailChanged) {
       const existing = await prisma.user.findUnique({ where: { email: nextEmail } });
       if (existing && existing.id !== user.id) {
         return res.status(409).json({ error: "Email is already taken by another account" });
       }
     }
 
-    // Phone uniqueness if user is patient and changing phone
     const nextPhone = phone ? String(phone).trim() : user.patient?.phone;
     if (nextPhone && user.patient && nextPhone !== user.patient.phone) {
       const existingPhone = await prisma.patient.findFirst({ where: { phone: nextPhone } });
@@ -168,11 +744,12 @@ router.patch(
       }
     }
 
-    // Strict password change validation: ALWAYS require currentPassword
     let passwordHash = user.passwordHash;
+    let passwordChanged = false;
     if (newPassword && String(newPassword).trim()) {
-      if (String(newPassword).length < 8) {
-        return res.status(400).json({ error: "New password must be at least 8 characters" });
+      const pwError = validatePasswordStrength(newPassword);
+      if (pwError) {
+        return res.status(400).json({ error: pwError });
       }
       if (!currentPassword) {
         return res.status(400).json({
@@ -182,9 +759,9 @@ router.patch(
       const ok = await bcrypt.compare(String(currentPassword), user.passwordHash);
       if (!ok) return res.status(400).json({ error: "Current password does not match" });
       passwordHash = await bcrypt.hash(String(newPassword), 12);
+      passwordChanged = true;
     }
 
-    // Perform atomic update
     const updated = await prisma.$transaction(async (tx) => {
       const u = await tx.user.update({
         where: { id: user.id },
@@ -192,8 +769,17 @@ router.patch(
           name: name ? String(name).trim() : user.name,
           email: nextEmail,
           passwordHash,
+          ...(emailChanged ? { emailVerified: false } : {}),
+          ...(passwordChanged ? { tokenVersion: { increment: 1 } } : {}),
         },
       });
+
+      if (passwordChanged) {
+        await tx.session.updateMany({
+          where: { userId: user.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
 
       let updatedPatient = null;
       if (user.patient) {
@@ -220,8 +806,15 @@ router.patch(
       return { user: u, patient: updatedPatient || user.patient };
     });
 
+    if (emailChanged) {
+      createAndSendOtp(updated.user, "EMAIL_VERIFY").catch((err) =>
+        console.warn("Email verification OTP dispatch failed:", err?.message || err),
+      );
+    }
+
     await audit(user.id, "PROFILE_UPDATE", "User", user.id);
-    const session = signIn(updated.user);
+    const session = await issueAuthSession(req, res, updated.user);
+
     res.json({
       ...session,
       profile: {
@@ -229,6 +822,8 @@ router.patch(
         name: updated.user.name,
         email: updated.user.email,
         role: updated.user.role,
+        emailVerified: Boolean(updated.user.emailVerified),
+        mfaEnabled: Boolean(updated.user.mfaEnabled),
         phone: updated.patient?.phone || null,
         address: updated.patient?.address || null,
         patientCode: updated.patient?.patientCode || null,

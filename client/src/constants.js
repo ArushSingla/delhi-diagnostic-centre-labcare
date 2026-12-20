@@ -4,8 +4,8 @@ export const LAB_INFO = {
   tagline: "Precision Diagnostics · Caring Service · Uncompromised Accuracy",
   address: "Shop No. 25, Gohana Road, near Bal Bhawan, Rani Talab, Jind, Haryana 126102",
   city: "Jind, Haryana",
-  phone: "+91 98120 44555",
-  phoneClean: "919812044555",
+  phone: "+91 93068 48671",
+  phoneClean: "919306848671",
   email: "care@delhilab.in",
   reportsEmail: "reports@delhilab.in",
   website: "www.delhilab.in",
@@ -137,11 +137,11 @@ export const FAQ_DATA = [
   },
   {
     q: "How does Home Sample Collection work in Jind?",
-    a: "You can book home collection online or on WhatsApp (+91 98120 44555). Select your preferred morning time slot (starting 6:30 AM). A certified phlebotomist visits your address wearing sterile PPE, collects samples using single-use vacutainers, and provides an instant digital receipt. Home collection is FREE for orders above ₹500.",
+    a: "You can book home collection online or on WhatsApp (+91 93068 48671). Select your preferred morning time slot (starting 6:30 AM). A certified phlebotomist visits your address wearing sterile PPE, collects samples using single-use vacutainers, and provides an instant digital receipt. Home collection is FREE for orders above ₹500.",
   },
   {
     q: "How do I book a home blood sample collection in Jind?",
-    a: "Click 'Book a Test' or 'Book on WhatsApp' (+91 98120 44555). Select your desired tests or preventive checkup package, choose your preferred morning time slot, and enter your address. A certified phlebotomist visits with sterile single-use vacutainers for painless home collection.",
+    a: "Click 'Book a Test' or 'Book on WhatsApp' (+91 93068 48671). Select your desired tests or preventive checkup package, choose your preferred morning time slot, and enter your address. A certified phlebotomist visits with sterile single-use vacutainers for painless home collection.",
   },
   {
     q: "When and how will I receive my diagnostic report?",

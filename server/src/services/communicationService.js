@@ -77,7 +77,7 @@ export const communicationService = {
           </div>
           <p style="color: #64748b; font-size: 13px;">Important: If fasting is required for your test profile (e.g. Glucose Fasting or Lipid Profile), maintain 10-12 hours overnight fasting with standard water hydration.</p>
           <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-          <p style="font-size: 12px; color: #94a3b8; text-align: center;">Delhi Diagnostic Centre · Gohana Road, Jind, Haryana · Ph: +91 98120 44555</p>
+          <p style="font-size: 12px; color: #94a3b8; text-align: center;">Delhi Diagnostic Centre · Gohana Road, Jind, Haryana · Ph: +91 93068 48671</p>
         </div>
       `;
 
@@ -136,6 +136,36 @@ export const communicationService = {
     console.log(
       `[COMMUNICATION - STATUS SMS QUEUED] To: ${maskPhone(patient.phone)} | Ref: #${appointment.id.slice(-8).toUpperCase()} | Status: ${status}`,
     );
+    return { success: true };
+  },
+
+  /**
+   * Send email verification or password reset OTP (never logs the OTP code itself)
+   */
+  async sendAuthCodeEmail({ to, name, purpose, code }) {
+    const isReset = purpose === "PASSWORD_RESET";
+    const subject = isReset
+      ? "Password Reset Code - Delhi Diagnostic Centre"
+      : "Verify Your Email Address - Delhi Diagnostic Centre";
+    const heading = isReset ? "Reset Your Password" : "Verify Your Email Address";
+    const lead = isReset
+      ? "Use the one-time code below to reset your LabCare account password. This code expires in 15 minutes."
+      : "Use the one-time code below to verify your email address. This code expires in 15 minutes.";
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <h2 style="color: #087f8c; margin-top: 0;">${escapeHtml(heading)}</h2>
+        <p>Hello <strong>${escapeHtml(name || "User")}</strong>,</p>
+        <p>${escapeHtml(lead)}</p>
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 16px; border-radius: 8px; text-align: center; margin: 20px 0;">
+          <span style="font-size: 28px; letter-spacing: 6px; font-weight: 800; color: #0f2b46;">${escapeHtml(code)}</span>
+        </div>
+        <p style="font-size: 12.5px; color: #64748b;">If you did not request this, you can safely ignore this email.</p>
+      </div>
+    `;
+
+    console.log(`[COMMUNICATION - AUTH OTP ${purpose} QUEUED] To: ${maskEmail(to)}`);
+    sendMailAsync({ to, subject, html });
     return { success: true };
   },
 };

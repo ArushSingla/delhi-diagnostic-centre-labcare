@@ -7,7 +7,7 @@ import { parseOrigins } from "../utils/sanitize.js";
 
 const allowedOrigins = new Set(parseOrigins(config.clientOrigin, config.publicAppUrl));
 
-function isAllowedOrigin(origin) {
+export function isAllowedOrigin(origin) {
   if (!origin) return true;
   const normalized = origin.replace(/\/+$/, "");
 
@@ -39,11 +39,12 @@ export const securityHeaders = helmet({
     useDefaults: true,
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "blob:"],
+      scriptSrc: ["'self'", "https://accounts.google.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https://lh3.googleusercontent.com"],
       fontSrc: ["'self'", "data:"],
-      connectSrc: ["'self'", ...allowedOrigins],
+      connectSrc: ["'self'", "https://accounts.google.com", ...allowedOrigins],
+      frameSrc: ["'self'", "https://accounts.google.com"],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
       baseUri: ["'self'"],
