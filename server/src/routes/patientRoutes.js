@@ -1,11 +1,14 @@
 import { Router } from "express";
+import fs from "node:fs";
 import bcrypt from "bcryptjs";
 import prisma from "../config/db.js";
 import { auth } from "../middleware/auth.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
-import { upload } from "../middleware/upload.js";
+import { upload, validateFileMagicBytes } from "../middleware/upload.js";
 import { communicationService } from "../services/communicationService.js";
 import { pdfService } from "../services/pdfService.js";
+import { pickLeastLoadedTechnician } from "../services/dispatchService.js";
+import { sanitizeReportForPublic } from "../utils/sanitize.js";
 
 const router = Router();
 
@@ -50,7 +53,8 @@ router.get(
 router.patch(
   "/me",
   asyncRoute(async (req, res) => {
-    const { fullName, phone, email, address, gender, dateOfBirth, password } = req.body;
+    const { fullName, phone, email, address, gender, dateOfBirth, currentPassword, password } =
+      req.body;
     const patient = await prisma.patient.findUnique({
       where: { userId: req.user.id },
       include: { user: true },
@@ -58,12 +62,21 @@ router.patch(
     if (!patient) return res.status(404).json({ error: "Patient record not found" });
 
     let passwordHash;
-    if (password && password.trim()) {
-      if (password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters" });
-      passwordHash = await bcrypt.hash(password, 12);
+    if (password && String(password).trim()) {
+      if (String(password).length < 8) {
+        return res.status(400).json({ error: "Password must be at least 8 characters" });
+      }
+      if (!currentPassword) {
+        return res.status(400).json({ error: "Current password is required to change password" });
+      }
+      const ok = await bcrypt.compare(String(currentPassword), patient.user.passwordHash);
+      if (!ok) {
+        return res.status(400).json({ error: "Current password does not match" });
+      }
+      passwordHash = await bcrypt.hash(String(password), 12);
     }
 
-    const nextEmail = email ? email.toLowerCase().trim() : patient.email;
+    const nextEmail = email ? String(email).toLowerCase().trim() : patient.email;
     if (nextEmail && nextEmail !== patient.email) {
       const existingUser = await prisma.user.findUnique({ where: { email: nextEmail } });
       if (existingUser && existingUser.id !== req.user.id) {
@@ -71,28 +84,38 @@ router.patch(
       }
     }
 
-    if (phone && phone.trim() !== patient.phone) {
-      const existingPhone = await prisma.patient.findFirst({ where: { phone: phone.trim() } });
+    if (phone && String(phone).trim() !== patient.phone) {
+      const existingPhone = await prisma.patient.findFirst({
+        where: { phone: String(phone).trim() },
+      });
       if (existingPhone && existingPhone.id !== patient.id) {
-        return res.status(409).json({ error: "Phone number already associated with another profile" });
+        return res
+          .status(409)
+          .json({ error: "Phone number already associated with another profile" });
       }
+    }
+
+    let nextDob = patient.dateOfBirth;
+    if (dateOfBirth) {
+      const parsed = new Date(dateOfBirth);
+      if (!Number.isNaN(parsed.getTime())) nextDob = parsed;
     }
 
     const updated = await prisma.$transaction(async (tx) => {
       const p = await tx.patient.update({
         where: { id: patient.id },
         data: {
-          fullName: fullName ? fullName.trim() : patient.fullName,
-          phone: phone ? phone.trim() : patient.phone,
+          fullName: fullName ? String(fullName).trim() : patient.fullName,
+          phone: phone ? String(phone).trim() : patient.phone,
           email: nextEmail,
           address: address !== undefined ? address : patient.address,
           gender: gender || patient.gender,
-          dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : patient.dateOfBirth,
+          dateOfBirth: nextDob,
         },
       });
 
       const userUpdate = {};
-      if (fullName) userUpdate.name = fullName.trim();
+      if (fullName) userUpdate.name = String(fullName).trim();
       if (nextEmail) userUpdate.email = nextEmail;
       if (passwordHash) userUpdate.passwordHash = passwordHash;
 
@@ -146,35 +169,37 @@ router.post(
     if (!scheduledAt) {
       return res.status(400).json({ error: "Please select a date and time" });
     }
+    const slotDate = new Date(scheduledAt);
+    if (Number.isNaN(slotDate.getTime())) {
+      return res.status(400).json({ error: "Invalid appointment date/time" });
+    }
 
     let selectedTests = [];
-    if (testIds.length > 0) {
+    if (Array.isArray(testIds) && testIds.length > 0) {
       selectedTests = await prisma.test.findMany({
-        where: { id: { in: testIds }, active: true },
+        where: { id: { in: testIds.map(String) }, active: true },
       });
     }
 
     const testTotalPaise = selectedTests.reduce((sum, t) => sum + t.pricePaise, 0);
-    const isHome = collectionType === "HOME" || (notes && notes.includes("HOME PICKUP"));
+    const isHome = collectionType === "HOME" || (typeof notes === "string" && notes.includes("HOME PICKUP"));
     const homeFeePaise = isHome && testTotalPaise < 50000 && testTotalPaise > 0 ? 15000 : 0;
     const finalTotalPaise = testTotalPaise + homeFeePaise;
 
-    const techs = await prisma.user.findMany({
-      where: { role: "LAB_TECHNICIAN" },
-      select: { id: true },
-    });
-    const assignedTechnicianId = techs.length > 0 ? techs[0].id : null;
+    const assignedTechnicianId = await pickLeastLoadedTechnician();
+    const cleanMethod = String(paymentMethod).toUpperCase() === "ONLINE" ? "ONLINE" : "COD";
+    const paymentStatus = cleanMethod === "ONLINE" ? "PENDING_PAYMENT" : "PENDING_COLLECTION";
 
-    const bookingNote = `${isHome ? "[HOME PICKUP] " : "[CENTRE VISIT] "}${notes || ""}`;
+    const bookingNote = `${isHome ? "[HOME PICKUP] " : "[CENTRE VISIT] "}${String(notes || "").slice(0, 1000)}`;
 
     const appointment = await prisma.appointment.create({
       data: {
         patientId: patient.id,
-        scheduledAt: new Date(scheduledAt),
+        scheduledAt: slotDate,
         notes: bookingNote,
         assignedTechnicianId,
-        paymentMethod: paymentMethod.toUpperCase(),
-        paymentStatus: paymentMethod.toUpperCase() === "ONLINE" ? "PAID" : "PENDING_COLLECTION",
+        paymentMethod: cleanMethod,
+        paymentStatus,
         paymentAmountPaise: finalTotalPaise,
         requestedTests: {
           create: selectedTests.map((t) => ({ testId: t.id })),
@@ -196,21 +221,23 @@ router.post(
       });
     }
 
-    // Dispatch automated confirmation alert to patient
-    await communicationService.sendBookingConfirmation({
-      patient,
-      appointment,
-      tests: selectedTests,
-      totalAmountPaise: finalTotalPaise,
-      collectionType: isHome ? "HOME" : "CENTRE",
-    });
+    // Non-blocking booking confirmation dispatch
+    communicationService
+      .sendBookingConfirmation({
+        patient,
+        appointment,
+        tests: selectedTests,
+        totalAmountPaise: finalTotalPaise,
+        collectionType: isHome ? "HOME" : "CENTRE",
+      })
+      .catch((err) => console.warn("Booking confirmation dispatch error:", err?.message || err));
 
     res.status(201).json(appointment);
   }),
 );
 
 // ----------------------------------------------------
-// Patient Appointment Tax Invoice
+// Patient Appointment Tax Invoice (Authenticated)
 // ----------------------------------------------------
 router.get(
   "/appointments/:id/invoice",
@@ -239,7 +266,10 @@ router.get(
       return await pdfService.generateInvoicePdf(res, appt);
     }
 
-    const testTotalPaise = appt.requestedTests.reduce((sum, t) => sum + (t.test ? t.test.pricePaise : 0), 0);
+    const testTotalPaise = appt.requestedTests.reduce(
+      (sum, t) => sum + (t.test ? t.test.pricePaise : 0),
+      0,
+    );
     const isHome = appt.notes && appt.notes.includes("[HOME PICKUP");
     const homePickupFeePaise = isHome && testTotalPaise < 50000 && testTotalPaise > 0 ? 15000 : 0;
     const subtotalPaise = testTotalPaise + homePickupFeePaise;
@@ -247,7 +277,7 @@ router.get(
     res.json({
       invoiceNumber: `INV-${appt.id.slice(-8).toUpperCase()}`,
       invoiceDate: appt.createdAt,
-      patient: appt.patient,
+      patient: cleanPatient(appt.patient),
       items: appt.requestedTests.map((t) => ({
         description: t.test?.name || "Test",
         code: t.test?.code || "TST",
@@ -266,7 +296,7 @@ router.get(
 );
 
 // ----------------------------------------------------
-// Patient Prescription Upload
+// Patient Prescription Upload (Magic-byte validated, authenticated URL)
 // ----------------------------------------------------
 router.post(
   "/prescriptions",
@@ -276,23 +306,33 @@ router.post(
       return res.status(400).json({ error: "No prescription document or image attached" });
     }
 
+    if (!validateFileMagicBytes(req.file.path)) {
+      fs.unlink(req.file.path, () => {});
+      return res.status(400).json({
+        error: "Invalid file content. Only genuine JPG, PNG, WebP images and PDFs are permitted.",
+      });
+    }
+
     const patient = await prisma.patient.findUnique({
       where: { userId: req.user.id },
     });
-    if (!patient) return res.status(404).json({ error: "Patient record not found" });
+    if (!patient) {
+      fs.unlink(req.file.path, () => {});
+      return res.status(404).json({ error: "Patient record not found" });
+    }
 
     res.status(201).json({
       success: true,
       filename: req.file.filename,
       originalName: req.file.originalname,
-      url: `/uploads/prescriptions/${req.file.filename}`,
+      url: `/api/files/prescriptions/${req.file.filename}`,
       message: "Prescription uploaded successfully. Our medical team will verify it with your booking.",
     });
   }),
 );
 
 // ----------------------------------------------------
-// Patient Reports
+// Patient Reports (sensitive hash fields stripped)
 // ----------------------------------------------------
 router.get(
   "/reports",
@@ -311,7 +351,7 @@ router.get(
       orderBy: { createdAt: "desc" },
     });
 
-    res.json(reports);
+    res.json(reports.map(sanitizeReportForPublic));
   }),
 );
 
@@ -347,17 +387,26 @@ router.post(
     const { message } = req.body;
     if (!message?.trim()) return res.status(400).json({ error: "Message cannot be empty" });
 
-    const lower = message.toLowerCase();
+    const lower = String(message).toLowerCase();
     let reply = "";
 
     if (lower.includes("fast") || lower.includes("eat") || lower.includes("food")) {
-      reply = "For tests requiring fasting (such as Fasting Blood Sugar or Lipid Profile), maintain 10-12 hours of overnight fasting. You may drink plain water freely. Do not consume tea, coffee, milk, or breakfast before your blood draw.";
-    } else if (lower.includes("report") || lower.includes("result") || lower.includes("time") || lower.includes("when")) {
-      reply = "Most routine pathology tests (CBC, Blood Sugar, Urine R/M) are verified within 4-6 hours. Specialized profiles (Thyroid, Vitamin D, HbA1c) are typically published within 12-24 hours. You can view and download verified PDF reports anytime in your portal.";
+      reply =
+        "For tests requiring fasting (such as Fasting Blood Sugar or Lipid Profile), maintain 10-12 hours of overnight fasting. You may drink plain water freely. Do not consume tea, coffee, milk, or breakfast before your blood draw.";
+    } else if (
+      lower.includes("report") ||
+      lower.includes("result") ||
+      lower.includes("time") ||
+      lower.includes("when")
+    ) {
+      reply =
+        "Most routine pathology tests (CBC, Blood Sugar, Urine R/M) are verified within 4-6 hours. Specialized profiles (Thyroid, Vitamin D, HbA1c) are typically published within 12-24 hours. You can view and download verified PDF reports anytime in your portal.";
     } else if (lower.includes("home") || lower.includes("pickup") || lower.includes("doorstep")) {
-      reply = "Our trained phlebotomists follow strict NABL cold-chain sample transport protocols. Home sample collection is completely FREE for test orders above ₹500 (or ₹150 for smaller orders).";
+      reply =
+        "Our trained phlebotomists follow strict NABL cold-chain sample transport protocols. Home sample collection is completely FREE for test orders above ₹500 (or ₹150 for smaller orders).";
     } else {
-      reply = "Drink plenty of water before your appointment to make blood sample collection smooth and comfortable. Bring any ongoing medication details or previous reports. If you have specific clinical symptoms, our consultant pathologist will review your findings.";
+      reply =
+        "Drink plenty of water before your appointment to make blood sample collection smooth and comfortable. Bring any ongoing medication details or previous reports. If you have specific clinical symptoms, our consultant pathologist will review your findings.";
     }
 
     res.json({ reply });

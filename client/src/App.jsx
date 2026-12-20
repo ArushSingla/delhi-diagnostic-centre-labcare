@@ -1,5 +1,5 @@
 import "./App.css";
-import React, { useEffect, useState, createContext, useContext, useRef } from "react";
+import React, { useEffect, useState, useMemo, useCallback, createContext, useContext, useRef } from "react";
 import {
   Routes,
   Route,
@@ -72,9 +72,100 @@ import {
   SAAS_PLANS,
 } from "./constants";
 
-const API = "http://localhost:4000/api";
+const API = import.meta.env.VITE_API_URL || "/api";
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
+
+// Lightweight in-memory Promise cache for public catalogue endpoints
+let _cachedTestsPromise = null;
+let _cachedPackagesPromise = null;
+function fetchPublicTests() {
+  if (!_cachedTestsPromise) {
+    _cachedTestsPromise = fetch(API + "/public/tests")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => (Array.isArray(d) ? d : []))
+      .catch(() => {
+        _cachedTestsPromise = null;
+        return [];
+      });
+  }
+  return _cachedTestsPromise;
+}
+function fetchPublicPackages() {
+  if (!_cachedPackagesPromise) {
+    _cachedPackagesPromise = fetch(API + "/public/packages")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => (Array.isArray(d) ? d : []))
+      .catch(() => {
+        _cachedPackagesPromise = null;
+        return [];
+      });
+  }
+  return _cachedPackagesPromise;
+}
+
+// Authenticated invoice viewer/downloader (sends Authorization header via fetch + Blob)
+async function openAuthenticatedInvoice(path) {
+  const token = localStorage.getItem("labcare_token");
+  if (!token) {
+    alert("Please sign in to view or download this invoice.");
+    return;
+  }
+  try {
+    const res = await fetch(API + path, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: path.includes("format=pdf") ? "application/pdf" : "text/html",
+      },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || "Unable to open invoice");
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank", "noopener,noreferrer");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) {
+    alert(e.message || "Unable to open invoice");
+  }
+}
+
+// Global React Error Boundary (prevents full white-screen crashes)
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error) {
+    console.error("UI ErrorBoundary caught:", error);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "system-ui, sans-serif", background: "#f8fafc" }}>
+          <div style={{ maxWidth: 420, background: "#fff", borderRadius: 12, padding: 28, textAlign: "center", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}>
+            <h2 style={{ margin: "0 0 8px", color: "#0f2b46" }}>Something went wrong</h2>
+            <p style={{ color: "#64748b", fontSize: 14, margin: "0 0 20px" }}>
+              An unexpected display error occurred. Please reload the page to continue.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              style={{ background: "#087f8c", color: "#fff", border: "none", padding: "10px 20px", borderRadius: 8, fontWeight: 600, cursor: "pointer" }}
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 async function request(path, options = {}) {
   const token = localStorage.getItem("labcare_token");
@@ -110,31 +201,36 @@ function App() {
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const updateUser = (nextUser, nextToken) => {
+  const updateUser = useCallback((nextUser, nextToken) => {
     if (nextToken) {
       localStorage.setItem("labcare_token", nextToken);
       setToken(nextToken);
     }
-    const merged = { ...user, ...nextUser };
-    localStorage.setItem("labcare_user", JSON.stringify(merged));
-    setUser(merged);
-  };
+    setUser((prev) => {
+      const merged = { ...prev, ...nextUser };
+      localStorage.setItem("labcare_user", JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
 
-  const login = (data) => {
+  const login = useCallback((data) => {
     localStorage.setItem("labcare_token", data.token);
     localStorage.setItem("labcare_user", JSON.stringify(data.user));
     setToken(data.token);
     setUser(data.user);
     navigate("/");
-  };
+  }, [navigate]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem("labcare_token");
     localStorage.removeItem("labcare_user");
     setToken(null);
     setUser(null);
     setNotifications([]);
-  };
+  }, []);
+
+  const openSaasModal = useCallback(() => setSaasModalOpen(true), []);
+  const openProfileModal = useCallback(() => setProfileModalOpen(true), []);
 
   useEffect(() => {
     if (!token || user?.role !== "ADMIN") {
@@ -142,17 +238,48 @@ function App() {
       return;
     }
     let active = true;
-    const loadNotifications = () =>
+    let timerId = null;
+    let delayMs = 15000;
+
+    const scheduleNext = () => {
+      if (!active) return;
+      timerId = window.setTimeout(poll, delayMs);
+    };
+
+    const poll = () => {
+      if (!active) return;
+      if (document.hidden) {
+        scheduleNext();
+        return;
+      }
       request("/notifications")
         .then((items) => {
-          if (active) setNotifications(items);
+          if (active) {
+            setNotifications(Array.isArray(items) ? items : []);
+            delayMs = 15000;
+          }
         })
-        .catch((error) => console.error("Unable to load notifications:", error));
-    loadNotifications();
-    const timer = window.setInterval(loadNotifications, 15000);
+        .catch((error) => {
+          console.error("Unable to load notifications:", error);
+          delayMs = Math.min(delayMs * 2, 120000);
+        })
+        .finally(scheduleNext);
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden && active) {
+        if (timerId) window.clearTimeout(timerId);
+        delayMs = 15000;
+        poll();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    poll();
     return () => {
       active = false;
-      window.clearInterval(timer);
+      if (timerId) window.clearTimeout(timerId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [token, user?.role]);
 
@@ -176,18 +303,21 @@ function App() {
   const unreadCount = notifications.filter((item) => !item.readAt).length;
   const isStaffWorkspace = Boolean(token && user?.role !== "PATIENT");
 
+  const contextValue = useMemo(
+    () => ({
+      user,
+      token,
+      login,
+      logout,
+      updateUser,
+      openSaasModal,
+      openProfileModal,
+    }),
+    [user, token, login, logout, updateUser, openSaasModal, openProfileModal],
+  );
+
   return (
-    <Ctx.Provider
-      value={{
-        user,
-        token,
-        login,
-        logout,
-        updateUser,
-        openSaasModal: () => setSaasModalOpen(true),
-        openProfileModal: () => setProfileModalOpen(true),
-      }}
-    >
+    <Ctx.Provider value={contextValue}>
       {/* Floating WhatsApp Quick Connect Button (Public Marketing Pages Only) */}
       {!token && (
         <a
@@ -778,18 +908,14 @@ function HomePage() {
   ];
 
   useEffect(() => {
-    // Load tests
-    fetch(API + "/public/tests")
-      .then((r) => r.json())
-      .then((items) => setTests(Array.isArray(items) ? items : []))
-      .catch(() => setTests([]))
+    // Load tests (cached)
+    fetchPublicTests()
+      .then((items) => setTests(items))
       .finally(() => setLoadingTests(false));
 
-    // Load curated packages
-    fetch(API + "/public/packages")
-      .then((r) => r.json())
-      .then((pkgs) => setPackages(Array.isArray(pkgs) ? pkgs : []))
-      .catch(() => setPackages([]))
+    // Load curated packages (cached)
+    fetchPublicPackages()
+      .then((pkgs) => setPackages(pkgs))
       .finally(() => setLoadingPackages(false));
   }, []);
 
@@ -1496,8 +1622,12 @@ function ProfileModal({ close, user, onUpdate }) {
       return;
     }
     if (showPasswordChange && form.newPassword) {
-      if (form.newPassword.length < 6) {
-        setError("New password must be at least 6 characters long");
+      if (!form.currentPassword) {
+        setError("Please enter your current password to set a new password");
+        return;
+      }
+      if (form.newPassword.length < 8) {
+        setError("New password must be at least 8 characters long");
         return;
       }
       if (form.newPassword !== form.confirmPassword) {
@@ -1814,7 +1944,19 @@ function ProfileModal({ close, user, onUpdate }) {
                   <div style={{ marginTop: 14, background: "#f8fafc", padding: 14, borderRadius: 10, border: "1px solid #e2e8f0" }}>
                     <div style={{ marginBottom: 12 }}>
                       <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
-                        New Password (Min 6 characters)
+                        Current Password
+                      </label>
+                      <input
+                        type="password"
+                        placeholder="Enter current password"
+                        value={form.currentPassword}
+                        onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+                        style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 13 }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: 12 }}>
+                      <label style={{ display: "block", fontSize: 11.5, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                        New Password (Min 8 characters)
                       </label>
                       <input
                         type="password"
@@ -1996,15 +2138,8 @@ function PublicInfoPage({ page }) {
   const [selectedCat, setSelectedCat] = useState("All");
 
   useEffect(() => {
-    fetch(API + "/public/tests")
-      .then((r) => r.json())
-      .then((d) => setTests(Array.isArray(d) ? d : []))
-      .catch(() => setTests([]));
-
-    fetch(API + "/public/packages")
-      .then((r) => r.json())
-      .then((d) => setPackages(Array.isArray(d) ? d : []))
-      .catch(() => setPackages([]));
+    fetchPublicTests().then((d) => setTests(d));
+    fetchPublicPackages().then((d) => setPackages(d));
   }, []);
 
   const nav = [
@@ -2572,15 +2707,11 @@ function PublicBooking() {
   }, [user]);
 
   useEffect(() => {
-    fetch(API + "/public/tests")
-      .then((r) => r.json())
-      .then((t) => setCatalogue(Array.isArray(t) ? t : []))
-      .catch(() => setError("Could not load test list. Please refresh."));
-
-    fetch(API + "/public/packages")
-      .then((r) => r.json())
-      .then((p) => setPackages(Array.isArray(p) ? p : []))
-      .catch(() => {});
+    fetchPublicTests().then((t) => {
+      if (!t.length) setError("Could not load test list. Please refresh.");
+      setCatalogue(t);
+    });
+    fetchPublicPackages().then((p) => setPackages(p));
   }, []);
 
   // Auto-select package when navigated from homepage or packages page
@@ -2678,14 +2809,27 @@ function PublicBooking() {
     setError("");
     try {
       const combinedNotes = `${form.collectionType === "HOME" ? `[Home Collection at: ${form.address} Landmark: ${form.landmark}] ` : "[Centre Visit] "}${form.notes || ""}`;
-      const payload = { ...form, notes: combinedNotes, packageId: activePackage?.id || null };
+      const bookingPayload = { ...form, notes: combinedNotes, paymentMethod: "ONLINE", packageId: activePackage?.id || null };
+      const apptRes = await fetch(API + "/public/appointments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bookingPayload),
+      });
+      const apptData = await apptRes.json();
+      if (!apptRes.ok) throw new Error(apptData.error || "Unable to create appointment");
+
       const orderResponse = await fetch(API + "/public/payment/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ appointmentId: apptData.appointmentId }),
       });
       const order = await orderResponse.json();
       if (!orderResponse.ok) throw new Error(order.error || "Unable to start online payment");
+      if (order.isMock) {
+        setDone(apptData);
+        setBusy(false);
+        return;
+      }
 
       if (!window.Razorpay) {
         await new Promise((resolve, reject) => {
@@ -2711,7 +2855,7 @@ function PublicBooking() {
             const verifyResponse = await fetch(API + "/public/payment/verify", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...response, booking: payload }),
+              body: JSON.stringify({ ...response, appointmentId: apptData.appointmentId }),
             });
             const result = await verifyResponse.json();
             if (!verifyResponse.ok) throw new Error(result.error || "Payment verification failed");
@@ -2743,7 +2887,7 @@ function PublicBooking() {
 
   return (
     <div className="public-page" style={{ padding: "40px 16px" }}>
-      {token && (
+      {authToken && user && (
         <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <button
             type="button"
@@ -2790,16 +2934,15 @@ function PublicBooking() {
             </div>
 
             <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 20 }}>
-              {done.appointmentId && (
-                <a
+              {done.appointmentId && token && (
+                <button
+                  type="button"
                   className="btn secondary"
-                  href={`${API}/appointments/${done.appointmentId}/invoice`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  onClick={() => openAuthenticatedInvoice(`/appointments/${done.appointmentId}/invoice`)}
                   style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
                 >
                   <Printer size={15} /> Download Tax Invoice
-                </a>
+                </button>
               )}
               <button className="btn primary" onClick={() => navigate("/")}>
                 Return to Home
@@ -3198,6 +3341,8 @@ function PublicBooking() {
 // ----------------------------------------------------
 function PublicReport() {
   const { token } = useParams();
+  const navigate = useNavigate();
+  const { user, token: authToken } = useApp() || {};
   const [pin, setPin] = useState("");
   const [access, setAccess] = useState("");
   const [report, setReport] = useState(null);
@@ -3209,22 +3354,15 @@ function PublicReport() {
     e.preventDefault();
     setError("");
     try {
-      const session = await fetch(API + "/public/reports/" + token + "/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin }),
-      });
-      const s = await session.json();
-      if (!session.ok) throw new Error(s.error);
-      setAccess(s.accessToken);
-
-      const r = await fetch(API + "/public/reports/" + token + "/verify", {
+      // Single round-trip verify + signed session token (avoids double bcrypt check)
+      const r = await fetch(API + "/public/reports/" + encodeURIComponent(token) + "/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pin }),
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+      if (!r.ok) throw new Error(d.error || "Verification failed");
+      if (d.accessToken) setAccess(d.accessToken);
       setReport(d);
       if (d.aiExplanation) setAi(d.aiExplanation);
     } catch (e) {
@@ -3269,7 +3407,7 @@ function PublicReport() {
 
   return (
     <div className="public-page" style={{ padding: "40px 16px" }}>
-      {token && (
+      {authToken && user && (
         <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <button
             type="button"
@@ -3432,8 +3570,8 @@ function PatientPortal() {
         request("/patient/me"),
         request("/patient/appointments"),
         request("/patient/reports"),
-        fetch(API + "/public/tests").then((res) => res.json()).catch(() => []),
-        fetch(API + "/public/packages").then((res) => res.json()).catch(() => []),
+        fetchPublicTests(),
+        fetchPublicPackages(),
       ]);
       setProfile(p);
       setAppointments(Array.isArray(a) ? a : []);
@@ -3950,15 +4088,14 @@ function PatientPortal() {
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>
-                      <a
+                      <button
+                        type="button"
                         className="btn tiny-btn secondary"
-                        href={`${API}/patient/appointments/${a.id}/invoice`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        onClick={() => openAuthenticatedInvoice(`/patient/appointments/${a.id}/invoice?format=pdf`)}
                         title="Download GST Tax Receipt PDF"
                       >
                         <Printer size={12} /> Tax Invoice
-                      </a>
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -6130,16 +6267,15 @@ function Appointments() {
                         ))}
                       </select>
                       <div style={{ display: "flex", gap: 6, width: "100%" }}>
-                        <a
+                        <button
+                          type="button"
                           className="btn tiny-btn secondary"
-                          href={`${API}/appointments/${a.id}/invoice`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Download Official Tax Invoice PDF"
+                          onClick={() => openAuthenticatedInvoice(`/appointments/${a.id}/invoice`)}
+                          title="Open Official Tax Invoice"
                           style={{ flex: 1 }}
                         >
                           <Printer size={12} /> Bill
-                        </a>
+                        </button>
                         {a.status !== "COMPLETED" && (
                           <button
                             className="btn tiny-btn primary"
@@ -6335,7 +6471,9 @@ function Reports() {
   }
 
   function shareWhatsApp(r) {
-    const text = `Hello ${r.patient.fullName}, your diagnostic report from ${LAB_INFO.name} is published. Access: ${window.location.origin}/report/${r.qrTokenHash || r.id} (PIN required).`;
+    const shareTok = r.shareToken || r.qrTokenHash || "";
+    const link = shareTok ? `${window.location.origin}/report/${shareTok}` : window.location.origin;
+    const text = `Hello ${r.patient.fullName}, your diagnostic report from ${LAB_INFO.name} is published. Access: ${link} (PIN required).`;
     window.open(`https://wa.me/${r.patient.phone?.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank");
   }
 
@@ -7043,7 +7181,7 @@ function Login({ onLogin, token }) {
         </div>
 
         <div style={{ marginTop: 20, paddingTop: 14, borderTop: "1px solid #edf2f7", fontSize: 12, color: "#94a3b8", textAlign: "center" }}>
-          Demo Admin: <code>admin@labcare.local</code> / <code>ChangeMe123!</code>
+          Authorized patients and laboratory staff only. Contact the lab desk for account access.
         </div>
       </div>
     </div>
@@ -7103,4 +7241,10 @@ function Field({ label, children }) {
   );
 }
 
-export default App;
+export default function AppWithBoundary() {
+  return (
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+}

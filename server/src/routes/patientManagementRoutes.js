@@ -1,14 +1,11 @@
 import { Router } from "express";
 import prisma from "../config/db.js";
-import { auth, staffOnly, adminOnly } from "../middleware/auth.js";
+import { auth, staffOnly } from "../middleware/auth.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
 import { audit } from "../services/auditService.js";
+import { makeCode } from "../utils/sanitize.js";
 
 const router = Router();
-
-function makeCode(prefix) {
-  return `${prefix}-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-}
 
 // ----------------------------------------------------
 // Staff Patient Management (/api/patients)
@@ -49,20 +46,22 @@ router.post(
       return res.status(400).json({ error: "Patient full name and phone number are required" });
     }
 
-    const cleanPhone = phone.trim();
+    const cleanPhone = String(phone).trim();
     const existing = await prisma.patient.findFirst({ where: { phone: cleanPhone } });
     if (existing) {
-      return res.status(409).json({ error: `A patient with phone ${cleanPhone} already exists (${existing.fullName})` });
+      return res.status(409).json({
+        error: `A patient with phone ${cleanPhone} already exists (${existing.fullName})`,
+      });
     }
 
     const patient = await prisma.patient.create({
       data: {
         patientCode: makeCode("PAT"),
-        fullName: fullName.trim(),
+        fullName: String(fullName).trim(),
         phone: cleanPhone,
-        email: email ? email.toLowerCase().trim() : null,
+        email: email ? String(email).toLowerCase().trim() : null,
         gender: gender || "Other",
-        address: address ? address.trim() : null,
+        address: address ? String(address).trim() : null,
         dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
       },
     });
@@ -82,11 +81,11 @@ router.patch(
     if (!existing) return res.status(404).json({ error: "Patient record not found" });
 
     const updateData = {};
-    if (fullName) updateData.fullName = fullName.trim();
-    if (phone) updateData.phone = phone.trim();
-    if (email !== undefined) updateData.email = email ? email.toLowerCase().trim() : null;
+    if (fullName) updateData.fullName = String(fullName).trim();
+    if (phone) updateData.phone = String(phone).trim();
+    if (email !== undefined) updateData.email = email ? String(email).toLowerCase().trim() : null;
     if (gender) updateData.gender = gender;
-    if (address !== undefined) updateData.address = address ? address.trim() : null;
+    if (address !== undefined) updateData.address = address ? String(address).trim() : null;
     if (dateOfBirth) updateData.dateOfBirth = new Date(dateOfBirth);
 
     const updated = await prisma.patient.update({

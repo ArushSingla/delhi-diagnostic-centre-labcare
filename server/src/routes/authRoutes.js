@@ -5,12 +5,9 @@ import { auth, signIn } from "../middleware/auth.js";
 import { authRateLimiter } from "../middleware/security.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
 import { audit } from "../services/auditService.js";
+import { makeCode } from "../utils/sanitize.js";
 
 const router = Router();
-
-function makeCode(prefix) {
-  return `${prefix}-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-}
 
 // ----------------------------------------------------
 // Authentication: Login & Register
@@ -25,13 +22,13 @@ router.post(
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase().trim() },
+      where: { email: String(email).toLowerCase().trim() },
     });
     if (!user) {
       return res.status(401).json({ error: "Invalid email address or password" });
     }
 
-    const matches = await bcrypt.compare(password, user.passwordHash);
+    const matches = await bcrypt.compare(String(password), user.passwordHash);
     if (!matches) {
       return res.status(401).json({ error: "Invalid email address or password" });
     }
@@ -47,57 +44,62 @@ router.post(
   asyncRoute(async (req, res) => {
     const { email, password, name, phone, gender, address } = req.body;
     if (!email || !password || !name || !phone) {
-      return res.status(400).json({ error: "Full name, mobile phone number, email and password are required" });
+      return res.status(400).json({
+        error: "Full name, mobile phone number, email and password are required",
+      });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ error: "Password must be at least 6 characters in length" });
+    if (String(password).length < 8) {
+      return res.status(400).json({
+        error: "Password must be at least 8 characters in length",
+      });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
+    const cleanEmail = String(email).toLowerCase().trim();
+    const cleanPhone = String(phone).trim();
+
     const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existing) {
-      return res.status(409).json({ error: "An account with this email address already exists. Please sign in." });
+      return res.status(409).json({
+        error: "An account with this email address already exists. Please sign in.",
+      });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
+    // Security: do NOT hijack or auto-link existing Patient records based on unverified phone number
+    const existingPatient = await prisma.patient.findFirst({
+      where: { phone: cleanPhone },
+      select: { id: true, userId: true },
+    });
+    if (existingPatient) {
+      return res.status(409).json({
+        error: existingPatient.userId
+          ? "An account is already registered with this phone number. Please sign in."
+          : "A clinic record with this phone number already exists. Please contact the lab desk to verify your identity and link your account.",
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 12);
 
     const user = await prisma.$transaction(async (tx) => {
       const u = await tx.user.create({
         data: {
           email: cleanEmail,
           passwordHash,
-          name: name.trim(),
+          name: String(name).trim(),
           role: "PATIENT",
         },
       });
 
-      let patient = await tx.patient.findFirst({ where: { phone: phone.trim() } });
-      if (patient) {
-        if (patient.userId) {
-          throw new Error("This patient record is already linked to an account");
-        }
-        await tx.patient.update({
-          where: { id: patient.id },
-          data: {
-            userId: u.id,
-            email: cleanEmail,
-            address: address ? address.trim() : patient.address,
-            gender: gender || patient.gender,
-          },
-        });
-      } else {
-        await tx.patient.create({
-          data: {
-            patientCode: makeCode("PAT"),
-            fullName: name.trim(),
-            phone: phone.trim(),
-            email: cleanEmail,
-            gender: gender || "Other",
-            address: address ? address.trim() : null,
-            userId: u.id,
-          },
-        });
-      }
+      await tx.patient.create({
+        data: {
+          patientCode: makeCode("PAT"),
+          fullName: String(name).trim(),
+          phone: cleanPhone,
+          email: cleanEmail,
+          gender: gender || "Other",
+          address: address ? String(address).trim() : null,
+          userId: u.id,
+        },
+      });
 
       return u;
     });
@@ -138,7 +140,8 @@ router.patch(
   "/me",
   auth,
   asyncRoute(async (req, res) => {
-    const { name, email, phone, address, gender, dateOfBirth, currentPassword, newPassword } = req.body;
+    const { name, email, phone, address, gender, dateOfBirth, currentPassword, newPassword } =
+      req.body;
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
       include: { patient: true },
@@ -146,7 +149,7 @@ router.patch(
     if (!user) return res.status(404).json({ error: "User not found" });
 
     // Validate email uniqueness if changing
-    const nextEmail = email ? email.toLowerCase().trim() : user.email;
+    const nextEmail = email ? String(email).toLowerCase().trim() : user.email;
     if (nextEmail !== user.email) {
       const existing = await prisma.user.findUnique({ where: { email: nextEmail } });
       if (existing && existing.id !== user.id) {
@@ -155,25 +158,30 @@ router.patch(
     }
 
     // Phone uniqueness if user is patient and changing phone
-    const nextPhone = phone ? phone.trim() : user.patient?.phone;
+    const nextPhone = phone ? String(phone).trim() : user.patient?.phone;
     if (nextPhone && user.patient && nextPhone !== user.patient.phone) {
       const existingPhone = await prisma.patient.findFirst({ where: { phone: nextPhone } });
       if (existingPhone && existingPhone.id !== user.patient.id) {
-        return res.status(409).json({ error: "Phone number is already associated with another profile" });
+        return res
+          .status(409)
+          .json({ error: "Phone number is already associated with another profile" });
       }
     }
 
-    // Password change validation if newPassword provided
+    // Strict password change validation: ALWAYS require currentPassword
     let passwordHash = user.passwordHash;
-    if (newPassword && newPassword.trim()) {
-      if (newPassword.length < 6) {
-        return res.status(400).json({ error: "New password must be at least 6 characters" });
+    if (newPassword && String(newPassword).trim()) {
+      if (String(newPassword).length < 8) {
+        return res.status(400).json({ error: "New password must be at least 8 characters" });
       }
-      if (currentPassword) {
-        const ok = await bcrypt.compare(currentPassword, user.passwordHash);
-        if (!ok) return res.status(400).json({ error: "Current password does not match" });
+      if (!currentPassword) {
+        return res.status(400).json({
+          error: "Current password is required to set a new password",
+        });
       }
-      passwordHash = await bcrypt.hash(newPassword, 12);
+      const ok = await bcrypt.compare(String(currentPassword), user.passwordHash);
+      if (!ok) return res.status(400).json({ error: "Current password does not match" });
+      passwordHash = await bcrypt.hash(String(newPassword), 12);
     }
 
     // Perform atomic update
@@ -181,7 +189,7 @@ router.patch(
       const u = await tx.user.update({
         where: { id: user.id },
         data: {
-          name: name ? name.trim() : user.name,
+          name: name ? String(name).trim() : user.name,
           email: nextEmail,
           passwordHash,
         },
@@ -190,13 +198,18 @@ router.patch(
       let updatedPatient = null;
       if (user.patient) {
         const patientData = {
-          fullName: name ? name.trim() : user.patient.fullName,
+          fullName: name ? String(name).trim() : user.patient.fullName,
           email: nextEmail,
         };
-        if (phone) patientData.phone = phone.trim();
-        if (address !== undefined) patientData.address = address ? address.trim() : null;
+        if (phone) patientData.phone = String(phone).trim();
+        if (address !== undefined) patientData.address = address ? String(address).trim() : null;
         if (gender !== undefined) patientData.gender = gender;
-        if (dateOfBirth) patientData.dateOfBirth = new Date(dateOfBirth);
+        if (dateOfBirth) {
+          const parsed = new Date(dateOfBirth);
+          if (!Number.isNaN(parsed.getTime())) {
+            patientData.dateOfBirth = parsed;
+          }
+        }
 
         updatedPatient = await tx.patient.update({
           where: { id: user.patient.id },

@@ -1,27 +1,52 @@
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { config } from "../config/env.js";
+import { safeFilename } from "../utils/sanitize.js";
+
+function attachStreamSafety(doc, res) {
+  let closed = false;
+  res.on("close", () => {
+    closed = true;
+    if (!doc.writableEnded) {
+      try {
+        doc.end();
+      } catch {
+        // Ignore stream cleanup errors
+      }
+    }
+  });
+  doc.on("error", (err) => {
+    console.error("PDF stream error:", err?.message || err);
+    if (!closed && !res.headersSent) {
+      res.status(500).json({ error: "Failed to generate PDF document" });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  });
+}
 
 export const pdfService = {
   /**
-   * Render diagnostic PDF report directly into HTTP response stream
+   * Render diagnostic PDF report directly into HTTP response stream (no full-page buffering)
    */
   async generateReportPdf(res, report) {
+    const filename = safeFilename(`${report.reportNumber}.pdf`, "report.pdf");
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="${report.reportNumber}.pdf"`,
-    );
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Cache-Control", "private, no-store");
 
-    const doc = new PDFDocument({ size: "A4", margin: 36, bufferPages: true });
+    const doc = new PDFDocument({ size: "A4", margin: 36 });
+    attachStreamSafety(doc, res);
     doc.pipe(res);
 
     let qrBuffer = null;
     try {
-      const patientUrl = `${config.publicAppUrl}/report/${report.qrTokenHash || report.id}`;
-      qrBuffer = await QRCode.toBuffer(patientUrl, { width: 140, margin: 1 });
+      if (report.qrTokenHash) {
+        const patientUrl = `${config.publicAppUrl}/report/${encodeURIComponent(report.qrTokenHash)}`;
+        qrBuffer = await QRCode.toBuffer(patientUrl, { width: 140, margin: 1 });
+      }
     } catch (e) {
-      console.error("QR Code generation error:", e);
+      console.error("QR Code generation error:", e?.message || e);
     }
 
     function drawHeader() {
@@ -77,16 +102,16 @@ export const pdfService = {
     drawHeader();
     drawPatientDemographics();
 
-    let tableY = 180;
+    const tableY = 180;
     drawTableHeader(tableY);
     let y = tableY + 19;
 
     (report.tests || []).forEach((item, i) => {
-      if (y > 670) {
+      if (y > 660) {
         doc.addPage();
         drawHeader();
-        drawTableHeader(90);
-        y = 109;
+        drawTableHeader(96);
+        y = 115;
       }
 
       if (i % 2 === 1) doc.rect(36, y, 523, 21).fill("#f8fafc");
@@ -95,7 +120,12 @@ export const pdfService = {
       doc.fontSize(8.5).fillColor("#172b3a").text(item.test?.name || "Test", 46, y + 5, { width: 175 });
 
       const isAbnormal = item.flag === "HIGH" || item.flag === "LOW" || item.flag === "CRITICAL";
-      const flagColor = item.flag === "HIGH" || item.flag === "CRITICAL" ? "#c5221f" : item.flag === "LOW" ? "#d97706" : "#059669";
+      const flagColor =
+        item.flag === "HIGH" || item.flag === "CRITICAL"
+          ? "#c5221f"
+          : item.flag === "LOW"
+            ? "#d97706"
+            : "#059669";
 
       if (isAbnormal) {
         doc.fontSize(9).fillColor(flagColor).text(`${item.resultValue || "—"} ${item.flag === "HIGH" ? "▲" : item.flag === "LOW" ? "▼" : "!"}`, 230, y + 5);
@@ -111,22 +141,29 @@ export const pdfService = {
       y += 21;
 
       if (item.technicianNote) {
+        if (y > 670) {
+          doc.addPage();
+          drawHeader();
+          drawTableHeader(96);
+          y = 115;
+        }
         doc.rect(46, y, 500, 16).fill("#fffbeb");
         doc.fontSize(7).fillColor("#92400e").text(`Note: ${item.technicianNote}`, 52, y + 4, { width: 490 });
         y += 18;
       }
     });
 
-    // Interpretations / Notes
-    if (y < 650) {
+    if (y < 640) {
       y += 10;
       doc.roundedRect(36, y, 523, 30, 4).fill("#f8fafc");
       doc.roundedRect(36, y, 523, 30, 4).strokeColor("#e2e8f0").stroke();
       doc.fontSize(7.2).fillColor("#0f2b46").text("PATHOLOGY CLINICAL INTERPRETATION & METHODOLOGY:", 44, y + 5);
       doc.fontSize(6.8).fillColor("#64748b").text("Automated Biochemistry analyzed on fully automated clinical analyzers. Reference intervals are standardized for age and gender. Results should be correlated clinically with patient symptoms.", 44, y + 16, { width: 505 });
+    } else {
+      doc.addPage();
+      drawHeader();
     }
 
-    // Bottom Footer Box (Signatures + QR Code)
     const bottomY = 705;
     doc.rect(36, bottomY - 8, 523, 0.8).fill("#cfdbe3");
 
@@ -136,7 +173,7 @@ export const pdfService = {
       doc.fontSize(6.5).fillColor("#64748b").text("Scan QR code with smartphone to authenticate original digital records. Protected by patient PIN.", 108, bottomY + 18, { width: 145 });
     }
 
-    doc.fontSize(8).fillColor("#0f2b46").text(report.assignedTechnician?.name || "Pooja Verma, B.Sc MLT", 275, bottomY + 22);
+    doc.fontSize(8).fillColor("#0f2b46").text(report.assignedTechnician?.name || "Senior Medical Technologist", 275, bottomY + 22);
     doc.fontSize(6.8).fillColor("#64748b").text("Senior Medical Technologist", 275, bottomY + 33);
 
     doc.fontSize(8).fillColor("#0f2b46").text("Dr. S. K. Sharma, MD (Path)", 415, bottomY + 22);
@@ -152,16 +189,17 @@ export const pdfService = {
   },
 
   /**
-   * Render GST Tax Invoice PDF
+   * Render GST Tax Invoice PDF with multi-page overflow protection
    */
   async generateInvoicePdf(res, appointment) {
+    const invoiceNum = `INV-${appointment.id.slice(-8).toUpperCase()}`;
+    const filename = safeFilename(`Invoice-${appointment.id.slice(-8).toUpperCase()}.pdf`, "invoice.pdf");
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="Invoice-${appointment.id.slice(-8).toUpperCase()}.pdf"`,
-    );
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Cache-Control", "private, no-store");
 
     const doc = new PDFDocument({ size: "A4", margin: 36 });
+    attachStreamSafety(doc, res);
     doc.pipe(res);
 
     const isHome = appointment.notes && appointment.notes.includes("[HOME PICKUP");
@@ -171,24 +209,34 @@ export const pdfService = {
     );
     const homeFeePaise = isHome && testTotalPaise < 50000 && testTotalPaise > 0 ? 15000 : 0;
     const finalAmountPaise = appointment.paymentAmountPaise || testTotalPaise + homeFeePaise;
-    const invoiceNum = `INV-${appointment.id.slice(-8).toUpperCase()}`;
 
-    // Header Stripe & Title
-    doc.rect(36, 25, 523, 4).fill("#087f8c");
-    doc.fontSize(16).fillColor("#0f2b46").text(config.labInfo.name.toUpperCase(), 36, 36);
-    doc.fontSize(8.5).fillColor("#087f8c").text("DIAGNOSTIC HEALTHCARE TAX INVOICE & RECEIPT", 36, 56);
-    doc.fontSize(7.5).fillColor("#64748b").text(
-      `${config.labInfo.address} | Ph: ${config.labInfo.phone} | GSTIN: ${config.labInfo.gstin}`,
-      36,
-      68,
-    );
+    function drawInvoiceHeader() {
+      doc.rect(36, 25, 523, 4).fill("#087f8c");
+      doc.fontSize(16).fillColor("#0f2b46").text(config.labInfo.name.toUpperCase(), 36, 36);
+      doc.fontSize(8.5).fillColor("#087f8c").text("DIAGNOSTIC HEALTHCARE TAX INVOICE & RECEIPT", 36, 56);
+      doc.fontSize(7.5).fillColor("#64748b").text(
+        `${config.labInfo.address} | Ph: ${config.labInfo.phone} | GSTIN: ${config.labInfo.gstin}`,
+        36,
+        68,
+      );
+    }
 
-    // Invoice Demographics Box
+    function drawInvoiceTableHeader(tableY) {
+      doc.rect(36, tableY, 523, 20).fill("#0f2b46");
+      doc.fontSize(8).fillColor("#ffffff")
+        .text("#", 44, tableY + 6)
+        .text("INVESTIGATION / SERVICE DESCRIPTION", 68, tableY + 6)
+        .text("CATEGORY", 290, tableY + 6)
+        .text("HSN / SAC", 390, tableY + 6)
+        .text("AMOUNT (₹)", 480, tableY + 6, { align: "right", width: 68 });
+    }
+
+    drawInvoiceHeader();
+
     const boxY = 88;
     doc.roundedRect(36, boxY, 523, 76, 4).strokeColor("#cbd5e1").lineWidth(1).stroke();
     doc.rect(37, boxY + 1, 521, 74).fill("#f8fafc");
 
-    // Col 1: Patient
     doc.fontSize(7.5).fillColor("#64748b").text("BILLED TO / PATIENT NAME", 46, boxY + 8);
     doc.fontSize(10).fillColor("#0f2b46").text(appointment.patient?.fullName || "Valued Patient", 46, boxY + 18);
     doc.fontSize(7.5).fillColor("#64748b").text("UHID / PHONE", 46, boxY + 36);
@@ -196,7 +244,6 @@ export const pdfService = {
     doc.fontSize(7.5).fillColor("#64748b").text("ADDRESS", 46, boxY + 58);
     doc.fontSize(8).fillColor("#334155").text(appointment.patient?.address || "Walk-In Patient / Local", 46, boxY + 68, { width: 170 });
 
-    // Col 2: Invoice Info
     doc.fontSize(7.5).fillColor("#64748b").text("INVOICE NUMBER", 230, boxY + 8);
     doc.fontSize(9.5).fillColor("#087f8c").text(invoiceNum, 230, boxY + 18);
     doc.fontSize(7.5).fillColor("#64748b").text("INVOICE DATE", 230, boxY + 36);
@@ -204,7 +251,6 @@ export const pdfService = {
     doc.fontSize(7.5).fillColor("#64748b").text("SERVICE TYPE", 230, boxY + 58);
     doc.fontSize(8.5).fillColor("#334155").text(isHome ? "Doorstep Home Sample Pickup" : "Centre Walk-In", 230, boxY + 68);
 
-    // Col 3: Payment Status
     doc.fontSize(7.5).fillColor("#64748b").text("PAYMENT METHOD", 410, boxY + 8);
     doc.fontSize(9).fillColor("#0f2b46").text(appointment.paymentMethod || "COD / CASH", 410, boxY + 18);
     doc.fontSize(7.5).fillColor("#64748b").text("PAYMENT STATUS", 410, boxY + 36);
@@ -213,25 +259,25 @@ export const pdfService = {
     doc.fontSize(7.5).fillColor("#64748b").text("APPOINTMENT ID", 410, boxY + 58);
     doc.fontSize(8).fillColor("#64748b").text(`#${appointment.id.slice(-8).toUpperCase()}`, 410, boxY + 68);
 
-    // Table Header
-    let tableY = 175;
-    doc.rect(36, tableY, 523, 20).fill("#0f2b46");
-    doc.fontSize(8).fillColor("#ffffff")
-      .text("#", 44, tableY + 6)
-      .text("INVESTIGATION / SERVICE DESCRIPTION", 68, tableY + 6)
-      .text("CATEGORY", 290, tableY + 6)
-      .text("HSN / SAC", 390, tableY + 6)
-      .text("AMOUNT (₹)", 480, tableY + 6, { align: "right", width: 68 });
+    const tableY = 175;
+    drawInvoiceTableHeader(tableY);
 
     let y = tableY + 20;
     (appointment.requestedTests || []).forEach((item, idx) => {
+      if (y > 700) {
+        doc.addPage();
+        drawInvoiceHeader();
+        drawInvoiceTableHeader(92);
+        y = 112;
+      }
+
       if (idx % 2 === 1) doc.rect(36, y, 523, 22).fill("#f8fafc");
       doc.rect(36, y + 21, 523, 0.5).fill("#e2e8f0");
 
       doc.fontSize(8.5).fillColor("#64748b").text(String(idx + 1), 44, y + 6);
       doc.fontSize(8.5).fillColor("#0f2b46").text(item.test?.name || "Diagnostic Test", 68, y + 6, { width: 215 });
       doc.fontSize(8).fillColor("#64748b").text(item.test?.category || "Pathology", 290, y + 6);
-      doc.fontSize(8).fillColor("#64748b").text("999312", 390, y + 6); // SAC code for medical diagnostic services
+      doc.fontSize(8).fillColor("#64748b").text("999312", 390, y + 6);
       doc.fontSize(8.5).fillColor("#0f2b46").text(
         ((item.test?.pricePaise || 0) / 100).toFixed(2),
         480,
@@ -243,6 +289,12 @@ export const pdfService = {
     });
 
     if (homeFeePaise > 0) {
+      if (y > 700) {
+        doc.addPage();
+        drawInvoiceHeader();
+        drawInvoiceTableHeader(92);
+        y = 112;
+      }
       doc.rect(36, y, 523, 22).fill("#fefce8");
       doc.rect(36, y + 21, 523, 0.5).fill("#e2e8f0");
       doc.fontSize(8.5).fillColor("#64748b").text("+", 44, y + 6);
@@ -258,7 +310,13 @@ export const pdfService = {
       y += 22;
     }
 
-    // Totals Block
+    // Ensure totals + exemption note + signatory fit without overlap
+    if (y > 540) {
+      doc.addPage();
+      drawInvoiceHeader();
+      y = 96;
+    }
+
     y += 10;
     doc.rect(320, y, 239, 72).fill("#f8fafc");
     doc.rect(320, y, 239, 72).strokeColor("#cbd5e1").stroke();
@@ -276,7 +334,6 @@ export const pdfService = {
     doc.fontSize(9).fillColor("#ffffff").text("TOTAL PAYABLE:", 332, y + 57);
     doc.fontSize(10).fillColor("#ffffff").text(`₹${(finalAmountPaise / 100).toFixed(2)}`, 450, y + 56, { align: "right", width: 95 });
 
-    // Exemption Note
     doc.fontSize(7).fillColor("#64748b").text(
       "Note: Health care diagnostic and clinical pathology services by clinical establishments are exempt from GST under Notification No. 12/2017-Central Tax (Rate), Heading 9993.",
       36,
@@ -284,8 +341,7 @@ export const pdfService = {
       { width: 523 },
     );
 
-    // Signatory
-    const signY = 660;
+    const signY = Math.max(660, y + 120);
     doc.rect(36, signY, 523, 0.5).fill("#e2e8f0");
     doc.fontSize(7.5).fillColor("#0f2b46").text("For DELHI DIAGNOSTIC CENTRE & LABCARE", 370, signY + 12);
     doc.fontSize(7.5).fillColor("#087f8c").text("Authorized Accounts & Billing Signatory", 370, signY + 50);

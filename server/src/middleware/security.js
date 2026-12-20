@@ -1,41 +1,65 @@
 import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
+import zlib from "node:zlib";
 import { config } from "../config/env.js";
+import { parseOrigins } from "../utils/sanitize.js";
 
-// Helmet with relaxed CSP for PDF generation and local assets
-export const securityHeaders = helmet({
-  contentSecurityPolicy: false,
-  crossOriginEmbedderPolicy: false,
-});
+const allowedOrigins = new Set(parseOrigins(config.clientOrigin, config.publicAppUrl));
 
-// Dynamic CORS configuration allowing localhost, 127.0.0.1, LAN IPs and configured domain
-export const corsHandler = cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
-    if (!origin) return callback(null, true);
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/+$/, "");
 
-    // In development, accept localhost and local private IPs
-    if (process.env.NODE_ENV !== "production") {
-      return callback(null, true);
-    }
+  if (allowedOrigins.has(normalized)) {
+    return true;
+  }
 
-    const allowed = [config.clientOrigin, config.publicAppUrl].filter(Boolean);
-    if (allowed.includes(origin) || allowed.includes("*")) {
-      return callback(null, true);
-    }
-
-    // Fallback: accept if domain matches
+  // In non-production, also allow localhost / 127.0.0.1 dev servers on any port
+  if (!config.isProd) {
     try {
-      const url = new URL(origin);
-      if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
-        return callback(null, true);
+      const url = new URL(normalized);
+      if (
+        (url.protocol === "http:" || url.protocol === "https:") &&
+        (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+      ) {
+        return true;
       }
     } catch {
-      // Ignore invalid URL
+      return false;
     }
+  }
 
-    return callback(null, true);
+  return false;
+}
+
+// Strict Helmet security headers with API-safe CSP
+export const securityHeaders = helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:", "blob:"],
+      fontSrc: ["'self'", "data:"],
+      connectSrc: ["'self'", ...allowedOrigins],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      baseUri: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: "same-site" },
+});
+
+// Strict allowlist CORS handler (never reflects arbitrary origins with credentials)
+export const corsHandler = cors({
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -48,20 +72,102 @@ export const corsHandler = cors({
   ],
 });
 
-// General API rate limiter (generous in development, 1000 requests per 5 min)
+// Lightweight built-in gzip compression middleware (no extra npm dependency)
+export function compressResponse(req, res, next) {
+  const acceptEncoding = req.headers["accept-encoding"] || "";
+  if (!acceptEncoding.includes("gzip") || req.method === "HEAD") {
+    return next();
+  }
+
+  const origSend = res.send.bind(res);
+  res.send = (body) => {
+    if (res.headersSent || body === undefined || body === null) {
+      return origSend(body);
+    }
+    if (res.getHeader("Content-Encoding")) {
+      return origSend(body);
+    }
+
+    const contentType = String(res.getHeader("Content-Type") || "");
+    const compressible =
+      contentType.includes("json") ||
+      contentType.includes("text/") ||
+      contentType.includes("javascript") ||
+      contentType.includes("svg") ||
+      typeof body === "string";
+
+    if (!compressible) {
+      return origSend(body);
+    }
+
+    const buf = Buffer.isBuffer(body)
+      ? body
+      : typeof body === "string"
+        ? Buffer.from(body)
+        : Buffer.from(JSON.stringify(body));
+
+    if (buf.length < 1024) {
+      return origSend(body);
+    }
+
+    zlib.gzip(buf, (err, compressed) => {
+      if (err || res.headersSent) {
+        return origSend(body);
+      }
+      res.setHeader("Content-Encoding", "gzip");
+      res.setHeader("Vary", "Accept-Encoding");
+      res.setHeader("Content-Length", String(compressed.length));
+      if (!res.getHeader("Content-Type") && typeof body === "object" && !Buffer.isBuffer(body)) {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+      }
+      res.end(compressed);
+    });
+    return res;
+  };
+  next();
+}
+
+// General API rate limiter
 export const apiRateLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
-  max: process.env.NODE_ENV === "production" ? 300 : 1500,
+  max: config.isProd ? 300 : 1500,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please wait a few moments before trying again." },
 });
 
-// Strict rate limiter for Authentication endpoints to prevent brute force
+// Strict rate limiter for Authentication endpoints
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === "production" ? 30 : 150,
+  max: config.isProd ? 25 : 150,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many login attempts. Please wait 15 minutes before trying again." },
+});
+
+// Rate limiter for unauthenticated public booking / payment endpoints
+export const publicBookingRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.isProd ? 20 : 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many booking requests. Please wait a few minutes and try again." },
+});
+
+// Rate limiter for public report PIN / verification attempts (prevents PIN brute force)
+export const publicReportRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.isProd ? 30 : 150,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many verification attempts. Please try again later." },
+});
+
+// Rate limiter for AI explanation endpoint
+export const aiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.isProd ? 15 : 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "AI explanation rate limit reached. Please wait before trying again." },
 });

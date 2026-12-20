@@ -39,6 +39,7 @@ model Patient {
 
   @@index([phone])
   @@index([fullName])
+  @@index([email])
 }
 
 model Test {
@@ -87,6 +88,8 @@ model Report {
 
   @@index([patientId])
   @@index([assignedTechnicianId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model ReportTest {
@@ -125,6 +128,9 @@ model Appointment {
 
   @@index([scheduledAt, status])
   @@index([assignedTechnicianId])
+  @@index([patientId])
+  @@index([createdAt])
+  @@index([paymentGatewayOrderId])
 }
 
 

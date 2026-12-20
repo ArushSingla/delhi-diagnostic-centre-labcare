@@ -1,18 +1,105 @@
 import { Router } from "express";
-import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import prisma from "../config/db.js";
+import { config } from "../config/env.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
-import { upload } from "../middleware/upload.js";
+import {
+  publicBookingRateLimiter,
+  publicReportRateLimiter,
+  aiRateLimiter,
+} from "../middleware/security.js";
 import { communicationService } from "../services/communicationService.js";
 import { paymentService } from "../services/paymentService.js";
 import { pdfService } from "../services/pdfService.js";
 import { aiService } from "../services/aiService.js";
+import { pickLeastLoadedTechnician } from "../services/dispatchService.js";
+import {
+  makeCode,
+  sanitizeReportForPublic,
+  signReportSessionToken,
+  verifyReportSessionToken,
+} from "../utils/sanitize.js";
 
 const router = Router();
 
-function makeCode(prefix) {
-  return `${prefix}-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+/**
+ * Helper to compute appointment pricing authoritatively from DB records
+ */
+async function calculateServerOrderAmount({ testIds = [], packageId = null, collectionType, notes }) {
+  let selectedTests = [];
+  if (Array.isArray(testIds) && testIds.length > 0) {
+    selectedTests = await prisma.test.findMany({
+      where: { id: { in: testIds.map(String) }, active: true },
+    });
+  }
+
+  let baseTotalPaise = selectedTests.reduce((sum, t) => sum + t.pricePaise, 0);
+
+  if (packageId) {
+    const pkg = await prisma.testPackage.findFirst({
+      where: { id: String(packageId), active: true },
+    });
+    if (pkg) {
+      baseTotalPaise = Math.max(pkg.pricePaise, baseTotalPaise === 0 ? pkg.pricePaise : baseTotalPaise);
+    }
+  }
+
+  const isHome = collectionType === "HOME" || (typeof notes === "string" && notes.includes("HOME PICKUP"));
+  const homeFeePaise = isHome && baseTotalPaise < 50000 && baseTotalPaise > 0 ? 15000 : 0;
+  return {
+    selectedTests,
+    isHome,
+    homeFeePaise,
+    finalTotalPaise: baseTotalPaise + homeFeePaise,
+  };
+}
+
+/**
+ * Strict access check for public report endpoints:
+ * - Lookup ONLY by qrTokenHash (never fallback to internal report.id)
+ * - Require valid signed session token OR valid PIN whenever accessPinHash is set
+ */
+async function authorizePublicReport(req, res, include) {
+  const token = req.params.token;
+  if (!token || typeof token !== "string" || token.length < 6) {
+    res.status(404).json({ error: "Verified diagnostic report not found" });
+    return null;
+  }
+
+  const report = await prisma.report.findFirst({
+    where: {
+      qrTokenHash: token,
+      status: "PUBLISHED",
+    },
+    include,
+  });
+
+  if (!report) {
+    res.status(404).json({ error: "Verified diagnostic report not found" });
+    return null;
+  }
+
+  if (report.accessPinHash) {
+    const authHeader = req.headers.authorization || "";
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (bearer && verifyReportSessionToken(bearer, report.id)) {
+      return report;
+    }
+
+    const pin = req.body?.pin ?? req.body?.accessPin;
+    if (pin === undefined || pin === null || String(pin).trim() === "") {
+      res.status(401).json({ error: "Report access PIN is required" });
+      return null;
+    }
+
+    const pinMatches = await bcrypt.compare(String(pin).trim(), report.accessPinHash);
+    if (!pinMatches) {
+      res.status(401).json({ error: "Invalid Report Access PIN" });
+      return null;
+    }
+  }
+
+  return report;
 }
 
 // ----------------------------------------------------
@@ -25,6 +112,7 @@ router.get(
       where: { active: true },
       orderBy: { name: "asc" },
     });
+    res.setHeader("Cache-Control", "public, max-age=120");
     res.json(tests.map((t) => ({ ...t, price: t.pricePaise / 100 })));
   }),
 );
@@ -67,6 +155,7 @@ router.get(
         ],
       };
     });
+    res.setHeader("Cache-Control", "public, max-age=120");
     res.json(parsed);
   }),
 );
@@ -76,6 +165,7 @@ router.get(
 // ----------------------------------------------------
 router.post(
   "/appointments",
+  publicBookingRateLimiter,
   asyncRoute(async (req, res) => {
     const {
       fullName,
@@ -85,6 +175,7 @@ router.post(
       address,
       scheduledAt,
       testIds = [],
+      packageId = null,
       notes,
       collectionType,
       paymentMethod = "COD",
@@ -96,49 +187,41 @@ router.post(
     if (!scheduledAt) {
       return res.status(400).json({ error: "Please select a preferred date and time slot" });
     }
+    const slotDate = new Date(scheduledAt);
+    if (Number.isNaN(slotDate.getTime())) {
+      return res.status(400).json({ error: "Invalid appointment date/time" });
+    }
 
-    // Upsert Patient record
-    let patient = await prisma.patient.findFirst({ where: { phone: phone.trim() } });
+    const cleanMethod = String(paymentMethod).toUpperCase() === "ONLINE" ? "ONLINE" : "COD";
+    const cleanPhone = String(phone).trim();
+
+    // Reuse existing patient record without overwriting sensitive fields
+    let patient = await prisma.patient.findFirst({ where: { phone: cleanPhone } });
     if (!patient) {
       patient = await prisma.patient.create({
         data: {
           patientCode: makeCode("PAT"),
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-          email: email?.trim() || null,
+          fullName: String(fullName).trim(),
+          phone: cleanPhone,
+          email: email?.trim() ? String(email).toLowerCase().trim() : null,
           gender: gender || "Other",
           address: address?.trim() || null,
         },
       });
-    } else if (address?.trim() && !patient.address) {
-      await prisma.patient.update({
-        where: { id: patient.id },
-        data: { address: address.trim() },
-      });
     }
 
-    // Auto-assign available lab technician
-    const techs = await prisma.user.findMany({
-      where: { role: "LAB_TECHNICIAN" },
-      select: { id: true },
+    const assignedTechnicianId = await pickLeastLoadedTechnician();
+    const { selectedTests, isHome, finalTotalPaise } = await calculateServerOrderAmount({
+      testIds,
+      packageId,
+      collectionType,
+      notes,
     });
-    const assignedTechnicianId = techs.length > 0 ? techs[0].id : null;
 
-    // Calculate Pricing & Home collection rule (Free > ₹500, else ₹150)
-    let selectedTests = [];
-    if (testIds.length > 0) {
-      selectedTests = await prisma.test.findMany({
-        where: { id: { in: testIds }, active: true },
-      });
-    }
+    const bookingNote = `${isHome ? "[HOME PICKUP] " : "[CENTRE VISIT] "}${String(notes || "").slice(0, 1000)}`;
 
-    const testTotalPaise = selectedTests.reduce((sum, t) => sum + t.pricePaise, 0);
-    const isHome = collectionType === "HOME" || (notes && notes.includes("HOME PICKUP"));
-    const homeFeePaise = isHome && testTotalPaise < 50000 && testTotalPaise > 0 ? 15000 : 0;
-    const finalTotalPaise = testTotalPaise + homeFeePaise;
-
-    const slotDate = new Date(scheduledAt);
-    const bookingNote = `${isHome ? "[HOME PICKUP] " : "[CENTRE VISIT] "}${notes || ""}`;
+    // Security: NEVER auto-mark ONLINE bookings as PAID without verified payment gateway confirmation
+    const paymentStatus = cleanMethod === "ONLINE" ? "PENDING_PAYMENT" : "PENDING_COLLECTION";
 
     const appointment = await prisma.appointment.create({
       data: {
@@ -146,8 +229,8 @@ router.post(
         scheduledAt: slotDate,
         notes: bookingNote,
         assignedTechnicianId,
-        paymentMethod: paymentMethod.toUpperCase(),
-        paymentStatus: paymentMethod.toUpperCase() === "ONLINE" ? "PAID" : "PENDING_COLLECTION",
+        paymentMethod: cleanMethod,
+        paymentStatus,
         paymentAmountPaise: finalTotalPaise,
         requestedTests: {
           create: selectedTests.map((t) => ({ testId: t.id })),
@@ -163,54 +246,108 @@ router.post(
         data: admins.map((a) => ({
           userId: a.id,
           title: "New Diagnostic Booking",
-          message: `${patient.fullName} (${patient.phone}) booked ${selectedTests.length} tests for ${slotDate.toLocaleDateString("en-IN")}.`,
+          message: `${patient.fullName} booked ${selectedTests.length} tests for ${slotDate.toLocaleDateString("en-IN")}.`,
           type: "APPOINTMENT_BOOKED",
         })),
       });
     }
 
-    // Dispatch automated confirmation alert to patient
-    await communicationService.sendBookingConfirmation({
-      patient,
-      appointment,
-      tests: selectedTests,
-      totalAmountPaise: finalTotalPaise,
-      collectionType: isHome ? "HOME" : "CENTRE",
-    });
+    // Non-blocking confirmation notification
+    communicationService
+      .sendBookingConfirmation({
+        patient,
+        appointment,
+        tests: selectedTests,
+        totalAmountPaise: finalTotalPaise,
+        collectionType: isHome ? "HOME" : "CENTRE",
+      })
+      .catch((err) => console.warn("Booking confirmation dispatch error:", err?.message || err));
 
     res.status(201).json({
       success: true,
       bookingReference: appointment.id.slice(-8).toUpperCase(),
       appointmentId: appointment.id,
       patientCode: patient.patientCode,
+      paymentMethod: cleanMethod,
+      paymentStatus,
       totalAmount: finalTotalPaise / 100,
-      message: "Appointment confirmed! Our phlebotomy team will assist you on schedule.",
+      message:
+        cleanMethod === "ONLINE"
+          ? "Appointment created. Complete online payment to confirm your booking."
+          : "Appointment confirmed! Our phlebotomy team will assist you on schedule.",
     });
   }),
 );
 
 // ----------------------------------------------------
-// Payment Gateway Endpoints (Razorpay)
+// Payment Gateway Endpoints (Razorpay) — Server-Authoritative Pricing
 // ----------------------------------------------------
 router.post(
   "/payment/order",
+  publicBookingRateLimiter,
   asyncRoute(async (req, res) => {
-    const { amount, receipt = "rcpt_online" } = req.body;
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ error: "Valid amount is required" });
+    const { appointmentId, testIds = [], packageId = null, collectionType, notes } = req.body;
+
+    let amountPaise = 0;
+    let receipt = `rcpt_${Date.now()}`;
+    let existingAppointment = null;
+
+    if (appointmentId) {
+      existingAppointment = await prisma.appointment.findUnique({
+        where: { id: String(appointmentId) },
+      });
+      if (!existingAppointment) {
+        return res.status(404).json({ error: "Appointment not found" });
+      }
+      if (existingAppointment.paymentStatus === "PAID") {
+        return res.status(409).json({ error: "Appointment is already paid" });
+      }
+      amountPaise = existingAppointment.paymentAmountPaise;
+      receipt = `rcpt_${existingAppointment.id.slice(-12)}`;
+    } else {
+      const calc = await calculateServerOrderAmount({ testIds, packageId, collectionType, notes });
+      amountPaise = calc.finalTotalPaise;
     }
+
+    if (!amountPaise || amountPaise <= 0) {
+      return res.status(400).json({ error: "Please select valid tests or a package to initiate payment" });
+    }
+
     const order = await paymentService.createOrder({
-      amountPaise: Math.round(Number(amount) * 100),
+      amountPaise,
       receipt,
+      notes: appointmentId ? { appointmentId: String(appointmentId) } : {},
     });
-    res.json(order);
+
+    if (existingAppointment && order.id) {
+      await prisma.appointment.update({
+        where: { id: existingAppointment.id },
+        data: {
+          paymentGatewayOrderId: order.id,
+          paymentMethod: "ONLINE",
+          paymentStatus: "PENDING_PAYMENT",
+        },
+      });
+    }
+
+    res.json({
+      ...order,
+      orderId: order.id,
+      keyId: config.razorpayKeyId || "",
+    });
   }),
 );
 
 router.post(
   "/payment/verify",
+  publicBookingRateLimiter,
   asyncRoute(async (req, res) => {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, appointmentId, amount } = req.body;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, appointmentId } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ error: "Missing required payment verification fields" });
+    }
+
     const isValid = paymentService.verifySignature({
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
@@ -221,16 +358,34 @@ router.post(
       return res.status(400).json({ error: "Payment verification signature mismatch" });
     }
 
-    if (appointmentId) {
-      await paymentService.reconcilePayment({
-        appointmentId,
-        paymentId: razorpay_payment_id,
-        orderId: razorpay_order_id,
-        amountPaise: Math.round(Number(amount || 0) * 100),
-      });
+    // Look up authoritative appointment from DB by appointmentId or orderId
+    const appt = appointmentId
+      ? await prisma.appointment.findUnique({ where: { id: String(appointmentId) } })
+      : await prisma.appointment.findFirst({ where: { paymentGatewayOrderId: String(razorpay_order_id) } });
+
+    if (!appt) {
+      return res.status(404).json({ error: "Matching appointment record not found for this payment order" });
     }
 
-    res.json({ success: true, message: "Payment verified successfully" });
+    if (appt.paymentGatewayOrderId && appt.paymentGatewayOrderId !== String(razorpay_order_id)) {
+      return res.status(400).json({ error: "Payment order ID does not match this appointment" });
+    }
+
+    const updated = await paymentService.reconcilePayment({
+      appointmentId: appt.id,
+      paymentId: String(razorpay_payment_id),
+      orderId: String(razorpay_order_id),
+      amountPaise: appt.paymentAmountPaise,
+    });
+
+    res.json({
+      success: true,
+      appointmentId: updated.id,
+      bookingReference: updated.id.slice(-8).toUpperCase(),
+      paymentMethod: updated.paymentMethod,
+      paymentStatus: updated.paymentStatus,
+      message: "Payment verified and appointment confirmed!",
+    });
   }),
 );
 
@@ -238,39 +393,28 @@ router.post(
   "/payment/webhook",
   asyncRoute(async (req, res) => {
     const sig = req.headers["x-razorpay-signature"];
-    const result = await paymentService.handleWebhook({ body: req.body, signature: sig });
+    const result = await paymentService.handleWebhook({
+      rawBody: req.rawBody,
+      body: req.body,
+      signature: sig,
+    });
     res.json(result);
   }),
 );
 
 // ----------------------------------------------------
-// Public QR Report Verification & PDF Download
+// Public QR Report Verification & PDF Download (Strict PIN + Signed Session)
 // ----------------------------------------------------
 router.post(
   "/reports/:token/session",
+  publicReportRateLimiter,
   asyncRoute(async (req, res) => {
-    const pin = req.body.pin || req.body.accessPin;
-    const report = await prisma.report.findFirst({
-      where: {
-        OR: [{ qrTokenHash: req.params.token }, { id: req.params.token }],
-        status: "PUBLISHED",
-      },
-    });
-
-    if (!report) {
-      return res.status(404).json({ error: "Verified diagnostic report not found" });
-    }
-
-    if (report.accessPinHash && pin) {
-      const pinMatches = await bcrypt.compare(String(pin), report.accessPinHash);
-      if (!pinMatches) {
-        return res.status(401).json({ error: "Invalid Report Access PIN" });
-      }
-    }
+    const report = await authorizePublicReport(req, res);
+    if (!report) return;
 
     res.json({
       success: true,
-      accessToken: `rpt_sess_${crypto.randomBytes(16).toString("hex")}`,
+      accessToken: signReportSessionToken(report.id),
       reportNumber: report.reportNumber,
     });
   }),
@@ -278,34 +422,25 @@ router.post(
 
 router.post(
   "/reports/:token/verify",
+  publicReportRateLimiter,
   asyncRoute(async (req, res) => {
-    const pin = req.body.pin || req.body.accessPin;
-    const report = await prisma.report.findFirst({
-      where: {
-        OR: [{ qrTokenHash: req.params.token }, { id: req.params.token }],
-        status: "PUBLISHED",
+    const report = await authorizePublicReport(req, res, {
+      patient: {
+        select: {
+          fullName: true,
+          patientCode: true,
+          gender: true,
+        },
       },
-      include: {
-        patient: true,
-        assignedTechnician: { select: { id: true, name: true } },
-        tests: { include: { test: true } },
-        aiExplanation: true,
-      },
+      assignedTechnician: { select: { id: true, name: true } },
+      tests: { include: { test: true } },
+      aiExplanation: { select: { explanation: true } },
     });
-
-    if (!report) {
-      return res.status(404).json({ error: "Verified diagnostic report not found" });
-    }
-
-    if (report.accessPinHash && pin) {
-      const pinMatches = await bcrypt.compare(String(pin), report.accessPinHash);
-      if (!pinMatches) {
-        return res.status(401).json({ error: "Invalid Report Access PIN" });
-      }
-    }
+    if (!report) return;
 
     res.json({
-      ...report,
+      ...sanitizeReportForPublic(report),
+      accessToken: signReportSessionToken(report.id),
       aiExplanation: report.aiExplanation?.explanation || null,
     });
   }),
@@ -313,22 +448,14 @@ router.post(
 
 router.get(
   "/reports/:token/pdf",
+  publicReportRateLimiter,
   asyncRoute(async (req, res) => {
-    const report = await prisma.report.findFirst({
-      where: {
-        OR: [{ qrTokenHash: req.params.token }, { id: req.params.token }],
-        status: "PUBLISHED",
-      },
-      include: {
-        patient: true,
-        assignedTechnician: { select: { id: true, name: true } },
-        tests: { include: { test: true } },
-      },
+    const report = await authorizePublicReport(req, res, {
+      patient: true,
+      assignedTechnician: { select: { id: true, name: true } },
+      tests: { include: { test: true } },
     });
-
-    if (!report) {
-      return res.status(404).json({ error: "Published diagnostic report not found" });
-    }
+    if (!report) return;
 
     await pdfService.generateReportPdf(res, report);
   }),
@@ -336,22 +463,15 @@ router.get(
 
 router.post(
   "/reports/:token/ai",
+  publicReportRateLimiter,
+  aiRateLimiter,
   asyncRoute(async (req, res) => {
-    const report = await prisma.report.findFirst({
-      where: {
-        OR: [{ qrTokenHash: req.params.token }, { id: req.params.token }],
-        status: "PUBLISHED",
-      },
-      include: {
-        patient: true,
-        tests: { include: { test: true } },
-        aiExplanation: true,
-      },
+    const report = await authorizePublicReport(req, res, {
+      patient: true,
+      tests: { include: { test: true } },
+      aiExplanation: true,
     });
-
-    if (!report) {
-      return res.status(404).json({ error: "Report not found" });
-    }
+    if (!report) return;
 
     if (report.aiExplanation) {
       return res.json({ explanation: report.aiExplanation.explanation });
@@ -363,11 +483,11 @@ router.post(
         data: {
           reportId: report.id,
           explanation,
-          modelName: "Clinical AI Engine",
+          modelName: config.groqApiKey ? config.aiModel : "Clinical Rule Engine",
         },
       });
     } catch {
-      // Ignore if already created
+      // Ignore if already created concurrently
     }
 
     res.json({ explanation });

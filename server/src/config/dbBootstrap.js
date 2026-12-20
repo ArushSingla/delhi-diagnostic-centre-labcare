@@ -193,34 +193,48 @@ export async function bootstrapDatabase() {
     // Verify DB connectivity
     await prisma.$queryRaw`SELECT 1`;
 
-    // Ensure default Admin
+    // Ensure default Admin (never auto-seed hardcoded passwords in production)
     const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
     if (adminCount === 0) {
-      const passwordHash = await bcrypt.hash("ChangeMe123!", 12);
-      await prisma.user.create({
-        data: {
-          name: "Lab Administrator",
-          email: "admin@labcare.local",
-          passwordHash,
-          role: "ADMIN",
-        },
-      });
-      console.log("✓ Initialized default Administrator: admin@labcare.local");
+      const adminPassword =
+        process.env.ADMIN_BOOTSTRAP_PASSWORD ||
+        (process.env.NODE_ENV === "production" ? "" : "ChangeMe123!");
+      if (adminPassword) {
+        const passwordHash = await bcrypt.hash(adminPassword, 12);
+        await prisma.user.create({
+          data: {
+            name: "Lab Administrator",
+            email: process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@labcare.local",
+            passwordHash,
+            role: "ADMIN",
+          },
+        });
+        console.log("✓ Initialized default Administrator account.");
+      } else {
+        console.warn("⚠️ No ADMIN user found. Set ADMIN_BOOTSTRAP_PASSWORD to create one safely.");
+      }
     }
 
-    // Ensure default Technician
+    // Ensure default Technician (never auto-seed hardcoded passwords in production)
     const techCount = await prisma.user.count({ where: { role: "LAB_TECHNICIAN" } });
     if (techCount === 0) {
-      const passwordHash = await bcrypt.hash("ChangeMe123!", 12);
-      await prisma.user.create({
-        data: {
-          name: "Senior Lab Technologist",
-          email: "technician@labcare.local",
-          passwordHash,
-          role: "LAB_TECHNICIAN",
-        },
-      });
-      console.log("✓ Initialized default Technician: technician@labcare.local");
+      const techPassword =
+        process.env.TECH_BOOTSTRAP_PASSWORD ||
+        (process.env.NODE_ENV === "production" ? "" : "ChangeMe123!");
+      if (techPassword) {
+        const passwordHash = await bcrypt.hash(techPassword, 12);
+        await prisma.user.create({
+          data: {
+            name: "Senior Lab Technologist",
+            email: process.env.TECH_BOOTSTRAP_EMAIL || "technician@labcare.local",
+            passwordHash,
+            role: "LAB_TECHNICIAN",
+          },
+        });
+        console.log("✓ Initialized default Technician account.");
+      } else {
+        console.warn("⚠️ No LAB_TECHNICIAN user found. Set TECH_BOOTSTRAP_PASSWORD to create one safely.");
+      }
     }
 
     // Ensure Diagnostic Tests catalogue

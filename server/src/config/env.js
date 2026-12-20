@@ -1,8 +1,26 @@
 import "dotenv/config";
+import crypto from "node:crypto";
+
+const isProd = process.env.NODE_ENV === "production";
+
+let jwtSecret = process.env.JWT_SECRET || "";
+if (!jwtSecret || jwtSecret.length < 16) {
+  if (isProd) {
+    throw new Error(
+      "FATAL: JWT_SECRET environment variable must be set (minimum 16 characters) in production.",
+    );
+  }
+  jwtSecret = crypto.randomBytes(32).toString("hex");
+  console.warn(
+    "⚠️ JWT_SECRET is unset or too short; using an ephemeral development secret for this process.",
+  );
+}
 
 export const config = {
+  isProd,
+  nodeEnv: process.env.NODE_ENV || "development",
   port: parseInt(process.env.PORT || "4000", 10),
-  jwtSecret: process.env.JWT_SECRET || "labcare-default-insecure-secret-key-change-in-production",
+  jwtSecret,
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   publicAppUrl: process.env.PUBLIC_APP_URL || process.env.CLIENT_ORIGIN || "http://localhost:5173",
   databaseUrl: process.env.DATABASE_URL,
@@ -11,7 +29,7 @@ export const config = {
   aiModel: process.env.AI_MODEL || "openai/gpt-oss-120b",
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || "",
-  razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || process.env.RAZORPAY_KEY_SECRET || "",
+  razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || "",
   smtp: {
     host: process.env.SMTP_HOST || "",
     port: parseInt(process.env.SMTP_PORT || "587", 10),

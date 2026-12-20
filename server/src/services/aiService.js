@@ -37,6 +37,7 @@ Rules:
             temperature: 0.3,
             max_tokens: 500,
           }),
+          signal: AbortSignal.timeout(10000),
         });
 
         if (response.ok) {

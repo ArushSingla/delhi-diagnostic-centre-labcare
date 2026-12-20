@@ -2,8 +2,19 @@ import express from "express";
 import fs from "node:fs";
 import prisma from "./config/db.js";
 import { config } from "./config/env.js";
-import { uploadDir, reportsDir, prescriptionsDir } from "./middleware/upload.js";
-import { securityHeaders, corsHandler, apiRateLimiter } from "./middleware/security.js";
+import {
+  uploadDir,
+  reportsDir,
+  prescriptionsDir,
+  resolveSafeUploadPath,
+} from "./middleware/upload.js";
+import {
+  securityHeaders,
+  corsHandler,
+  compressResponse,
+  apiRateLimiter,
+} from "./middleware/security.js";
+import { auth, adminOnly, staffOnly } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 // Import Modular Routes
@@ -20,19 +31,50 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 
 const app = express();
 
-// Security Headers & CORS
+// Trust first reverse proxy (Nginx / Docker / load balancer) for accurate client IPs in rate limiting
+app.set("trust proxy", 1);
+
+// Security Headers, CORS & Response Compression
 app.use(securityHeaders);
 app.use(corsHandler);
+app.use(compressResponse);
 
-// Body Parser
-app.use(express.json({ limit: "5mb" }));
+// Body Parser (capture raw bytes for webhook HMAC verification)
+app.use(
+  express.json({
+    limit: "5mb",
+    verify: (req, _res, buf) => {
+      if (buf && buf.length) {
+        req.rawBody = buf;
+      }
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 
 // Rate Limiter
 app.use("/api", apiRateLimiter);
 
-// Static Uploads Serving
-app.use("/uploads", express.static(uploadDir));
+// Authenticated File Access (replaces public static /uploads serving)
+app.get("/api/files/:bucket/:filename", auth, staffOnly, (req, res) => {
+  const { bucket, filename } = req.params;
+  const baseDir =
+    bucket === "prescriptions"
+      ? prescriptionsDir
+      : bucket === "reports"
+        ? reportsDir
+        : null;
+  if (!baseDir) {
+    return res.status(404).json({ error: "File bucket not found" });
+  }
+  const safePath = resolveSafeUploadPath(baseDir, filename);
+  if (!safePath || !fs.existsSync(safePath)) {
+    return res.status(404).json({ error: "Requested file not found" });
+  }
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.sendFile(safePath);
+});
 
 // Root Discovery
 app.get("/", (_req, res) => {
@@ -43,24 +85,22 @@ app.get("/", (_req, res) => {
     accreditation: "NABL ISO 15189:2012",
     endpoints: {
       health: "/api/health",
-      deepHealth: "/api/health/deep",
       documentation: "/api/public/tests",
     },
   });
 });
 
-// Standard Liveness Probe
+// Public Liveness Probe (minimal, no internal paths or DB counts)
 app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
     service: "labcare-api",
     timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
   });
 });
 
-// Comprehensive Deep Diagnostic Check
-app.get("/api/health/deep", async (_req, res) => {
+// Admin-Only Deep Diagnostic Check (no filesystem paths or raw error strings leaked)
+app.get("/api/health/deep", auth, adminOnly, async (_req, res) => {
   const start = Date.now();
   let dbStatus = "unreachable";
   let dbLatencyMs = null;
@@ -88,10 +128,10 @@ app.get("/api/health/deep", async (_req, res) => {
       packages: pkgCount,
     };
   } catch (err) {
-    dbStatus = `error: ${err.message}`;
+    console.error("Deep health DB check failed:", err?.message || err);
+    dbStatus = "error";
   }
 
-  // Storage Check
   const storageOk =
     fs.existsSync(uploadDir) &&
     fs.existsSync(reportsDir) &&
@@ -112,22 +152,18 @@ app.get("/api/health/deep", async (_req, res) => {
     },
     storage: {
       status: storageOk ? "ok" : "warning",
-      uploadDir,
-      reportsDir,
-      prescriptionsDir,
     },
     features: {
-      aiAssistant: Boolean(config.groqApiKey) ? "live (Groq LLM)" : "active (clinical rule engine fallback)",
-      paymentGateway: Boolean(config.razorpayKeyId) && !config.razorpayKeyId.includes("your_key_id") ? "live" : "development mock mode",
-      notifications: Boolean(config.smtp.host) ? "smtp active" : "local simulation mode",
+      aiAssistant: Boolean(config.groqApiKey) ? "live" : "rule-engine-fallback",
+      paymentGateway:
+        Boolean(config.razorpayKeyId) && !config.razorpayKeyId.includes("your_key_id")
+          ? "live"
+          : "mock",
+      notifications: Boolean(config.smtp.host) ? "smtp" : "simulation",
     },
-    system: {
-      nodeVersion: process.version,
-      platform: process.platform,
-      memory: {
-        rssMb: Math.round(mem.rss / (1024 * 1024)),
-        heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
-      },
+    memory: {
+      rssMb: Math.round(mem.rss / (1024 * 1024)),
+      heapUsedMb: Math.round(mem.heapUsed / (1024 * 1024)),
     },
     metrics,
   });

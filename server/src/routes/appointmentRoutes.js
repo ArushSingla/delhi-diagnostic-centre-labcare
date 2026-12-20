@@ -1,4 +1,5 @@
 import { Router } from "express";
+import crypto from "node:crypto";
 import prisma from "../config/db.js";
 import { config } from "../config/env.js";
 import { auth, staffOnly } from "../middleware/auth.js";
@@ -7,19 +8,29 @@ import { audit } from "../services/auditService.js";
 import { communicationService } from "../services/communicationService.js";
 import { specimenService } from "../services/specimenService.js";
 import { pdfService } from "../services/pdfService.js";
+import { escapeHtml, makeCode, makeQrToken, sanitizeReportForStaff } from "../utils/sanitize.js";
 
 const router = Router();
 
-function makeCode(prefix) {
-  return `${prefix}-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+function canAccessAppointment(user, appt) {
+  if (!user || !appt) return false;
+  if (user.role === "ADMIN") return true;
+  if (user.role === "LAB_TECHNICIAN") {
+    return appt.assignedTechnicianId === user.id;
+  }
+  if (user.role === "PATIENT") {
+    return appt.patient?.userId === user.id;
+  }
+  return false;
 }
 
 // ----------------------------------------------------
-// Public / Universal Invoice Route
-// (Accessible for public bookings, patients, and staff)
+// Authenticated & Authorized Invoice Route
+// (Admins: all, Technicians: assigned, Patients: own)
 // ----------------------------------------------------
 router.get(
   "/:id/invoice",
+  auth,
   asyncRoute(async (req, res) => {
     const appt = await prisma.appointment.findUnique({
       where: { id: req.params.id },
@@ -30,6 +41,10 @@ router.get(
     });
     if (!appt) return res.status(404).json({ error: "Appointment not found" });
 
+    if (!canAccessAppointment(req.user, appt)) {
+      return res.status(403).json({ error: "Access denied. You are not authorized to view this invoice." });
+    }
+
     const wantsPdf =
       req.query.format === "pdf" ||
       req.query.download === "true" ||
@@ -39,14 +54,16 @@ router.get(
       return await pdfService.generateInvoicePdf(res, appt);
     }
 
-    const testTotalPaise = appt.requestedTests.reduce((sum, t) => sum + (t.test ? t.test.pricePaise : 0), 0);
+    const testTotalPaise = appt.requestedTests.reduce(
+      (sum, t) => sum + (t.test ? t.test.pricePaise : 0),
+      0,
+    );
     const isHome = appt.notes && appt.notes.includes("[HOME PICKUP");
     const homePickupFeePaise = isHome && testTotalPaise < 50000 && testTotalPaise > 0 ? 15000 : 0;
     const subtotalPaise = testTotalPaise + homePickupFeePaise;
     const grandTotalPaise = appt.paymentAmountPaise || subtotalPaise;
     const invoiceNum = `INV-${appt.id.slice(-8).toUpperCase()}`;
 
-    // If API client explicitly requests JSON
     const acceptsJson = req.headers.accept && req.headers.accept.includes("application/json");
     const wantsJson = req.query.format === "json" || acceptsJson;
 
@@ -54,7 +71,13 @@ router.get(
       return res.json({
         invoiceNumber: invoiceNum,
         invoiceDate: appt.createdAt,
-        patient: appt.patient,
+        patient: {
+          patientCode: appt.patient?.patientCode,
+          fullName: appt.patient?.fullName,
+          phone: appt.patient?.phone,
+          email: appt.patient?.email,
+          address: appt.patient?.address,
+        },
         items: appt.requestedTests.map((t) => ({
           description: t.test?.name || "Diagnostic Test",
           code: t.test?.code || "TST",
@@ -71,18 +94,19 @@ router.get(
       });
     }
 
-    // Default for direct browser clicks: Printable HTML Tax Invoice
+    // Printable HTML Tax Invoice (strictly HTML-escaped against Stored XSS)
     const isPaid = appt.paymentStatus === "PAID";
     const statusColor = isPaid ? "#059669" : "#d97706";
     const statusText = isPaid ? "✓ PAID IN FULL" : "PENDING COLLECTION";
+    const nonce = crypto.randomBytes(16).toString("base64");
 
     const rowsHtml = appt.requestedTests
       .map(
         (t, idx) => `
         <tr style="border-bottom: 1px solid #e2e8f0; font-size: 13.5px;">
           <td style="padding: 10px 12px; color: #64748b;">${idx + 1}</td>
-          <td style="padding: 10px 12px; font-weight: 600; color: #0f2b46;">${t.test?.name || "Test"} <span style="font-size: 11px; color: #94a3b8; font-weight: normal;">(${t.test?.code || ""})</span></td>
-          <td style="padding: 10px 12px; color: #64748b;">${t.test?.category || "General"}</td>
+          <td style="padding: 10px 12px; font-weight: 600; color: #0f2b46;">${escapeHtml(t.test?.name || "Test")} <span style="font-size: 11px; color: #94a3b8; font-weight: normal;">(${escapeHtml(t.test?.code || "")})</span></td>
+          <td style="padding: 10px 12px; color: #64748b;">${escapeHtml(t.test?.category || "General")}</td>
           <td style="padding: 10px 12px; color: #64748b;">999312</td>
           <td style="padding: 10px 12px; text-align: right; font-weight: 600; color: #0f2b46;">₹${((t.test?.pricePaise || 0) / 100).toFixed(2)}</td>
         </tr>`,
@@ -101,12 +125,18 @@ router.get(
         </tr>`
         : "";
 
+    res.setHeader(
+      "Content-Security-Policy",
+      `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'`,
+    );
+    res.setHeader("Cache-Control", "private, no-store");
+
     res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tax Invoice - ${invoiceNum} - Delhi Diagnostic Centre</title>
+  <title>Tax Invoice - ${escapeHtml(invoiceNum)} - Delhi Diagnostic Centre</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 30px 15px; color: #1e293b; }
     .invoice-card { max-width: 800px; margin: auto; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; }
@@ -125,7 +155,6 @@ router.get(
     .actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; }
     .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: none; border: none; }
     .btn-primary { background: #087f8c; color: white; }
-    .btn-secondary { background: #e2e8f0; color: #0f2b46; }
     @media print {
       body { background: white; padding: 0; }
       .invoice-card { box-shadow: none; border: none; }
@@ -137,34 +166,34 @@ router.get(
   <div class="invoice-card">
     <div class="header-bar">
       <div>
-        <h1>${config.labInfo.name.toUpperCase()}</h1>
-        <p>${config.labInfo.address}</p>
-        <p>Ph: ${config.labInfo.phone} | GSTIN: ${config.labInfo.gstin} | ${config.labInfo.nabl}</p>
+        <h1>${escapeHtml(config.labInfo.name.toUpperCase())}</h1>
+        <p>${escapeHtml(config.labInfo.address)}</p>
+        <p>Ph: ${escapeHtml(config.labInfo.phone)} | GSTIN: ${escapeHtml(config.labInfo.gstin)} | ${escapeHtml(config.labInfo.nabl)}</p>
       </div>
       <div style="text-align: right;">
         <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px;">TAX INVOICE</span>
-        <div style="font-size: 15px; font-weight: bold; margin-top: 6px;">${invoiceNum}</div>
+        <div style="font-size: 15px; font-weight: bold; margin-top: 6px;">${escapeHtml(invoiceNum)}</div>
       </div>
     </div>
     <div class="content">
       <div class="meta-grid">
         <div class="meta-item">
           <strong>Billed To (Patient)</strong>
-          <span style="font-weight: 600; color: #0f2b46; font-size: 14px;">${appt.patient?.fullName || "Valued Patient"}</span><br>
-          UHID: <code>${appt.patient?.patientCode || "—"}</code><br>
-          Phone: ${appt.patient?.phone || "—"}<br>
-          Address: ${appt.patient?.address || "Walk-In"}
+          <span style="font-weight: 600; color: #0f2b46; font-size: 14px;">${escapeHtml(appt.patient?.fullName || "Valued Patient")}</span><br>
+          UHID: <code>${escapeHtml(appt.patient?.patientCode || "—")}</code><br>
+          Phone: ${escapeHtml(appt.patient?.phone || "—")}<br>
+          Address: ${escapeHtml(appt.patient?.address || "Walk-In")}
         </div>
         <div class="meta-item">
           <strong>Service Details</strong>
           Type: <strong>${isHome ? "Doorstep Home Pickup" : "Centre Walk-In Visit"}</strong><br>
-          Date: ${new Date(appt.createdAt).toLocaleDateString("en-IN")}<br>
-          Slot: ${new Date(appt.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}<br>
-          Appt ID: <code>#${appt.id.slice(-8).toUpperCase()}</code>
+          Date: ${escapeHtml(new Date(appt.createdAt).toLocaleDateString("en-IN"))}<br>
+          Slot: ${escapeHtml(new Date(appt.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }))}<br>
+          Appt ID: <code>#${escapeHtml(appt.id.slice(-8).toUpperCase())}</code>
         </div>
         <div class="meta-item">
           <strong>Payment Summary</strong>
-          Method: <strong>${appt.paymentMethod || "COD"}</strong><br>
+          Method: <strong>${escapeHtml(appt.paymentMethod || "COD")}</strong><br>
           Status: <span style="display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: 700; font-size: 12px; background: ${isPaid ? "#ecfdf5" : "#fffbeb"}; color: ${statusColor};">${statusText}</span>
         </div>
       </div>
@@ -207,20 +236,22 @@ router.get(
       </div>
 
       <p style="font-size: 11px; color: #64748b; line-height: 1.5; margin: 0 0 20px;">
-        * Note: Health care diagnostic and clinical pathology services by clinical establishments are exempt from Goods & Services Tax (GST) under Notification No. 12/2017-Central Tax (Rate), Heading 9993.
+        * Note: Health care diagnostic and clinical pathology services by clinical establishments are exempt from Goods &amp; Services Tax (GST) under Notification No. 12/2017-Central Tax (Rate), Heading 9993.
       </p>
 
       <div style="border-top: 1px solid #e2e8f0; padding-top: 14px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 11px; color: #94a3b8;">
         <div>Electronically generated invoice under Information Technology Act 2000.</div>
-        <div style="text-align: right; color: #0f2b46; font-weight: 600;">Delhi Diagnostic Centre & LabCare</div>
+        <div style="text-align: right; color: #0f2b46; font-weight: 600;">Delhi Diagnostic Centre &amp; LabCare</div>
       </div>
 
       <div class="actions">
-        <button onclick="window.print()" class="btn btn-primary">🖨️ Print Invoice</button>
-        <a href="?format=pdf" class="btn btn-secondary">📥 Download PDF</a>
+        <button id="print-btn" type="button" class="btn btn-primary">Print Invoice</button>
       </div>
     </div>
   </div>
+  <script nonce="${nonce}">
+    document.getElementById("print-btn")?.addEventListener("click", function () { window.print(); });
+  </script>
 </body>
 </html>`);
   }),
@@ -263,9 +294,9 @@ router.post(
     if (!patient) return res.status(404).json({ error: "Patient record not found" });
 
     let selectedTests = [];
-    if (testIds.length > 0) {
+    if (Array.isArray(testIds) && testIds.length > 0) {
       selectedTests = await prisma.test.findMany({
-        where: { id: { in: testIds } },
+        where: { id: { in: testIds.map(String) } },
       });
     }
 
@@ -276,7 +307,8 @@ router.post(
         patientId,
         scheduledAt: new Date(scheduledAt),
         notes: notes || "",
-        assignedTechnicianId: assignedTechnicianId || null,
+        assignedTechnicianId:
+          req.user.role === "ADMIN" ? assignedTechnicianId || null : req.user.id,
         paymentAmountPaise: totalPaise,
         requestedTests: {
           create: selectedTests.map((t) => ({ testId: t.id })),
@@ -297,20 +329,28 @@ router.post(
 router.patch(
   "/:id",
   asyncRoute(async (req, res) => {
-    const { status, scheduledAt, notes, assignedTechnicianId, paymentStatus, paymentMethod } = req.body;
+    const { status, scheduledAt, notes, assignedTechnicianId, paymentStatus, paymentMethod } =
+      req.body;
     const existing = await prisma.appointment.findUnique({
       where: { id: req.params.id },
       include: { patient: true, requestedTests: { include: { test: true } } },
     });
     if (!existing) return res.status(404).json({ error: "Appointment not found" });
 
+    if (req.user.role === "LAB_TECHNICIAN" && existing.assignedTechnicianId !== req.user.id) {
+      return res.status(403).json({ error: "Access denied. Appointment is not assigned to you." });
+    }
+
     const updateData = {};
     if (status) updateData.status = status;
     if (scheduledAt) updateData.scheduledAt = new Date(scheduledAt);
     if (notes !== undefined) updateData.notes = notes;
-    if (assignedTechnicianId !== undefined) updateData.assignedTechnicianId = assignedTechnicianId;
-    if (paymentStatus) updateData.paymentStatus = paymentStatus;
-    if (paymentMethod) updateData.paymentMethod = paymentMethod;
+    // Only ADMIN can reassign technicians or override payment state
+    if (req.user.role === "ADMIN") {
+      if (assignedTechnicianId !== undefined) updateData.assignedTechnicianId = assignedTechnicianId;
+      if (paymentStatus) updateData.paymentStatus = paymentStatus;
+      if (paymentMethod) updateData.paymentMethod = paymentMethod;
+    }
 
     const updated = await prisma.appointment.update({
       where: { id: req.params.id },
@@ -346,6 +386,10 @@ router.patch(
     });
     if (!appt) return res.status(404).json({ error: "Appointment not found" });
 
+    if (req.user.role === "LAB_TECHNICIAN" && appt.assignedTechnicianId !== req.user.id) {
+      return res.status(403).json({ error: "Access denied. Appointment is not assigned to you." });
+    }
+
     const currentNotes = appt.notes || "";
     const barcodeMatch = currentNotes.match(/\[BARCODE:\s*([^\]]+)\]/);
     const barcode = barcodeMatch ? barcodeMatch[1] : specimenService.generateBarcode(appt.id);
@@ -360,13 +404,15 @@ router.patch(
 
     await audit(req.user.id, "SPECIMEN_STATUS_UPDATE", "Appointment", appt.id);
 
-    // Alert patient about sample processing milestone
-    await communicationService.sendSampleStatusUpdate({
-      patient: appt.patient,
-      appointment: appt,
-      status: specimenStatus.replace(/_/g, " "),
-      barcode,
-    });
+    // Non-blocking sample status alert
+    communicationService
+      .sendSampleStatusUpdate({
+        patient: appt.patient,
+        appointment: appt,
+        status: specimenStatus.replace(/_/g, " "),
+        barcode,
+      })
+      .catch((err) => console.warn("Sample status notification error:", err?.message || err));
 
     res.json({
       success: true,
@@ -392,17 +438,24 @@ router.post(
     });
 
     if (!appointment) return res.status(404).json({ error: "Appointment not found" });
+
+    if (req.user.role === "LAB_TECHNICIAN" && appointment.assignedTechnicianId !== req.user.id) {
+      return res.status(403).json({ error: "Access denied. Appointment is not assigned to you." });
+    }
+
     if (!appointment.requestedTests.length) {
-      return res.status(400).json({ error: "Appointment has no requested tests to generate a report from" });
+      return res
+        .status(400)
+        .json({ error: "Appointment has no requested tests to generate a report from" });
     }
 
     const reportNumber = makeCode("REP");
-    const qrTokenHash = makeCode("QR");
+    const qrToken = makeQrToken();
 
     const report = await prisma.report.create({
       data: {
         reportNumber,
-        qrTokenHash,
+        qrTokenHash: qrToken,
         patientId: appointment.patientId,
         assignedTechnicianId: appointment.assignedTechnicianId || req.user.id,
         status: "DRAFT",
@@ -428,7 +481,7 @@ router.post(
     });
 
     await audit(req.user.id, "CREATE_REPORT", "Report", report.id);
-    res.status(201).json(report);
+    res.status(201).json(sanitizeReportForStaff(report));
   }),
 );
 

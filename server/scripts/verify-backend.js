@@ -46,17 +46,16 @@ async function run() {
     logFail("Liveness Health Check (/api/health)", err.message);
   }
 
-  // 2. Deep Health & Diagnostics
+  // 2. Verify /api/health/deep requires admin authentication
   try {
     const res = await fetch(`${BASE_URL}/health/deep`);
-    const data = await res.json();
-    if (res.ok && data.status === "healthy") {
-      logPass("Deep Diagnostics (/api/health/deep)", `DB Latency: ${data.database?.latencyMs}ms, Patients: ${data.metrics?.patients}`);
+    if (res.status === 401) {
+      logPass("Deep Diagnostics Auth Guard (/api/health/deep)", "Unauthenticated request blocked with 401");
     } else {
-      throw new Error(data.error || `DB status: ${data.database?.status}`);
+      throw new Error(`Expected 401 without auth, got ${res.status}`);
     }
   } catch (err) {
-    logFail("Deep Diagnostics (/api/health/deep)", err.message);
+    logFail("Deep Diagnostics Auth Guard (/api/health/deep)", err.message);
   }
 
   // 3. Public Tests Catalogue
@@ -205,19 +204,29 @@ async function run() {
     }
   }
 
-  // 11. Universal Tax Invoice & PDF Generation
-  if (testAppointmentId) {
+  // 11. Universal Tax Invoice & PDF Generation (Authenticated + Unauth blocked)
+  if (testAppointmentId && adminToken) {
     try {
-      // JSON format
-      const resJson = await fetch(`${BASE_URL}/appointments/${testAppointmentId}/invoice?format=json`);
+      // Unauth check
+      const resUnauth = await fetch(`${BASE_URL}/appointments/${testAppointmentId}/invoice`);
+      if (resUnauth.status !== 401) {
+        throw new Error(`Expected 401 for unauthenticated invoice, got ${resUnauth.status}`);
+      }
+
+      // JSON format (authorized)
+      const resJson = await fetch(`${BASE_URL}/appointments/${testAppointmentId}/invoice?format=json`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
       const dataJson = await resJson.json();
 
-      // PDF format
-      const resPdf = await fetch(`${BASE_URL}/appointments/${testAppointmentId}/invoice?format=pdf`);
+      // PDF format (authorized)
+      const resPdf = await fetch(`${BASE_URL}/appointments/${testAppointmentId}/invoice?format=pdf`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
       const pdfBlob = await resPdf.arrayBuffer();
 
       if (resJson.ok && dataJson.invoiceNumber && resPdf.ok && pdfBlob.byteLength > 1000) {
-        logPass("GST Tax Invoice Engine (HTML/JSON & PDF)", `Invoice: ${dataJson.invoiceNumber}, PDF Size: ${Math.round(pdfBlob.byteLength / 1024)}KB`);
+        logPass("GST Tax Invoice Engine (Auth HTML/JSON & PDF)", `Invoice: ${dataJson.invoiceNumber}, PDF Size: ${Math.round(pdfBlob.byteLength / 1024)}KB`);
       } else {
         throw new Error("Invoice data or PDF generation returned incomplete output");
       }
@@ -236,7 +245,7 @@ async function run() {
       const data = await res.json();
       if (res.ok && data.id && data.reportNumber) {
         testReportId = data.id;
-        testQrToken = data.qrTokenHash;
+        testQrToken = data.shareToken || data.qrTokenHash;
         logPass("Appointment to Clinical Report Conversion (/create-report)", `Report #${data.reportNumber}`);
       } else {
         throw new Error(data.error || "Failed to create report");

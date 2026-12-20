@@ -11,7 +11,8 @@ process.on("unhandledRejection", (reason, promise) => {
 });
 
 process.on("uncaughtException", (err) => {
-  console.error("🚨 Uncaught Exception occurred:", err);
+  console.error("🚨 Uncaught Exception occurred — shutting down safely:", err);
+  prisma.$disconnect().catch(() => {}).finally(() => process.exit(1));
 });
 
 async function startServer() {
