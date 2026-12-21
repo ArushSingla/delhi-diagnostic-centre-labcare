@@ -22,6 +22,24 @@ import {
 
 const router = Router();
 
+const PACKAGE_TEST_CODES = {
+  "Basic Vital Health Screening": ["CBC001", "GLU001", "LIP001", "KFT001", "URN001"],
+  "Diabetic Care & Heart Health Package": ["HBA1C", "GLU001", "GLU002", "LIP001", "KFT001", "URN001"],
+  "Comprehensive Fever & Infection Profile": ["CBC001", "DEN001", "WID001", "CRP001", "URN001"],
+  "Full Body Executive Health Checkup (75+ Parameters)": [
+    "CBC001", "LFT001", "KFT001", "LIP001", "THY001", "HBA1C", "GLU001", "URN001", "VITD01", "B12001",
+  ],
+  "Women’s Wellness & Hormonal Profile": [
+    "CBC001", "THY001", "FE001", "VITD01", "B12001", "CAL001", "GLU001",
+  ],
+  "Women's Wellness & Hormonal Profile": [
+    "CBC001", "THY001", "FE001", "VITD01", "B12001", "CAL001", "GLU001",
+  ],
+  "Senior Citizen Complete Wellness (Male / Female)": [
+    "CBC001", "LFT001", "KFT001", "LIP001", "HBA1C", "GLU001", "THY001", "CAL001", "URI001", "VITD01", "B12001", "URN001",
+  ],
+};
+
 /**
  * Helper to compute appointment pricing authoritatively from DB records
  */
@@ -40,7 +58,15 @@ async function calculateServerOrderAmount({ testIds = [], packageId = null, coll
       where: { id: String(packageId), active: true },
     });
     if (pkg) {
-      baseTotalPaise = Math.max(pkg.pricePaise, baseTotalPaise === 0 ? pkg.pricePaise : baseTotalPaise);
+      const includedCodes = new Set(PACKAGE_TEST_CODES[pkg.name] || []);
+      if (includedCodes.size > 0) {
+        const extraTestsPaise = selectedTests
+          .filter((t) => !includedCodes.has(t.code))
+          .reduce((sum, t) => sum + t.pricePaise, 0);
+        baseTotalPaise = pkg.pricePaise + extraTestsPaise;
+      } else {
+        baseTotalPaise = pkg.pricePaise;
+      }
     }
   }
 
@@ -290,6 +316,38 @@ router.post(
 // ----------------------------------------------------
 // Payment Gateway Endpoints (Razorpay) — Server-Authoritative Pricing
 // ----------------------------------------------------
+router.get("/payment/config", (_req, res) => {
+  const keyId = String(config.razorpayKeyId || "").trim();
+  const keySecret = String(config.razorpayKeySecret || "").trim();
+  const hasRealKeys =
+    Boolean(keyId) &&
+    Boolean(keySecret) &&
+    !keyId.includes("your_key_id") &&
+    !keySecret.includes("your_secret_key");
+
+  if (hasRealKeys) {
+    return res.json({
+      onlineEnabled: true,
+      mode: keyId.startsWith("rzp_live_") ? "live" : "test",
+      keyId,
+    });
+  }
+
+  if (!config.isProd) {
+    return res.json({
+      onlineEnabled: true,
+      mode: "mock",
+      keyId: "",
+    });
+  }
+
+  return res.json({
+    onlineEnabled: false,
+    mode: "disabled",
+    keyId: "",
+  });
+});
+
 router.post(
   "/payment/order",
   publicBookingRateLimiter,

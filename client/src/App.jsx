@@ -2795,6 +2795,8 @@ function PublicBooking() {
   const [copiedId, setCopiedId] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locMsg, setLocMsg] = useState("");
+  const [paymentConfig, setPaymentConfig] = useState({ onlineEnabled: true, mode: "checking" });
+  const pendingApptRef = useRef(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
@@ -2840,6 +2842,16 @@ function PublicBooking() {
       })
       .finally(() => setLoadingCatalogue(false));
     fetchPublicPackages().then((p) => setPackages(p));
+    fetch(API + "/public/payment/config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (!cfg) return;
+        setPaymentConfig(cfg);
+        if (!cfg.onlineEnabled) {
+          setPaymentMethod("COD");
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Auto-select package when navigated from homepage or packages page
@@ -2937,14 +2949,28 @@ function PublicBooking() {
     setError("");
     try {
       const combinedNotes = `${form.collectionType === "HOME" ? `[Home Collection at: ${form.address} Landmark: ${form.landmark}] ` : "[Centre Visit] "}${form.notes || ""}`;
-      const bookingPayload = { ...form, notes: combinedNotes, paymentMethod: "ONLINE", packageId: activePackage?.id || null };
-      const apptRes = await fetch(API + "/public/appointments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(bookingPayload),
+      const bookingSig = JSON.stringify({
+        fullName: form.fullName,
+        phone: form.phone,
+        scheduledAt: form.scheduledAt,
+        collectionType: form.collectionType,
+        address: form.address,
+        testIds: [...form.testIds].sort(),
+        packageId: activePackage?.id || null,
       });
-      const apptData = await apptRes.json();
-      if (!apptRes.ok) throw new Error(apptData.error || "Unable to create appointment");
+
+      let apptData = pendingApptRef.current?.signature === bookingSig ? pendingApptRef.current.apptData : null;
+      if (!apptData) {
+        const bookingPayload = { ...form, notes: combinedNotes, paymentMethod: "ONLINE", packageId: activePackage?.id || null };
+        const apptRes = await fetch(API + "/public/appointments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bookingPayload),
+        });
+        apptData = await apptRes.json();
+        if (!apptRes.ok) throw new Error(apptData.error || "Unable to create appointment");
+        pendingApptRef.current = { signature: bookingSig, apptData };
+      }
 
       const orderResponse = await fetch(API + "/public/payment/order", {
         method: "POST",
@@ -2954,6 +2980,7 @@ function PublicBooking() {
       const order = await orderResponse.json();
       if (!orderResponse.ok) throw new Error(order.error || "Unable to start online payment");
       if (order.isMock) {
+        pendingApptRef.current = null;
         setDone(apptData);
         setBusy(false);
         return;
@@ -2977,7 +3004,7 @@ function PublicBooking() {
         description: "Diagnostic Test Appointment",
         order_id: order.orderId,
         prefill: { name: form.fullName, email: form.email, contact: form.phone },
-        theme: { color: "#087f8c" },
+        theme: { color: "#0f5c63" },
         handler: async (response) => {
           try {
             const verifyResponse = await fetch(API + "/public/payment/verify", {
@@ -2987,6 +3014,7 @@ function PublicBooking() {
             });
             const result = await verifyResponse.json();
             if (!verifyResponse.ok) throw new Error(result.error || "Payment verification failed");
+            pendingApptRef.current = null;
             setDone(result);
           } catch (e) {
             setError(e.message);
@@ -2997,11 +3025,15 @@ function PublicBooking() {
         modal: {
           ondismiss: () => {
             setBusy(false);
-            setError("Payment was cancelled. Your appointment has not been booked.");
+            setError("Payment was cancelled. You can retry or switch to Cash on Collection.");
           },
         },
       };
       const checkout = new window.Razorpay(options);
+      checkout.on("payment.failed", (resp) => {
+        setBusy(false);
+        setError(resp?.error?.description || "Payment failed. Please try again or pay on collection.");
+      });
       checkout.open();
     } catch (e) {
       setError(e.message);
@@ -3584,18 +3616,23 @@ function PublicBooking() {
                     <p className="ck-desc">Select a payment method to complete your booking.</p>
 
                     <div className="ck-methods" role="radiogroup" aria-label="Payment method">
-                      <label className={`ck-method ${paymentMethod === "UPI" ? "is-selected" : ""}`}>
-                        <input
-                          type="radio"
-                          name="payment"
-                          checked={paymentMethod === "UPI"}
-                          onChange={() => setPaymentMethod("UPI")}
-                        />
-                        <div className="ck-method-text">
-                          <strong>Pay online</strong>
-                          <span>UPI, Debit/Credit Card, Net Banking via Razorpay</span>
-                        </div>
-                      </label>
+                      {paymentConfig.onlineEnabled && (
+                        <label className={`ck-method ${paymentMethod === "UPI" ? "is-selected" : ""}`}>
+                          <input
+                            type="radio"
+                            name="payment"
+                            checked={paymentMethod === "UPI"}
+                            onChange={() => setPaymentMethod("UPI")}
+                          />
+                          <div className="ck-method-text">
+                            <strong>
+                              Pay online
+                              {paymentConfig.mode === "test" ? " (Test mode)" : paymentConfig.mode === "mock" ? " (Demo mode)" : ""}
+                            </strong>
+                            <span>UPI, Debit/Credit Card, Net Banking via Razorpay</span>
+                          </div>
+                        </label>
+                      )}
 
                       <label className={`ck-method ${paymentMethod === "COD" ? "is-selected" : ""}`}>
                         <input
@@ -3614,6 +3651,12 @@ function PublicBooking() {
                         </div>
                       </label>
                     </div>
+
+                    {!paymentConfig.onlineEnabled && (
+                      <p className="ck-note" style={{ marginBottom: 8 }}>
+                        Online payments are temporarily unavailable. You can confirm now and pay after collection or at the centre.
+                      </p>
+                    )}
 
                     <p className="ck-note">
                       A unique Patient ID will be generated once your booking is confirmed.
