@@ -8747,10 +8747,10 @@ function Login({ onLogin, token }) {
 function PageTitle({ eyebrow, title, desc, action }) {
   return (
     <div className="page-title">
-      <div>
+      <div className="pt-heading-box">
         <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
-        <p>{desc}</p>
+        {desc && <p>{desc}</p>}
       </div>
       {action && <div className="page-actions">{action}</div>}
     </div>

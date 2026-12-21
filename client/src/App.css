@@ -6694,3 +6694,423 @@ tbody tr:last-child td {
     padding: 14px 16px;
   }
 }
+
+/* =====================================================================
+   UNIFIED HOME-SITE THEME FOR ALL DASHBOARDS
+   (Patient Portal + Admin / Staff / Lab Technician Workspace)
+   ===================================================================== */
+
+/* ── Global buttons matching Home (.lp-btn-primary / .lp-btn-outline) ── */
+.btn.primary {
+  background: #0f5c63;
+  color: #ffffff;
+  border: 1.5px solid #0f5c63;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) {
+  background: #0b474d;
+  border-color: #0b474d;
+  transform: none;
+}
+.btn.secondary {
+  background: #ffffff;
+  color: #111827;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+.btn.secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #111827;
+}
+
+/* ── Staff / Admin / Technician Shell ── */
+.shell {
+  background: #f8fafc;
+}
+.sidebar {
+  background: linear-gradient(180deg, #132028 0%, #0d161c 100%);
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+}
+.sidebar .brand b,
+.sidebar .brand strong {
+  color: #ffffff;
+}
+.sidebar .brandmark {
+  background: #1d3640;
+  color: #5eead4;
+}
+.sidebar nav a {
+  color: #a9bdc7;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.sidebar nav a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.sidebar nav a.active {
+  background: #0f5c63;
+  color: #ffffff;
+  box-shadow: none;
+  font-weight: 600;
+}
+.lab-tip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+}
+.topbar {
+  background: #ffffff;
+  border-bottom: 1px solid #e4e7e8;
+  box-shadow: none;
+}
+.crumb {
+  color: #475569;
+  font-weight: 500;
+}
+.live {
+  color: #0f5c63;
+}
+.live:before {
+  background: #14b8a6;
+  box-shadow: 0 0 0 4px #e6f4f4;
+}
+.page {
+  background: #f8fafc;
+}
+
+/* Compact tinted cursive heading banner matching Home */
+.page-title {
+  align-items: center;
+  margin-bottom: 24px;
+}
+.pt-heading-box {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 52%, #ecfeff 100%);
+  border: 1.5px solid #93c5fd;
+  border-radius: 14px;
+  padding: 14px 24px;
+}
+.page-title .eyebrow {
+  color: #0f5c63;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  margin-bottom: 4px;
+}
+.page-title h1,
+.page-title h2 {
+  font-family: "Dancing Script", cursive;
+  font-size: 36px;
+  font-weight: 700;
+  color: #0b0f14;
+  letter-spacing: 0.2px;
+  line-height: 1.1;
+  margin: 0;
+  display: inline-block;
+  position: relative;
+  padding-bottom: 4px;
+}
+.page-title h1::after,
+.page-title h2::after {
+  content: "";
+  display: block;
+  width: 64%;
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0f5c63 0%, #2563eb 100%);
+  margin-top: 3px;
+}
+.page-title p {
+  color: #334155;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+/* Panels, KPIs, Quick actions, Tables */
+.panel,
+.stat,
+.quick {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.08);
+}
+.stat,
+.quick {
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.stat:hover,
+.quick:hover {
+  border-color: #111827;
+}
+.stat strong {
+  color: #0b0f14;
+  font-variant-numeric: tabular-nums;
+}
+.stat-head svg {
+  color: #0f5c63;
+}
+.panel-head h2,
+.panel-head h3 {
+  color: #0b0f14;
+  font-weight: 700;
+}
+.table-wrap {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.page table th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  border-bottom: 1.5px solid #cbd5e1;
+}
+.page table td {
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+  font-variant-numeric: tabular-nums;
+}
+.page table tr:hover td {
+  background: #f8fafc;
+}
+.page input,
+.page select,
+.page textarea {
+  border-color: #cbd5e1;
+  border-radius: 8px;
+}
+.page input:focus,
+.page select:focus,
+.page textarea:focus {
+  border-color: #0f5c63;
+  box-shadow: 0 0 0 3px rgba(15, 92, 99, 0.12);
+  outline: none;
+}
+
+/* ── Patient Portal matching Home Site ── */
+.patient-portal-page {
+  background: #f8fafc;
+  min-height: 100vh;
+}
+.patient-nav-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e4e7e8;
+  box-shadow: none;
+}
+.patient-nav-header .brandmark {
+  background: #e6f4f4;
+  color: #0f5c63;
+}
+.pd-brand b {
+  color: #17232b;
+}
+.pd-brand small {
+  color: #0f5c63;
+}
+.pd-avatar-btn {
+  background: #0f5c63;
+  border-color: #0f5c63;
+}
+
+/* Calm Home-style tinted Hero banner (replaces dark SaaS gradient) */
+.patient-welcome-banner.pd-hero {
+  background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 52%, #ecfeff 100%);
+  border: 1.5px solid #93c5fd;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px -20px rgba(37, 99, 235, 0.28);
+  color: #0b0f14;
+  padding: 28px 32px;
+}
+.pd-hero-eyebrow {
+  color: #0f5c63;
+}
+.patient-welcome-banner.pd-hero h1,
+.patient-welcome-banner.pd-hero h2 {
+  font-family: "Dancing Script", cursive;
+  font-size: 40px;
+  font-weight: 700;
+  color: #0b0f14;
+  line-height: 1.15;
+  margin: 0 0 10px;
+}
+.patient-welcome-banner.pd-hero p {
+  color: #334155;
+}
+.patient-welcome-banner.pd-hero .patient-meta-pill {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  font-weight: 600;
+}
+.pd-hero-btn-primary {
+  background: #0f5c63;
+  color: #ffffff;
+  border: 1.5px solid #0f5c63;
+  border-radius: 8px;
+  box-shadow: none;
+  font-weight: 600;
+}
+.pd-hero-btn-primary:hover {
+  background: #0b474d;
+  border-color: #0b474d;
+  box-shadow: none;
+  transform: none;
+}
+.pd-hero-btn-ghost {
+  background: #ffffff;
+  color: #111827;
+  border: 1.5px solid #111827;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.pd-hero-btn-ghost:hover {
+  background: #111827;
+  color: #ffffff;
+}
+
+/* Patient KPI cards */
+.patient-stat-card.pd-stat-btn {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.08);
+}
+.patient-stat-card.pd-stat-btn:hover {
+  border-color: #111827;
+  box-shadow: 0 8px 22px -12px rgba(15, 23, 42, 0.16);
+  transform: translateY(-1px);
+}
+.pd-stat-body strong {
+  color: #0b0f14;
+  font-variant-numeric: tabular-nums;
+}
+.pd-stat-btn:hover .pd-stat-arrow {
+  color: #0f5c63;
+}
+
+/* Patient Tabs */
+.pd-tabs {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 6px;
+}
+.pd-tab {
+  color: #475569;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.pd-tab:hover {
+  background: #f1f5f9;
+  color: #0b0f14;
+}
+.pd-tab.active {
+  background: #111827;
+  color: #ffffff;
+  box-shadow: none;
+}
+.pd-tab.active .pd-tab-badge {
+  background: #14b8a6;
+  color: #0b0f14;
+}
+
+/* Patient Cards & Packages */
+.pd-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.07);
+}
+.pd-card-head h3 {
+  color: #0b0f14;
+  font-weight: 700;
+}
+.pd-report-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.pd-report-item:hover {
+  border-color: #111827;
+}
+.pd-report-icon {
+  background: #e6f4f4;
+  color: #0f5c63;
+}
+.pd-pkg-card {
+  background: #ffffff;
+  border: 1.5px solid #111827;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.16);
+}
+.pd-pkg-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.24);
+}
+
+/* Patient AI Assistant */
+.pd-chat-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.pd-chat-bubble.user {
+  background: #0f5c63;
+  color: #ffffff;
+  border-radius: 12px 12px 2px 12px;
+}
+.pd-chat-bubble.assistant {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px 12px 12px 2px;
+}
+.pd-prompt-chip {
+  background: #ffffff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  font-weight: 500;
+}
+.pd-prompt-chip:hover:not(:disabled) {
+  border-color: #111827;
+  background: #f1f5f9;
+  color: #0b0f14;
+}
+.pd-chat-form input {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.pd-chat-form input:focus {
+  border-color: #0f5c63;
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .patient-welcome-banner.pd-hero {
+    padding: 20px 18px;
+  }
+  .patient-welcome-banner.pd-hero h1,
+  .patient-welcome-banner.pd-hero h2 {
+    font-size: 32px;
+  }
+  .pt-heading-box {
+    padding: 12px 16px;
+  }
+  .page-title h1,
+  .page-title h2 {
+    font-size: 30px;
+  }
+}
