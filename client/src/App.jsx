@@ -1064,6 +1064,7 @@ function LpHeader({ active = "" }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navItems = [
+    ["Home", "/", "home"],
     ["Tests", "/tests-packages", "tests"],
     ["Packages", "/offers", "offers"],
     ["Reports", "/login", "login"],
@@ -1148,6 +1149,7 @@ function LpFooter() {
 
           <div className="lp-footer-col">
             <h4>Patient Services</h4>
+            <a href="/">Home</a>
             <a href="/tests-packages">Tests Menu</a>
             <a href="/offers">Health Packages</a>
             <a href="/book">Book Home Collection</a>
