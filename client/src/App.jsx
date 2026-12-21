@@ -346,10 +346,21 @@ function App() {
     setUser((prev) => ({ ...prev, ...nextUser }));
   }, []);
 
-  const login = useCallback((data) => {
+  const login = useCallback((data, redirectTo = null) => {
     setToken("cookie-session");
     setUser(data.user);
-    navigate("/");
+    let target = redirectTo;
+    if (!target) {
+      try {
+        target = sessionStorage.getItem("labcare_post_login_redirect") || null;
+        if (target) sessionStorage.removeItem("labcare_post_login_redirect");
+      } catch { /* ignore */ }
+    } else {
+      try {
+        sessionStorage.removeItem("labcare_post_login_redirect");
+      } catch { /* ignore */ }
+    }
+    navigate(target && target.startsWith("/") ? target : "/");
   }, [navigate]);
 
   const logout = useCallback(() => {
@@ -2773,6 +2784,28 @@ function PublicBooking() {
   }, [user]);
 
   useEffect(() => {
+    if (!token || !user) return;
+    try {
+      const raw = sessionStorage.getItem("labcare_pending_booking");
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      sessionStorage.removeItem("labcare_pending_booking");
+      if (saved?.form) {
+        setForm((prev) => ({
+          ...prev,
+          ...saved.form,
+          fullName: saved.form.fullName || user.name || "",
+          phone: saved.form.phone || user.phone || "",
+          email: saved.form.email || user.email || "",
+        }));
+      }
+      if (saved?.activePackage) setActivePackage(saved.activePackage);
+      if (saved?.paymentMethod) setPaymentMethod(saved.paymentMethod);
+      setStep("payment");
+    } catch { /* ignore invalid saved booking */ }
+  }, [token, user]);
+
+  useEffect(() => {
     fetchPublicTests()
       .then((t) => {
         if (!t.length) setError("Could not load test list. Please refresh.");
@@ -3057,6 +3090,17 @@ function PublicBooking() {
                     return;
                   }
                   setError("");
+                  if (!token || !user) {
+                    try {
+                      sessionStorage.setItem(
+                        "labcare_pending_booking",
+                        JSON.stringify({ form, activePackage, paymentMethod }),
+                      );
+                      sessionStorage.setItem("labcare_post_login_redirect", "/book");
+                    } catch { /* ignore storage errors */ }
+                    navigate("/login", { state: { redirectTo: "/book" } });
+                    return;
+                  }
                   setStep("payment");
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 } else {
@@ -7556,6 +7600,18 @@ function ResultEditor({ report, isAdmin, close, onSaved, onSubmitted }) {
 // ----------------------------------------------------
 function Login({ onLogin, token }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const pendingRedirect = useMemo(() => {
+    if (location.state?.redirectTo && String(location.state.redirectTo).startsWith("/")) {
+      return location.state.redirectTo;
+    }
+    try {
+      const saved = sessionStorage.getItem("labcare_post_login_redirect");
+      return saved && saved.startsWith("/") ? saved : null;
+    } catch {
+      return null;
+    }
+  }, [location.state]);
   const [mode, setMode] = useState("login"); // "login" | "register" | "google_register" | "mfa" | "forgot" | "reset"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -7585,8 +7641,14 @@ function Login({ onLogin, token }) {
   const isGoogleRegister = mode === "google_register";
 
   useEffect(() => {
-    if (token) navigate("/");
-  }, [token, navigate]);
+    if (token) {
+      let target = pendingRedirect;
+      try {
+        if (target) sessionStorage.removeItem("labcare_post_login_redirect");
+      } catch { /* ignore */ }
+      navigate(target || "/");
+    }
+  }, [token, navigate, pendingRedirect]);
 
   useEffect(() => {
     let active = true;
@@ -8108,6 +8170,12 @@ function Login({ onLogin, token }) {
                     ? "Enter the 6-digit code sent to your email and choose a new password."
                     : "Patients, laboratory staff and pathologists login here."}
         </p>
+
+        {pendingRedirect === "/book" && (mode === "login" || mode === "register") && (
+          <div style={{ background: "#f0fdfa", color: "#0f5c63", padding: "9px 12px", borderRadius: 10, fontSize: 12.5, fontWeight: 600, marginBottom: 12, textAlign: "center" }}>
+            Sign in to continue to payment for your test booking.
+          </div>
+        )}
 
         {(mode === "login" || mode === "register") && (
           <div style={{ marginTop: 8, marginBottom: 4 }}>
