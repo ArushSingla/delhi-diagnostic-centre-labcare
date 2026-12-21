@@ -1070,12 +1070,12 @@ function HeroPhotoSlider() {
 // ----------------------------------------------------
 // Shared Minimal Header & Rich Footer (lp-*)
 // ----------------------------------------------------
-function GoogleMapsLogo({ size = 16 }) {
+function GoogleMapsLogo({ size = 24 }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="3 1 18 22"
       aria-hidden="true"
       style={{ flexShrink: 0, display: "inline-block", verticalAlign: "middle" }}
     >
@@ -1206,7 +1206,7 @@ function LpFooter() {
               rel="noopener noreferrer"
               className="lp-footer-map-link lp-gmaps-inline"
             >
-              <GoogleMapsLogo size={16} />
+              <GoogleMapsLogo size={22} />
               <span>Get directions →</span>
             </a>
           </div>
@@ -1572,7 +1572,7 @@ function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <GoogleMapsLogo size={16} />
+                  <GoogleMapsLogo size={22} />
                   <span>Open in Google Maps →</span>
                 </a>
               </div>
@@ -2622,7 +2622,7 @@ function PublicInfoPage({ page }) {
               rel="noopener noreferrer"
               style={{ marginTop: "auto", justifyContent: "center" }}
             >
-              <GoogleMapsLogo size={18} />
+              <GoogleMapsLogo size={26} />
               <span>Open in Google Maps</span>
               <ExternalLink size={15} />
             </a>
