@@ -5535,18 +5535,19 @@ tbody tr:last-child td {
 }
 .lp-book-field input {
   width: 100%;
-  border: 1.5px solid #111827;
+  border: 1.5px solid #94a3b8;
   border-radius: 10px;
   padding: 11px 13px;
   font-size: 14px;
   color: #0b0f14;
-  background: #f1f5f9;
+  background: #ffffff;
   outline: none;
-  transition: background 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .lp-book-field input:focus {
-  background: #e2e8f0;
-  box-shadow: 0 0 0 3px rgba(15, 92, 99, 0.16);
+  border-color: #475569;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.16);
 }
 .lp-book-slot-pills {
   display: flex;
@@ -5632,10 +5633,12 @@ tbody tr:last-child td {
 .lp-book-search {
   max-width: 240px;
   padding: 0 12px;
-  background: #f1f5f9;
+  background: #ffffff;
+  border-color: #94a3b8;
 }
 .lp-book-search:focus-within {
-  background: #e2e8f0;
+  background: #ffffff;
+  border-color: #475569;
 }
 .lp-book-search input {
   padding: 8px 0;
