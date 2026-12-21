@@ -1100,6 +1100,7 @@ function LpHeader({ active = "" }) {
     ["Tests", "/tests-packages", "tests"],
     ["Packages", "/offers", "offers"],
     ["Reports", "/login", "login"],
+    ["Why Choose Us", "/why-us", "why"],
     ["Visit us", "/contact", "contact"],
   ];
 
@@ -2208,6 +2209,45 @@ function PublicInfoPage({ page }) {
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
   }, []);
 
+  const [fbName, setFbName] = useState("");
+  const [fbTest, setFbTest] = useState("");
+  const [fbRating, setFbRating] = useState(5);
+  const [fbComment, setFbComment] = useState("");
+  const [fbDone, setFbDone] = useState(false);
+  const [userFeedbacks, setUserFeedbacks] = useState(() => {
+    try {
+      const saved = localStorage.getItem("labcare_patient_feedbacks");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  function submitFeedback(e) {
+    e.preventDefault();
+    if (!fbName.trim() || !fbComment.trim()) return;
+    const entry = {
+      id: `fb-${Date.now()}`,
+      name: fbName.trim(),
+      location: "Jind",
+      date: new Date().toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
+      rating: fbRating,
+      test: fbTest.trim() || "Diagnostic Service",
+      comment: fbComment.trim(),
+    };
+    const next = [entry, ...userFeedbacks];
+    setUserFeedbacks(next);
+    try {
+      localStorage.setItem("labcare_patient_feedbacks", JSON.stringify(next));
+    } catch { /* ignore storage errors */ }
+    setFbName("");
+    setFbTest("");
+    setFbRating(5);
+    setFbComment("");
+    setFbDone(true);
+    setTimeout(() => setFbDone(false), 4000);
+  }
+
   useEffect(() => {
     setPkgPage(1);
   }, [page]);
@@ -2580,23 +2620,128 @@ function PublicInfoPage({ page }) {
     }
 
     if (page === "why") {
+      const allReviews = [...userFeedbacks, ...VERIFIED_REVIEWS];
       return (
-        <div className="lp-pkg-grid">
-          {[
-            ["NABL Calibrated Instrumentation", "All automated biochemistry, cell counting, and immunoassay machines are calibrated daily using certified multi-level controls."],
-            ["Zero-Error Barcode Tracking", "Every blood tube is labeled with a patient barcode sticker at the bedside, eliminating sample misidentification."],
-            ["Certified Home Phlebotomy Team", "DMLT/B.Sc trained phlebotomists follow international clinical safety guidelines and sterile precautions."],
-            ["QR-Authenticated Digital Reports", "Tamper-proof cryptographic QR verification ensures reports are recognized by hospitals, specialists, and travel desks."],
-            ["AI-Assisted Clinical Insights", "Plain-English explanations help patients understand their findings and prepare informed questions for their doctor."],
-            ["Transparent Honest Pricing", "No hidden phlebotomy fees or surprise charges. Free home pickup on all orders above ₹500."],
-          ].map(([head, p]) => (
-            <article className="lp-pkg-card" key={head}>
-              <CheckCircle2 size={22} color="#0f5c63" />
-              <h3 style={{ margin: 0, fontSize: 17, color: "#17232b" }}>{head}</h3>
-              <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>{p}</p>
-            </article>
-          ))}
-        </div>
+        <>
+          <div className="lp-pkg-grid">
+            {[
+              ["NABL Calibrated Instrumentation", "All automated biochemistry, cell counting, and immunoassay machines are calibrated daily using certified multi-level controls."],
+              ["Zero-Error Barcode Tracking", "Every blood tube is labeled with a patient barcode sticker at the bedside, eliminating sample misidentification."],
+              ["Certified Home Phlebotomy Team", "DMLT/B.Sc trained phlebotomists follow international clinical safety guidelines and sterile precautions."],
+              ["QR-Authenticated Digital Reports", "Tamper-proof cryptographic QR verification ensures reports are recognized by hospitals, specialists, and travel desks."],
+              ["AI-Assisted Clinical Insights", "Plain-English explanations help patients understand their findings and prepare informed questions for their doctor."],
+              ["Transparent Honest Pricing", "No hidden phlebotomy fees or surprise charges. Free home pickup on all orders above ₹500."],
+            ].map(([head, p]) => (
+              <article className="lp-pkg-card" key={head}>
+                <CheckCircle2 size={22} color="#0f5c63" />
+                <h3 style={{ margin: 0, fontSize: 17, color: "#17232b" }}>{head}</h3>
+                <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>{p}</p>
+              </article>
+            ))}
+          </div>
+
+          <section className="lp-fb-section" id="feedback">
+            <div className="lp-fb-grid">
+              <div className="lp-info-card-clean">
+                <h2 className="lp-section-heading" style={{ marginBottom: 6 }}>Share Your Feedback</h2>
+                <p style={{ margin: "0 0 18px", fontSize: 14, color: "#475569" }}>
+                  Visited us or booked a home sample collection? Let us know how your experience was.
+                </p>
+
+                <form onSubmit={submitFeedback} className="lp-fb-form">
+                  <div className="lp-fb-row-2">
+                    <label className="lp-book-field">
+                      <span>Your Name *</span>
+                      <input
+                        required
+                        placeholder="e.g. Sunita Devi"
+                        value={fbName}
+                        onChange={(e) => setFbName(e.target.value)}
+                      />
+                    </label>
+                    <label className="lp-book-field">
+                      <span>Test / Service (optional)</span>
+                      <input
+                        placeholder="e.g. CBC, Home Collection"
+                        value={fbTest}
+                        onChange={(e) => setFbTest(e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="lp-book-field">
+                    <span>Rating</span>
+                    <div className="lp-fb-stars" role="radiogroup" aria-label="Rating">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`lp-fb-star-btn ${n <= fbRating ? "active" : ""}`}
+                          onClick={() => setFbRating(n)}
+                          aria-label={`${n} star${n > 1 ? "s" : ""}`}
+                        >
+                          <Star
+                            size={20}
+                            fill={n <= fbRating ? "#f59e0b" : "none"}
+                            color={n <= fbRating ? "#f59e0b" : "#94a3b8"}
+                          />
+                        </button>
+                      ))}
+                      <span className="lp-fb-rating-label">{fbRating} / 5</span>
+                    </div>
+                  </div>
+
+                  <label className="lp-book-field">
+                    <span>Your Feedback *</span>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Write a short note about our service, staff, or report speed..."
+                      value={fbComment}
+                      onChange={(e) => setFbComment(e.target.value)}
+                    />
+                  </label>
+
+                  {fbDone && (
+                    <div className="lp-fb-success">
+                      Thank you! Your feedback has been added to Patient Reviews.
+                    </div>
+                  )}
+
+                  <button type="submit" className="lp-btn-primary" style={{ alignSelf: "flex-start" }}>
+                    Submit Feedback
+                  </button>
+                </form>
+              </div>
+
+              <div className="lp-fb-reviews-col">
+                <div className="lp-fb-reviews-head">
+                  <h2 className="lp-section-heading" style={{ margin: 0 }}>Patient Reviews</h2>
+                  <span className="lp-fb-avg">4.9 ★ · 1,480+ ratings</span>
+                </div>
+                <div className="lp-fb-list">
+                  {allReviews.slice(0, 6).map((rev) => (
+                    <article key={rev.id} className="lp-fb-review-item">
+                      <div className="lp-fb-review-top">
+                        <div>
+                          <strong>{rev.name}</strong>
+                          <span>{rev.location} · {rev.date}</span>
+                        </div>
+                        <div className="lp-fb-review-stars">
+                          {[...Array(rev.rating)].map((_, i) => (
+                            <Star key={i} size={13} fill="#f59e0b" color="#f59e0b" />
+                          ))}
+                        </div>
+                      </div>
+                      <small>{rev.test}</small>
+                      <p>"{rev.comment}"</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
       );
     }
 
