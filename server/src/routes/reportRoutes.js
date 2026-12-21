@@ -26,21 +26,13 @@ router.use(auth, staffOnly);
 
 function canAccessReport(user, report) {
   if (!user || !report) return false;
-  if (user.role === "ADMIN") return true;
-  if (user.role === "LAB_TECHNICIAN") {
-    return report.assignedTechnicianId === user.id;
-  }
-  return false;
+  return user.role === "ADMIN" || user.role === "LAB_TECHNICIAN";
 }
 
 router.get(
   "/",
-  asyncRoute(async (req, res) => {
-    const isTech = req.user.role === "LAB_TECHNICIAN";
-    const where = isTech ? { assignedTechnicianId: req.user.id } : {};
-
+  asyncRoute(async (_req, res) => {
     const reports = await prisma.report.findMany({
-      where,
       include: {
         patient: true,
         assignedTechnician: { select: { id: true, name: true, email: true } },

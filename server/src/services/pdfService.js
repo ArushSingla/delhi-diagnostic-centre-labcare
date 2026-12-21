@@ -85,7 +85,7 @@ export const pdfService = {
       doc.fontSize(8).fillColor("#172b3a").text(new Date(report.createdAt).toLocaleString("en-IN"), 390, boxY + 18);
       doc.fontSize(7.5).fillColor("#718293").text("REPORTED TIME", 390, boxY + 34);
       doc.fontSize(8).fillColor("#172b3a").text(new Date(report.publishedAt || report.updatedAt || report.createdAt).toLocaleString("en-IN"), 390, boxY + 44);
-      doc.fontSize(7.5).fillColor("#718293").text("TECHNICIAN / STATUS", 390, boxY + 58);
+      doc.fontSize(7.5).fillColor("#718293").text("LAB MEMBER / STATUS", 390, boxY + 58);
       doc.fontSize(8).fillColor("#059669").text(`${report.assignedTechnician?.name || "Senior Tech"} (${report.status})`, 390, boxY + 68);
     }
 

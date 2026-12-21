@@ -99,20 +99,18 @@ router.patch(
 );
 
 // ----------------------------------------------------
-// Laboratory Technicians List (/api/technicians)
+// Lab Members List (/api/members & legacy alias /api/technicians)
 // ----------------------------------------------------
-router.get(
-  "/technicians",
-  auth,
-  staffOnly,
-  asyncRoute(async (_req, res) => {
-    const techs = await prisma.user.findMany({
-      where: { role: { in: ["LAB_TECHNICIAN", "ADMIN"] } },
-      select: { id: true, name: true, email: true, role: true },
-      orderBy: { name: "asc" },
-    });
-    res.json(techs);
-  }),
-);
+const listLabMembers = asyncRoute(async (_req, res) => {
+  const members = await prisma.user.findMany({
+    where: { role: { in: ["LAB_TECHNICIAN", "ADMIN"] } },
+    select: { id: true, name: true, email: true, role: true },
+    orderBy: { name: "asc" },
+  });
+  res.json(members);
+});
+
+router.get("/members", auth, staffOnly, listLabMembers);
+router.get("/technicians", auth, staffOnly, listLabMembers);
 
 export default router;

@@ -571,23 +571,19 @@ function App() {
                     </button>
                   </div>
 
-                  <div className="nav-caption">LAB OPERATIONS</div>
+                  <div className="nav-caption">LAB MEMBER PORTAL</div>
                   <NavLink end to="/" onClick={() => setMenu(false)}>
                     <LayoutDashboard />
                     Dashboard
                   </NavLink>
-                  {user?.role === "ADMIN" && (
-                    <>
-                      <NavLink to="/patients" onClick={() => setMenu(false)}>
-                        <Users />
-                        Patients
-                      </NavLink>
-                      <NavLink to="/tests" onClick={() => setMenu(false)}>
-                        <FlaskConical />
-                        Tests & Packages
-                      </NavLink>
-                    </>
-                  )}
+                  <NavLink to="/patients" onClick={() => setMenu(false)}>
+                    <Users />
+                    Patients
+                  </NavLink>
+                  <NavLink to="/tests" onClick={() => setMenu(false)}>
+                    <FlaskConical />
+                    Tests & Packages
+                  </NavLink>
                   <NavLink to="/appointments" onClick={() => setMenu(false)}>
                     <CalendarDays />
                     Appointments
@@ -623,7 +619,7 @@ function App() {
                           {user?.name || "Administrator"}
                         </b>
                         <span className={`user-role-badge ${user?.role === "ADMIN" ? "admin" : "tech"}`}>
-                          {user?.role === "ADMIN" ? "Administrator" : "Lab Technician"}
+                          {user?.role === "ADMIN" ? "Admin · Lab Member" : "Lab Member"}
                         </span>
                       </div>
                       <div className="userbox-actions">
@@ -840,7 +836,7 @@ function App() {
                                     borderRadius: 10,
                                   }}
                                 >
-                                  {user?.role === "ADMIN" ? "Administrator" : "Lab Technician"}
+                                  {user?.role === "ADMIN" ? "Admin · Lab Member" : "Lab Member"}
                                 </span>
                               </div>
                               <button
@@ -1740,9 +1736,9 @@ function ProfileModal({ close, user, onUpdate }) {
 
   const roleLabel =
     user?.role === "ADMIN"
-      ? "Administrator"
+      ? "Admin · Lab Member"
       : user?.role === "LAB_TECHNICIAN"
-        ? "Lab Technician"
+        ? "Lab Member"
         : "Registered Patient";
 
   return (
@@ -5539,95 +5535,58 @@ function Dashboard() {
   const monthRev = ((d?.monthRevenuePaise || 0) / 100).toLocaleString("en-IN");
   const totalRev = ((d?.totalRevenuePaise || 0) / 100).toLocaleString("en-IN");
 
-  const stats = isAdmin
-    ? [
-      {
-        label: "Today's Revenue",
-        value: `₹${todayRev}`,
-        icon: IndianRupee,
-        accent: "emerald",
-        context: "Live Sync · Direct Collections",
-        trend: "Today's Gross",
-      },
-      {
-        label: "Monthly Collection",
-        value: `₹${monthRev}`,
-        icon: TrendingUp,
-        accent: "teal",
-        context: "Gross Month-to-Date",
-        trend: "Cumulative MTD",
-      },
-      {
-        label: "Registered Patients",
-        value: d?.patients ?? 0,
-        icon: Users,
-        accent: "blue",
-        context: "Verified Patient Records",
-        trend: "Active Directory",
-      },
-      {
-        label: "Reports Pending",
-        value: d?.reportsPending ?? 0,
-        icon: Clock3,
-        accent: "amber",
-        context: "Requires Lab Signoff",
-        trend: "Action Required",
-      },
-    ]
-    : [
-      {
-        label: "Assigned Reports",
-        value: d?.tests ?? 0,
-        icon: FileText,
-        accent: "blue",
-        context: "Assigned Pathology Tests",
-        trend: "My Queue",
-      },
-      {
-        label: "Pending Verification",
-        value: d?.reportsPending ?? 0,
-        icon: Clock3,
-        accent: "amber",
-        context: "Awaiting Clinical Review",
-        trend: "Urgent",
-      },
-      {
-        label: "Appointments Today",
-        value: d?.appointmentsToday ?? 0,
-        icon: CalendarDays,
-        accent: "purple",
-        context: "Scheduled Sample Pickups",
-        trend: "Today",
-      },
-      {
-        label: "Assigned Patients",
-        value: d?.patients ?? 0,
-        icon: Users,
-        accent: "teal",
-        context: "Patient Caseload",
-        trend: "Active",
-      },
-    ];
+  const stats = [
+    {
+      label: "Today's Revenue",
+      value: `₹${todayRev}`,
+      icon: IndianRupee,
+      accent: "emerald",
+      context: "Live Sync · Direct Collections",
+      trend: "Today's Gross",
+    },
+    {
+      label: "Monthly Collection",
+      value: `₹${monthRev}`,
+      icon: TrendingUp,
+      accent: "teal",
+      context: "Gross Month-to-Date",
+      trend: "Cumulative MTD",
+    },
+    {
+      label: "Registered Patients",
+      value: d?.patients ?? 0,
+      icon: Users,
+      accent: "blue",
+      context: "Verified Patient Records",
+      trend: "Active Directory",
+    },
+    {
+      label: "Reports Pending",
+      value: d?.reportsPending ?? 0,
+      icon: Clock3,
+      accent: "amber",
+      context: "Requires Lab Signoff",
+      trend: "Action Required",
+    },
+  ];
 
   const maxRev = Math.max(...(d?.revenueTrend || []).map((t) => t.revenue || 0), 1000);
 
   return (
     <>
       <PageTitle
-        eyebrow="EXECUTIVE COMMAND CENTRE"
-        title={`Welcome, ${user?.name || "Administrator"}`}
-        desc="Daily financial metrics, diagnostic appointments, and laboratory quality pipeline."
+        eyebrow="LAB MEMBER DASHBOARD"
+        title={`Welcome, ${user?.name || "Lab Member"}`}
+        desc="Unified workspace for daily collections, patients, appointments, and reports."
         action={
-          isAdmin && (
-            <div style={{ display: "flex", gap: 10 }}>
-              <NavLink className="btn primary" to="/appointments">
-                <CalendarDays size={16} /> Schedule Appointment
-              </NavLink>
-              <NavLink className="btn secondary" to="/reports">
-                <Plus size={16} /> New Report
-              </NavLink>
-            </div>
-          )
+          <div style={{ display: "flex", gap: 10 }}>
+            <NavLink className="btn primary" to="/appointments">
+              <CalendarDays size={16} /> Schedule Appointment
+            </NavLink>
+            <NavLink className="btn secondary" to="/reports">
+              <Plus size={16} /> New Report
+            </NavLink>
+          </div>
         }
       />
 
@@ -5655,8 +5614,8 @@ function Dashboard() {
         })}
       </div>
 
-      {/* 7-Day Revenue Trend Chart (Admin Only) */}
-      {isAdmin && d?.revenueTrend && (
+      {/* 7-Day Revenue Trend Chart */}
+      {d?.revenueTrend && (
         <div className="rev-chart-wrap">
           <div className="rev-chart-head">
             <div>
@@ -5724,25 +5683,23 @@ function Dashboard() {
           <span className="quick-arrow">→</span>
         </NavLink>
 
-        {isAdmin && (
-          <NavLink to="/tests" className="quick-tile">
-            <div className="quick-icon-wrap emerald">
-              <FlaskConical size={22} />
+        <NavLink to="/tests" className="quick-tile">
+          <div className="quick-icon-wrap emerald">
+            <FlaskConical size={22} />
+          </div>
+          <div className="quick-info">
+            <div className="quick-title-row">
+              <b>Tests &amp; Packages</b>
+              <span className="quick-badge emerald">{d?.tests || 25} Active</span>
             </div>
-            <div className="quick-info">
-              <div className="quick-title-row">
-                <b>Tests &amp; Packages</b>
-                <span className="quick-badge emerald">{d?.tests || 25} Active</span>
-              </div>
-              <p>Update test rates, tube types &amp; turnaround times</p>
-            </div>
-            <span className="quick-arrow">→</span>
-          </NavLink>
-        )}
+            <p>Update test rates, tube types &amp; turnaround times</p>
+          </div>
+          <span className="quick-arrow">→</span>
+        </NavLink>
       </div>
 
       {/* Recent Patients Table */}
-      {isAdmin && (
+      {(
         <>
           <div className="panel-head" style={{ marginTop: 28 }}>
             <div>
@@ -7012,8 +6969,8 @@ function Appointments() {
     try {
       const [a, p, t, allTests] = await Promise.all([
         request("/appointments"),
-        isAdmin ? request("/patients") : Promise.resolve([]),
-        isAdmin ? request("/technicians") : Promise.resolve([]),
+        request("/patients"),
+        request("/members"),
         request("/tests"),
       ]);
       setRows(a);
@@ -7391,7 +7348,7 @@ function Reports() {
         request("/reports"),
         request("/patients"),
         request("/tests"),
-        isAdmin ? request("/technicians") : Promise.resolve([]),
+        request("/members"),
       ]);
       setRows(r);
       setPatients(p);
@@ -7795,7 +7752,7 @@ function Reports() {
               </select>
             </Field>
 
-            <Field label="Assign Lab Technician">
+            <Field label="Assign Lab Member">
               <select
                 value={form.assignedTechnicianId}
                 onChange={(e) => setForm({ ...form, assignedTechnicianId: e.target.value })}

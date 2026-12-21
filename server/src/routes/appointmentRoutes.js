@@ -14,10 +14,7 @@ const router = Router();
 
 function canAccessAppointment(user, appt) {
   if (!user || !appt) return false;
-  if (user.role === "ADMIN") return true;
-  if (user.role === "LAB_TECHNICIAN") {
-    return appt.assignedTechnicianId === user.id;
-  }
+  if (user.role === "ADMIN" || user.role === "LAB_TECHNICIAN") return true;
   if (user.role === "PATIENT") {
     return appt.patient?.userId === user.id;
   }
@@ -26,7 +23,7 @@ function canAccessAppointment(user, appt) {
 
 // ----------------------------------------------------
 // Authenticated & Authorized Invoice Route
-// (Admins: all, Technicians: assigned, Patients: own)
+// (Lab Members: all, Patients: own)
 // ----------------------------------------------------
 router.get(
   "/:id/invoice",
@@ -264,12 +261,8 @@ router.use(auth, staffOnly);
 
 router.get(
   "/",
-  asyncRoute(async (req, res) => {
-    const isTech = req.user.role === "LAB_TECHNICIAN";
-    const where = isTech ? { assignedTechnicianId: req.user.id } : {};
-
+  asyncRoute(async (_req, res) => {
     const appointments = await prisma.appointment.findMany({
-      where,
       include: {
         patient: true,
         assignedTechnician: { select: { id: true, name: true, email: true } },
@@ -337,20 +330,13 @@ router.patch(
     });
     if (!existing) return res.status(404).json({ error: "Appointment not found" });
 
-    if (req.user.role === "LAB_TECHNICIAN" && existing.assignedTechnicianId !== req.user.id) {
-      return res.status(403).json({ error: "Access denied. Appointment is not assigned to you." });
-    }
-
     const updateData = {};
     if (status) updateData.status = status;
     if (scheduledAt) updateData.scheduledAt = new Date(scheduledAt);
     if (notes !== undefined) updateData.notes = notes;
-    // Only ADMIN can reassign technicians or override payment state
-    if (req.user.role === "ADMIN") {
-      if (assignedTechnicianId !== undefined) updateData.assignedTechnicianId = assignedTechnicianId;
-      if (paymentStatus) updateData.paymentStatus = paymentStatus;
-      if (paymentMethod) updateData.paymentMethod = paymentMethod;
-    }
+    if (assignedTechnicianId !== undefined) updateData.assignedTechnicianId = assignedTechnicianId;
+    if (paymentStatus) updateData.paymentStatus = paymentStatus;
+    if (paymentMethod) updateData.paymentMethod = paymentMethod;
 
     const updated = await prisma.appointment.update({
       where: { id: req.params.id },
@@ -385,10 +371,6 @@ router.patch(
       include: { patient: true, requestedTests: { include: { test: true } } },
     });
     if (!appt) return res.status(404).json({ error: "Appointment not found" });
-
-    if (req.user.role === "LAB_TECHNICIAN" && appt.assignedTechnicianId !== req.user.id) {
-      return res.status(403).json({ error: "Access denied. Appointment is not assigned to you." });
-    }
 
     const currentNotes = appt.notes || "";
     const barcodeMatch = currentNotes.match(/\[BARCODE:\s*([^\]]+)\]/);
@@ -438,10 +420,6 @@ router.post(
     });
 
     if (!appointment) return res.status(404).json({ error: "Appointment not found" });
-
-    if (req.user.role === "LAB_TECHNICIAN" && appointment.assignedTechnicianId !== req.user.id) {
-      return res.status(403).json({ error: "Access denied. Appointment is not assigned to you." });
-    }
 
     if (!appointment.requestedTests.length) {
       return res
