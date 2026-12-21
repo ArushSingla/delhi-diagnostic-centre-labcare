@@ -76,6 +76,15 @@ const API = (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL)
 const PHONE_REGEX = /^\d{10}$/;
 const ADDRESS_REGEX = /^\s*(\S+(?:\s+\S+){0,99})?\s*$/;
 const countWords = (text) => (String(text || "").trim().match(/\S+/g) || []).length;
+const sanitizePhone = (val) => String(val || "").replace(/\D/g, "").slice(0, 10);
+const strictPhoneKeyDown = (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const allowed = ["Backspace", "Delete", "Tab", "Escape", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+  if (allowed.includes(e.key)) return;
+  if (!/^\d$/.test(e.key)) {
+    e.preventDefault();
+  }
+};
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
@@ -1903,8 +1912,13 @@ function ProfileModal({ close, user, onUpdate }) {
                     <Phone size={15} color="#94a3b8" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      minLength={10}
+                      maxLength={10}
+                      pattern="[0-9]{10}"
+                      onKeyDown={strictPhoneKeyDown}
                       value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      onChange={(e) => setForm({ ...form, phone: sanitizePhone(e.target.value) })}
                       placeholder="10-digit mobile number"
                       style={{ width: "100%", padding: "9px 12px 9px 36px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13.5, color: "#0f2b46" }}
                     />
@@ -2129,9 +2143,14 @@ function SaasPricingModal({ close }) {
             <input
               required
               type="tel"
+              inputMode="numeric"
+              minLength={10}
+              maxLength={10}
+              pattern="[0-9]{10}"
+              onKeyDown={strictPhoneKeyDown}
               placeholder="Direct Contact Phone *"
               value={leadForm.phone}
-              onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+              onChange={(e) => setLeadForm({ ...leadForm, phone: sanitizePhone(e.target.value) })}
               style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #cbd5e1" }}
             />
             <input
@@ -3068,9 +3087,14 @@ function PublicBooking() {
                     <input
                       required
                       type="tel"
+                      inputMode="numeric"
+                      minLength={10}
+                      maxLength={10}
+                      pattern="[0-9]{10}"
+                      onKeyDown={strictPhoneKeyDown}
                       placeholder="10-digit mobile number"
                       value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      onChange={(e) => setForm({ ...form, phone: sanitizePhone(e.target.value) })}
                     />
                   </Field>
 
@@ -7852,12 +7876,13 @@ function Login({ onLogin, token }) {
                     required
                     type="tel"
                     inputMode="numeric"
+                    minLength={10}
                     maxLength={10}
-                    pattern="\d{10}"
-                    title="Phone number must be exactly 10 digits"
+                    pattern="[0-9]{10}"
+                    onKeyDown={strictPhoneKeyDown}
                     placeholder="10-digit number"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    onChange={(e) => setPhone(sanitizePhone(e.target.value))}
                   />
                 </label>
 
@@ -7984,7 +8009,15 @@ function Login({ onLogin, token }) {
                 </button>
               )}
 
-              <button type="submit" className="onboard-btn-next" disabled={busy}>
+              <button
+                type="submit"
+                className="onboard-btn-next"
+                disabled={
+                  busy ||
+                  (onboardStep === 2 &&
+                    (!PHONE_REGEX.test(phone) || !address.trim() || !ADDRESS_REGEX.test(address)))
+                }
+              >
                 {busy ? "Saving..." : onboardStep < 3 ? "Next" : "Continue"}
               </button>
             </div>
@@ -8104,12 +8137,13 @@ function Login({ onLogin, token }) {
                   required
                   type="tel"
                   inputMode="numeric"
+                  minLength={10}
                   maxLength={10}
-                  pattern="\d{10}"
-                  title="Phone number must be exactly 10 digits"
+                  pattern="[0-9]{10}"
+                  onKeyDown={strictPhoneKeyDown}
                   placeholder="10-digit mobile number"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  onChange={(e) => setPhone(sanitizePhone(e.target.value))}
                 />
               </Field>
               <Field label="Gender *">
