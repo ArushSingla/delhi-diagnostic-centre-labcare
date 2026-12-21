@@ -1269,7 +1269,10 @@ function HomePage() {
           <div className="lp-container lp-hero-inner">
             <div className="lp-hero-text">
               <p className="lp-hero-location">Jind, Haryana</p>
-              <h1>Blood tests in Jind, with home sample collection.</h1>
+              <h1 className="lp-hero-title">
+                Blood tests in Jind,<br />
+                <span>with home sample collection.</span>
+              </h1>
               <p className="lp-hero-sub">
                 Book online or by phone. A trained phlebotomist collects your sample at home. Results are shared on WhatsApp and available to download after secure login.
               </p>
