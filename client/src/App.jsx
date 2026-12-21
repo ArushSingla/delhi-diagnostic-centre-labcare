@@ -3151,27 +3151,6 @@ function PublicBooking() {
                           />
                         </label>
 
-                        <div className="lp-book-field lp-book-span-2">
-                          <span>Quick slots</span>
-                          <div className="lp-book-slot-pills">
-                            {[
-                              { label: "Tomorrow 7:00 AM", val: getQuickSlotValue(1, 7, 0) },
-                              { label: "Tomorrow 9:00 AM", val: getQuickSlotValue(1, 9, 0) },
-                              { label: "Tomorrow 11:00 AM", val: getQuickSlotValue(1, 11, 0) },
-                              { label: "Tomorrow 4:00 PM", val: getQuickSlotValue(1, 16, 0) },
-                            ].map((slot) => (
-                              <button
-                                key={slot.label}
-                                type="button"
-                                className={`lp-cat-pill ${form.scheduledAt === slot.val ? "active" : ""}`}
-                                onClick={() => setForm({ ...form, scheduledAt: slot.val })}
-                              >
-                                {slot.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
                         {isHome ? (
                           <>
                             <label className="lp-book-field">
