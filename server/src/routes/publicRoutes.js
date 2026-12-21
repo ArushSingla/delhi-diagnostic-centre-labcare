@@ -208,6 +208,11 @@ router.post(
           address: address?.trim() || null,
         },
       });
+    } else if (!patient.patientCode) {
+      patient = await prisma.patient.update({
+        where: { id: patient.id },
+        data: { patientCode: makeCode("PAT") },
+      });
     }
 
     const assignedTechnicianId = await pickLeastLoadedTechnician();
@@ -268,13 +273,16 @@ router.post(
       bookingReference: appointment.id.slice(-8).toUpperCase(),
       appointmentId: appointment.id,
       patientCode: patient.patientCode,
+      patientName: patient.fullName,
+      scheduledAt: appointment.scheduledAt,
+      collectionType: isHome ? "HOME" : "CENTRE",
       paymentMethod: cleanMethod,
       paymentStatus,
       totalAmount: finalTotalPaise / 100,
       message:
         cleanMethod === "ONLINE"
           ? "Appointment created. Complete online payment to confirm your booking."
-          : "Appointment confirmed! Our phlebotomy team will assist you on schedule.",
+          : "Appointment confirmed! Your Patient ID has been generated.",
     });
   }),
 );
@@ -378,13 +386,27 @@ router.post(
       amountPaise: appt.paymentAmountPaise,
     });
 
+    let patientCode = updated.patient?.patientCode || "";
+    if (!patientCode && updated.patient?.id) {
+      const patchedPatient = await prisma.patient.update({
+        where: { id: updated.patient.id },
+        data: { patientCode: makeCode("PAT") },
+      });
+      patientCode = patchedPatient.patientCode;
+    }
+
     res.json({
       success: true,
       appointmentId: updated.id,
       bookingReference: updated.id.slice(-8).toUpperCase(),
+      patientCode,
+      patientName: updated.patient?.fullName || "",
+      scheduledAt: updated.scheduledAt,
+      paymentId: updated.paymentGatewayPaymentId,
+      totalAmount: updated.paymentAmountPaise / 100,
       paymentMethod: updated.paymentMethod,
       paymentStatus: updated.paymentStatus,
-      message: "Payment verified and appointment confirmed!",
+      message: "Payment verified and Patient ID generated!",
     });
   }),
 );

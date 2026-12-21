@@ -5875,13 +5875,14 @@ tbody tr:last-child td {
   flex-wrap: wrap;
 }
 .lp-book-done {
-  max-width: 620px;
+  max-width: 720px;
+  margin: 0 auto;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 34px 28px;
+  gap: 14px;
+  padding: 36px 32px;
 }
 .lp-book-done h2 {
   margin: 0;
@@ -5936,6 +5937,227 @@ tbody tr:last-child td {
   justify-content: center;
   flex-wrap: wrap;
   margin-top: 6px;
+}
+
+/* ── Professional Payment & Receipt ── */
+.lp-pay-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.lp-pay-sub {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #64748b;
+}
+.lp-pay-step-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #0f5c63;
+  background: #e6f4f4;
+  padding: 5px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.lp-pay-icon-box {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f5c63;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.lp-book-pay-option.active .lp-pay-icon-box {
+  background: #111827;
+  color: #5eead4;
+}
+.lp-pay-option-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+.lp-pay-method-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.lp-pay-method-tags span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  background: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.lp-pay-patient-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+.lp-pay-cta {
+  padding: 12px 24px;
+  font-size: 15px;
+}
+.lp-pay-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #eef2f6;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+}
+.lp-pay-trust-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lp-pay-patient-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: #475569;
+  background: #f8fafc;
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.lp-pay-patient-block strong {
+  font-size: 14.5px;
+  color: #0b0f14;
+}
+.lp-pay-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.lp-done-icon-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  background: #dcfce7;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.lp-done-ids-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 8px;
+}
+.lp-done-id-card {
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 16px 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lp-done-id-card.primary {
+  background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
+}
+.lp-done-id-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lp-done-id-value strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f5c63;
+  letter-spacing: 0.4px;
+}
+.lp-done-id-card small {
+  font-size: 11.5px;
+  color: #64748b;
+}
+.lp-copy-btn {
+  border: 0;
+  background: #111827;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.lp-done-receipt-rows {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: #f8fafc;
+  border-radius: 12px;
+  padding: 16px 18px;
+  text-align: left;
+}
+.lp-done-receipt-rows div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lp-done-receipt-rows .lp-receipt-span-2 {
+  grid-column: 1 / -1;
+}
+.lp-done-receipt-rows span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.lp-done-receipt-rows strong {
+  font-size: 13.5px;
+  color: #0b0f14;
+}
+.lp-pay-status-pill {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px !important;
+}
+.lp-pay-status-pill.paid {
+  background: #dcfce7;
+  color: #166534 !important;
+}
+.lp-pay-status-pill.pending {
+  background: #fef3c7;
+  color: #92400e !important;
+}
+@media (max-width: 640px) {
+  .lp-done-ids-grid,
+  .lp-done-receipt-rows {
+    grid-template-columns: 1fr;
+  }
+  .lp-pay-head {
+    flex-direction: column;
+  }
 }
 @media (max-width: 960px) {
   .lp-book-layout {
