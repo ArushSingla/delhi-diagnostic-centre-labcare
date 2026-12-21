@@ -1210,40 +1210,44 @@ function HomePage() {
         {/* ── Health packages ── */}
         <section className="lp-section" id="packages">
           <div className="lp-container">
-            <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
-            <p className="lp-section-sub">Each package includes a fixed set of tests. Ask our staff if you are unsure which one is right for you.</p>
-            {loadingPackages ? (
-              <CircularLoader size={26} />
-            ) : packages.length === 0 ? (
-              <p className="lp-empty">Packages will be listed here once added by the lab.</p>
-            ) : (
-              <div className="lp-pkg-grid">
-                {packages.map((pkg) => (
-                  <article key={pkg.id} className="lp-pkg-card">
-                    <div className="lp-pkg-top">
-                      <h3>{pkg.name}</h3>
-                      <span className="lp-pkg-price">₹{pkg.price}</span>
-                    </div>
-                    {(pkg.testsIncluded || []).length > 0 && (
-                      <ul className="lp-pkg-tests">
-                        {(pkg.testsIncluded || []).map((t, i) => (
-                          <li key={i}>{t}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {pkg.turnaroundHours && (
-                      <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
-                    )}
-                    <button
-                      className="lp-btn-primary lp-pkg-btn"
-                      onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
-                    >
-                      Book this package
-                    </button>
-                  </article>
-                ))}
+            <div className="lp-pkg-inner">
+              <div className="lp-pkg-inner-head">
+                <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
+                <p className="lp-section-sub">Each package includes a fixed set of tests. Ask our staff if you are unsure which one is right for you.</p>
               </div>
-            )}
+              {loadingPackages ? (
+                <CircularLoader size={26} />
+              ) : packages.length === 0 ? (
+                <p className="lp-empty">Packages will be listed here once added by the lab.</p>
+              ) : (
+                <div className="lp-pkg-grid">
+                  {packages.map((pkg) => (
+                    <article key={pkg.id} className="lp-pkg-card">
+                      <div className="lp-pkg-top">
+                        <h3>{pkg.name}</h3>
+                        <span className="lp-pkg-price">₹{pkg.price}</span>
+                      </div>
+                      {(pkg.testsIncluded || []).length > 0 && (
+                        <ul className="lp-pkg-tests">
+                          {(pkg.testsIncluded || []).map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {pkg.turnaroundHours && (
+                        <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
+                      )}
+                      <button
+                        className="lp-btn-primary lp-pkg-btn"
+                        onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
+                      >
+                        Book this package
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
