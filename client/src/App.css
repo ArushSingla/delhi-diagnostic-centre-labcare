@@ -4502,20 +4502,20 @@ tbody tr:last-child td {
   gap: 22px;
 }
 .lp-pkg-card {
-  border: 2px solid #2563eb;
+  border: 1.5px solid #111827;
   border-radius: 14px;
   padding: 24px;
   background: #fff;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 8px 24px -10px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.18);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .lp-pkg-card:hover {
   transform: translateY(-3px);
-  border-color: #1d4ed8;
-  box-shadow: 0 14px 32px -10px rgba(37, 99, 235, 0.34);
+  border-color: #000000;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.28);
 }
 .lp-pkg-top {
   display: flex;
