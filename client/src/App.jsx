@@ -2212,9 +2212,9 @@ function PublicInfoPage({ page }) {
   }, [page]);
 
   const config = {
-    tests: ["Tests & Prices", "Search by test name or category. Prices shown are per test. Home collection is available for most tests.", "lp-tests-inner", "lp-tests-heading"],
+    tests: ["Tests & Prices", "", "lp-tests-inner", "lp-tests-heading"],
     timeline: ["Quality Timeline", "Milestones, EQAS proficiency participation, and automated analyzer calibration logs.", "lp-info-inner", "lp-info-heading"],
-    offers: ["Health Packages", "Fixed-price wellness profiles with home sample collection. Save up to 64% compared to individual tests.", "", ""],
+    offers: ["Health Packages", "", "", ""],
     gallery: ["Our Facility", "A look at our automated analyzers, phlebotomy lounge, and diagnostic stations in Jind.", "lp-info-inner", "lp-info-heading"],
     about: ["About Us", "Ethical clinical pathology, transparent rates, and accurate reporting for families across Jind and Haryana.", "lp-info-inner", "lp-info-heading"],
     why: ["Why Choose Us", "Calibrated instrumentation, certified phlebotomists, QR-verified digital reports, and honest pricing.", "lp-info-inner", "lp-info-heading"],
@@ -2722,7 +2722,7 @@ function PublicInfoPage({ page }) {
           <div className={`lp-pkg-inner ${innerTone}`}>
             <div className="lp-pkg-inner-head">
               <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
-              <p className="lp-section-sub">{description}</p>
+              {description && <p className="lp-section-sub">{description}</p>}
             </div>
           </div>
 
