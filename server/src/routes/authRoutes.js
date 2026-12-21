@@ -37,6 +37,8 @@ const router = Router();
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const OTP_TTL_MS = 15 * 60 * 1000;
+const PHONE_REGEX = /^\d{10}$/;
+const ADDRESS_REGEX = /^\s*(\S+(?:\s+\S+){0,99})?\s*$/;
 
 async function createAndSendOtp(user, purpose) {
   const code = generateOtp();
@@ -182,16 +184,19 @@ router.post(
 
     const cleanName = String(fullName || identity.name || "").trim();
     const cleanPhone = String(phone || "").trim();
-    const digitsOnly = cleanPhone.replace(/\D/g, "");
     const cleanGender = ["Male", "Female", "Other"].includes(gender) ? gender : "";
-    const cleanAddress = address ? String(address).trim().slice(0, 500) : null;
+    const rawAddress = address ? String(address).trim() : "";
 
     if (cleanName.length < 2) {
       return res.status(400).json({ error: "Please enter your full name." });
     }
-    if (digitsOnly.length < 10) {
-      return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
+    if (!PHONE_REGEX.test(cleanPhone)) {
+      return res.status(400).json({ error: "Phone number must be exactly 10 digits." });
     }
+    if (rawAddress && !ADDRESS_REGEX.test(rawAddress)) {
+      return res.status(400).json({ error: "Address must not exceed 100 words." });
+    }
+    const cleanAddress = rawAddress ? rawAddress.slice(0, 1500) : null;
     if (!cleanGender) {
       return res.status(400).json({ error: "Please select your gender." });
     }
@@ -382,6 +387,14 @@ router.post(
 
     const cleanEmail = String(email).toLowerCase().trim();
     const cleanPhone = String(phone).trim();
+    const rawAddress = address ? String(address).trim() : "";
+
+    if (!PHONE_REGEX.test(cleanPhone)) {
+      return res.status(400).json({ error: "Phone number must be exactly 10 digits." });
+    }
+    if (rawAddress && !ADDRESS_REGEX.test(rawAddress)) {
+      return res.status(400).json({ error: "Address must not exceed 100 words." });
+    }
 
     const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existing) {

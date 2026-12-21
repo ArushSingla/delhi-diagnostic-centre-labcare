@@ -73,6 +73,9 @@ import {
 } from "./constants";
 
 const API = (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) || "/api";
+const PHONE_REGEX = /^\d{10}$/;
+const ADDRESS_REGEX = /^\s*(\S+(?:\s+\S+){0,99})?\s*$/;
+const countWords = (text) => (String(text || "").trim().match(/\S+/g) || []).length;
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
@@ -7656,13 +7659,16 @@ function Login({ onLogin, token }) {
       return;
     }
     if (onboardStep === 2) {
-      const digits = phone.replace(/\D/g, "");
-      if (digits.length < 10) {
-        setError("Please enter a valid 10-digit mobile number.");
+      if (!PHONE_REGEX.test(phone.trim())) {
+        setError("Phone number must be exactly 10 digits.");
         return;
       }
-      if (address.trim().length < 3) {
-        setError("Please enter your address for sample collection.");
+      if (!address.trim()) {
+        setError("Please enter your address.");
+        return;
+      }
+      if (!ADDRESS_REGEX.test(address)) {
+        setError("Address must not exceed 100 words.");
         return;
       }
       setOnboardStep(3);
@@ -7734,6 +7740,18 @@ function Login({ onLogin, token }) {
         setPassword("");
         setMode("login");
         return;
+      }
+      if (isRegister) {
+        if (!PHONE_REGEX.test(phone.trim())) {
+          setError("Phone number must be exactly 10 digits.");
+          setBusy(false);
+          return;
+        }
+        if (address.trim() && !ADDRESS_REGEX.test(address)) {
+          setError("Address must not exceed 100 words.");
+          setBusy(false);
+          return;
+        }
       }
       const endpoint = isRegister ? "/auth/register" : "/auth/login";
       const payload = isRegister
@@ -7833,20 +7851,46 @@ function Login({ onLogin, token }) {
                   <input
                     required
                     type="tel"
-                    inputMode="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="\d{10}"
+                    title="Phone number must be exactly 10 digits"
                     placeholder="10-digit number"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                   />
                 </label>
 
                 <label className="onboard-field">
-                  <span>Address</span>
-                  <input
+                  <span style={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Address</span>
+                    <small style={{ color: countWords(address) > 100 ? "#dc2626" : "#94a3b8", fontWeight: 400 }}>
+                      {countWords(address)}/100 words
+                    </small>
+                  </span>
+                  <textarea
                     required
+                    rows={3}
                     placeholder="House no, street"
                     value={address}
-                    onChange={(e) => setAddress(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (ADDRESS_REGEX.test(val) || val.length < address.length) {
+                        setAddress(val);
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 10,
+                      padding: "10px 13px",
+                      fontSize: 14,
+                      fontWeight: 300,
+                      color: "#0f172a",
+                      resize: "vertical",
+                      fontFamily: "inherit",
+                      outline: "none",
+                    }}
                   />
                 </label>
 
@@ -8059,9 +8103,13 @@ function Login({ onLogin, token }) {
                 <input
                   required
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
+                  title="Phone number must be exactly 10 digits"
                   placeholder="10-digit mobile number"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 />
               </Field>
               <Field label="Gender *">
@@ -8081,11 +8129,16 @@ function Login({ onLogin, token }) {
                   />
                 </Field>
               )}
-              <Field label="Home Address (For Sample Pickup)">
+              <Field label={`Home Address (${countWords(address)}/100 words)`}>
                 <input
                   placeholder="House No, Colony, City"
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (ADDRESS_REGEX.test(val) || val.length < address.length) {
+                      setAddress(val);
+                    }
+                  }}
                 />
               </Field>
             </>
