@@ -509,6 +509,7 @@ function App() {
 
       <Routes>
         <Route path="/report/:token" element={<PublicReport />} />
+        <Route path="/home" element={<HomePage />} />
         <Route path="/book" element={<PublicBooking />} />
         <Route path="/upload-prescription" element={<Navigate to="/book" replace />} />
         <Route path="/pricing" element={<SaasPricingPage />} />
@@ -1075,7 +1076,7 @@ function LpHeader({ active = "" }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const navItems = [
-    ["Home", "/", "home"],
+    ["Home", token ? "/home" : "/", "home"],
     ["Tests", "/tests-packages", "tests"],
     ["Packages", "/offers", "offers"],
     ["Reports", "/login", "login"],
@@ -1085,7 +1086,7 @@ function LpHeader({ active = "" }) {
   return (
     <header className="lp-header">
       <div className="lp-container lp-header-inner">
-        <a href="/" className="lp-logo">
+        <a href={token ? "/home" : "/"} className="lp-logo">
           <span className="lp-logo-mark"><Activity size={20} /></span>
           <span className="lp-logo-name">{LAB_INFO.name}</span>
         </a>
@@ -1160,7 +1161,7 @@ function LpFooter() {
 
           <div className="lp-footer-col">
             <h4>Patient Services</h4>
-            <a href="/">Home</a>
+            <a href="/home">Home</a>
             <a href="/tests-packages">Tests Menu</a>
             <a href="/offers">Health Packages</a>
             <a href="/book">Book Home Collection</a>
@@ -4075,7 +4076,7 @@ function PatientPortal() {
           <button
             type="button"
             className="btn secondary pd-hide-mobile"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/home")}
             style={{ padding: "8px 14px", fontSize: 13 }}
           >
             Lab Home
