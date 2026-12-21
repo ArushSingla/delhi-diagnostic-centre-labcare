@@ -274,7 +274,7 @@ function App() {
     fetch(API + "/auth/logout", {
       method: "POST",
       credentials: "include",
-    }).catch(() => {});
+    }).catch(() => { });
     localStorage.removeItem("labcare_token");
     localStorage.removeItem("labcare_user");
     setToken(null);
@@ -372,7 +372,7 @@ function App() {
   return (
     <Ctx.Provider value={contextValue}>
       {/* Floating WhatsApp Quick Connect Button (Public Marketing Pages Only) */}
-      {!token && (
+      {!token && location.pathname !== "/login" && (
         <a
           href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%20${encodeURIComponent(LAB_INFO.name)}%2C%20I%20want%20to%20book%20a%20blood%20test%20%2F%20health%20checkup.`}
           target="_blank"
@@ -388,7 +388,7 @@ function App() {
       )}
 
       {/* Floating Book Test Button (Public Marketing Pages Only) */}
-      {!token && (
+      {!token && location.pathname !== "/login" && (
         <button
           className="floating-book-test"
           onClick={() => navigate("/book")}
@@ -560,14 +560,14 @@ function App() {
                         {location.pathname === "/" || location.pathname === "/dashboard"
                           ? "Command Centre"
                           : location.pathname === "/appointments"
-                          ? "Appointments & Scheduling"
-                          : location.pathname === "/reports"
-                          ? "Reports & Results"
-                          : location.pathname === "/tests"
-                          ? "Tests & Health Packages"
-                          : location.pathname === "/patients"
-                          ? "Patient Directory"
-                          : location.pathname.slice(1)}
+                            ? "Appointments & Scheduling"
+                            : location.pathname === "/reports"
+                              ? "Reports & Results"
+                              : location.pathname === "/tests"
+                                ? "Tests & Health Packages"
+                                : location.pathname === "/patients"
+                                  ? "Patient Directory"
+                                  : location.pathname.slice(1)}
                       </b>
                     </div>
                     <div className="topright">
@@ -1741,8 +1741,8 @@ function ProfileModal({ close, user, onUpdate }) {
     user?.role === "ADMIN"
       ? "Administrator"
       : user?.role === "LAB_TECHNICIAN"
-      ? "Lab Technician"
-      : "Registered Patient";
+        ? "Lab Technician"
+        : "Registered Patient";
 
   return (
     <div
@@ -3374,10 +3374,10 @@ function PublicBooking() {
                     {busy
                       ? "Processing..."
                       : paymentMethod === "COD"
-                      ? isHome
-                        ? "Confirm Booking (Cash on Pickup)"
-                        : "Confirm Lab Visit Appointment"
-                      : "Pay Now with Razorpay"}
+                        ? isHome
+                          ? "Confirm Booking (Cash on Pickup)"
+                          : "Confirm Lab Visit Appointment"
+                        : "Pay Now with Razorpay"}
                   </button>
                 </div>
               </>
@@ -3611,11 +3611,15 @@ function PatientPortal() {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [bookingBusy, setBookingBusy] = useState(false);
   const [patientMenuOpen, setPatientMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview"); // "overview" | "reports" | "appointments" | "packages" | "assistant"
+  const [reportSearch, setReportSearch] = useState("");
+  const [apptFilter, setApptFilter] = useState("ALL");
 
   // AI Chat states
   const [chatMessages, setChatMessages] = useState([]);
   const [chatInput, setChatInput] = useState("");
   const [chatBusy, setChatBusy] = useState(false);
+  const chatEndRef = useRef(null);
 
   async function load() {
     try {
@@ -3651,7 +3655,7 @@ function PatientPortal() {
     };
   }, [bookModalOpen]);
 
-  function openBookingModal() {
+  function openBookingModal(preselectPkg = null) {
     setError("");
     setMessage("");
     if (!scheduledAt) {
@@ -3661,8 +3665,21 @@ function PatientPortal() {
       const tzOffset = d.getTimezoneOffset() * 60000;
       setScheduledAt(new Date(d.getTime() - tzOffset).toISOString().slice(0, 16));
     }
+    if (preselectPkg && preselectPkg.id) {
+      const pkgTestIds = getTestIdsForPackage(preselectPkg, catalogue);
+      if (pkgTestIds.length) {
+        setSelectedTestIds(pkgTestIds);
+        setNotes(`[Package: ${preselectPkg.name}]`);
+      }
+    }
     setBookModalOpen(true);
   }
+
+  useEffect(() => {
+    if (activeTab === "assistant" && chatEndRef.current) {
+      chatEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [chatMessages, chatBusy, activeTab]);
 
   function togglePackage(pkg) {
     const pkgTestIds = getTestIdsForPackage(pkg, catalogue);
@@ -3760,8 +3777,42 @@ function PatientPortal() {
 
   // Extract health trend metrics from reports
   const allTestsExtracted = reports.flatMap((r) => r.tests || []);
-  const fastingSugarTests = allTestsExtracted.filter((t) => t.test.name.toLowerCase().includes("glucose") || t.test.name.toLowerCase().includes("sugar"));
-  const hba1cTests = allTestsExtracted.filter((t) => t.test.name.toLowerCase().includes("hba1c"));
+  const fastingSugarTests = allTestsExtracted.filter(
+    (t) =>
+      t.test?.name?.toLowerCase().includes("glucose") ||
+      t.test?.name?.toLowerCase().includes("sugar"),
+  );
+  const hba1cTests = allTestsExtracted.filter((t) =>
+    t.test?.name?.toLowerCase().includes("hba1c"),
+  );
+
+  // Smart dashboard summaries
+  const upcomingAppointments = appointments
+    .filter((a) => a.status === "REQUESTED" || a.status === "CONFIRMED")
+    .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
+  const nextAppointment = upcomingAppointments[0] || null;
+  const pendingDuesPaise = appointments
+    .filter((a) => a.status !== "CANCELLED" && a.paymentStatus !== "PAID")
+    .reduce((sum, a) => sum + (a.paymentAmountPaise || 0), 0);
+
+  const filteredReports = reports.filter((r) => {
+    const q = reportSearch.trim().toLowerCase();
+    if (!q) return true;
+    const names = (r.tests || []).map((x) => x.test?.name || "").join(" ").toLowerCase();
+    return `${r.reportNumber || ""} ${names}`.toLowerCase().includes(q);
+  });
+
+  const filteredAppointments = appointments.filter((a) => {
+    if (apptFilter === "ALL") return true;
+    if (apptFilter === "UPCOMING") return a.status === "REQUESTED" || a.status === "CONFIRMED";
+    return a.status === apptFilter;
+  });
+
+  // Greeting by time of day
+  const hourNow = new Date().getHours();
+  const greetingLabel =
+    hourNow < 12 ? "Good morning" : hourNow < 17 ? "Good afternoon" : "Good evening";
+  const firstName = (profile?.fullName || user?.name || "Patient").split(" ")[0];
 
   // Computed values for booking modal
   const selectedTests = catalogue.filter((t) => selectedTestIds.includes(t.id));
@@ -3775,61 +3826,56 @@ function PatientPortal() {
     return matchesCat && matchesSearch;
   });
 
+  const tabItems = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard, badge: null },
+    { id: "reports", label: "My Reports", icon: FileText, badge: reports.length || null },
+    { id: "appointments", label: "Appointments & Bills", icon: CalendarDays, badge: upcomingAppointments.length || null },
+    { id: "packages", label: "Health Packages", icon: HeartPulse, badge: packages.length || null },
+    { id: "assistant", label: "AI Assistant", icon: Sparkles, badge: null },
+  ];
+
+  const isHomeAppt = (a) =>
+    a?.collectionType === "HOME" || /home/i.test(a?.notes || "");
+
   return (
     <div className="patient-portal-page">
-      {/* Top Patient Header Bar */}
+      {/* Sticky Top Patient Header Bar */}
       <header className="patient-nav-header">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div className="brandmark" style={{ width: 38, height: 38, borderRadius: 10 }}>
+        <div className="pd-brand" onClick={() => setActiveTab("overview")}>
+          <div className="brandmark" style={{ width: 38, height: 38, borderRadius: 11 }}>
             <Activity size={20} />
           </div>
           <div>
-            <b style={{ color: "#0f2b46", fontSize: 16, display: "block", lineHeight: 1.2 }}>{LAB_INFO.name}</b>
-            <span style={{ color: "#087f8c", fontSize: 10, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase" }}>
-              Patient Self-Service Portal
-            </span>
+            <b>{LAB_INFO.name}</b>
+            <span>Patient Health Portal</span>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <div className="pd-header-actions">
           <button
+            type="button"
+            className="btn secondary pd-hide-mobile"
+            onClick={() => navigate("/")}
+            style={{ padding: "8px 14px", fontSize: 13 }}
+          >
+            Lab Home
+          </button>
+          <button
+            type="button"
             className="btn primary"
-            onClick={openBookingModal}
-            style={{ padding: "7px 16px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
+            onClick={() => openBookingModal()}
+            style={{ padding: "8px 16px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
           >
             <Plus size={15} /> Book a Test
           </button>
 
-          {/* Top-Right User Avatar Logo */}
+          {/* Top-Right User Avatar Menu */}
           <div style={{ position: "relative" }}>
             <button
               type="button"
+              className="pd-avatar-btn"
               onClick={() => setPatientMenuOpen(!patientMenuOpen)}
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: "50%",
-                background: "#087f8c",
-                color: "#ffffff",
-                border: "2px solid #ffffff",
-                boxShadow: "0 2px 8px rgba(8, 127, 140, 0.28)",
-                cursor: "pointer",
-                padding: 0,
-                display: "grid",
-                placeItems: "center",
-                fontSize: 15,
-                fontWeight: 750,
-                transition: "all 0.15s ease",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "scale(1.06)";
-                e.currentTarget.style.boxShadow = "0 4px 12px rgba(8, 127, 140, 0.4)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "scale(1)";
-                e.currentTarget.style.boxShadow = "0 2px 8px rgba(8, 127, 140, 0.28)";
-              }}
-              title={`Logged in as ${profile?.fullName || user?.name || "Patient"} — Click for Profile`}
+              title={`Logged in as ${profile?.fullName || user?.name || "Patient"}`}
             >
               {(profile?.fullName || user?.name || "P").slice(0, 1).toUpperCase()}
             </button>
@@ -3840,81 +3886,44 @@ function PatientPortal() {
                   style={{ position: "fixed", inset: 0, zIndex: 998 }}
                   onClick={() => setPatientMenuOpen(false)}
                 />
-                <div
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "calc(100% + 8px)",
-                    width: 250,
-                    background: "#ffffff",
-                    borderRadius: 14,
-                    border: "1px solid #e2e8f0",
-                    boxShadow: "0 12px 30px rgba(15, 23, 42, 0.16)",
-                    zIndex: 999,
-                    overflow: "hidden",
-                    padding: "6px",
-                  }}
-                >
-                  <div style={{ padding: "10px 12px", borderBottom: "1px solid #f1f5f9" }}>
-                    <b style={{ fontSize: 13, color: "#0f2b46", display: "block" }}>{profile?.fullName || user?.name}</b>
-                    <span style={{ fontSize: 11, color: "#64748b", display: "block" }}>{user?.email}</span>
-                    <span style={{ fontSize: 11, color: "#64748b", display: "block", marginTop: 2 }}>
-                      📞 {profile?.phone || "No phone added"}
-                    </span>
+                <div className="pd-avatar-menu">
+                  <div className="pd-avatar-menu-head">
+                    <b>{profile?.fullName || user?.name}</b>
+                    <span>{user?.email}</span>
+                    <small>UHID: {profile?.patientCode || "—"} · {profile?.phone || "No phone"}</small>
                   </div>
                   <button
                     type="button"
+                    className="pd-avatar-menu-item"
                     onClick={() => {
                       setPatientMenuOpen(false);
                       openProfileModal();
                     }}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      width: "100%",
-                      padding: "10px 12px",
-                      borderRadius: 8,
-                      border: "none",
-                      background: "transparent",
-                      color: "#0f2b46",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#f1f5f9")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                   >
                     <User size={15} color="#087f8c" />
                     My Profile &amp; Settings
                   </button>
-                  <div style={{ height: 1, background: "#f1f5f9", margin: "4px 0" }} />
                   <button
                     type="button"
+                    className="pd-avatar-menu-item"
+                    onClick={() => {
+                      setPatientMenuOpen(false);
+                      setActiveTab("appointments");
+                    }}
+                  >
+                    <Printer size={15} color="#2563eb" />
+                    Invoices &amp; Receipts
+                  </button>
+                  <div className="pd-menu-divider" />
+                  <button
+                    type="button"
+                    className="pd-avatar-menu-item danger"
                     onClick={() => {
                       setPatientMenuOpen(false);
                       logout();
                     }}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      width: "100%",
-                      padding: "10px 12px",
-                      borderRadius: 8,
-                      border: "none",
-                      background: "transparent",
-                      color: "#dc2626",
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#fef2f2")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                   >
-                    <LogOut size={15} color="#dc2626" />
+                    <LogOut size={15} />
                     Sign Out
                   </button>
                 </div>
@@ -3926,328 +3935,710 @@ function PatientPortal() {
 
       <div className="patient-portal-container">
         {/* Welcome Hero Banner */}
-        <div className="patient-welcome-banner">
-          <div>
-            <h1>Welcome, {profile?.fullName || user?.name} 👋</h1>
-            <p>Access your verified clinical reports, track sample collection appointments, and monitor recurring health indicators.</p>
+        <section className="patient-welcome-banner pd-hero">
+          <div className="pd-hero-copy">
+            <div className="pd-hero-eyebrow">
+              <ShieldCheck size={14} /> NABL ISO 15189 Certified Patient Workspace
+            </div>
+            <h1>
+              {greetingLabel}, {firstName} 👋
+            </h1>
+            <p>
+              Track doorstep sample pickups, download QR-verified pathology reports, and get instant AI preparation help — all in one place.
+            </p>
             <div className="patient-welcome-meta">
               <span className="patient-meta-pill">UHID: {profile?.patientCode || "PAT-1001"}</span>
-              <span className="patient-meta-pill">Phone: {profile?.phone || "—"}</span>
-              <span className="patient-meta-pill">NABL ISO 15189 Certified Lab</span>
+              <span className="patient-meta-pill">
+                <Phone size={12} /> {profile?.phone || "Add phone in Profile"}
+              </span>
+              <span className="patient-meta-pill">
+                <Mail size={12} /> {user?.email || "—"}
+              </span>
             </div>
           </div>
-          <button
-            className="btn primary"
-            onClick={openBookingModal}
-            style={{ background: "#ffffff", color: "#087f8c", fontWeight: 750, padding: "12px 20px", fontSize: 14, boxShadow: "0 4px 14px rgba(0,0,0,0.15)", flexShrink: 0 }}
-          >
-            Schedule New Diagnostic Service →
+
+          <div className="pd-hero-actions">
+            <button
+              type="button"
+              className="pd-hero-btn-primary"
+              onClick={() => openBookingModal()}
+            >
+              <CalendarDays size={16} /> Book Home Collection
+            </button>
+            <button
+              type="button"
+              className="pd-hero-btn-ghost"
+              onClick={() => setActiveTab("assistant")}
+            >
+              <Sparkles size={16} /> Ask AI Assistant
+            </button>
+          </div>
+        </section>
+
+        {error && <div className="error" style={{ marginBottom: 16 }}>{error}</div>}
+        {message && (
+          <div className="pd-toast-success">
+            <CheckCircle2 size={17} />
+            <span>{message}</span>
+            <button type="button" onClick={() => setMessage("")} aria-label="Dismiss">
+              <X size={15} />
+            </button>
+          </div>
+        )}
+
+        {/* 4 Clickable KPI Stat Cards */}
+        <div className="pd-stat-grid">
+          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => setActiveTab("reports")}>
+            <div className="icon-box green">
+              <FileCheck size={22} />
+            </div>
+            <div className="pd-stat-body">
+              <span className="pd-stat-label">Reports Ready</span>
+              <strong>{reports.length}</strong>
+              <small>Verified PDF downloads</small>
+            </div>
+            <ChevronRight size={16} className="pd-stat-arrow" />
+          </button>
+
+          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => { setApptFilter("UPCOMING"); setActiveTab("appointments"); }}>
+            <div className="icon-box blue">
+              <Clock3 size={22} />
+            </div>
+            <div className="pd-stat-body">
+              <span className="pd-stat-label">Upcoming Visits</span>
+              <strong>{upcomingAppointments.length}</strong>
+              <small>{nextAppointment ? "Next pickup scheduled" : "No pending visits"}</small>
+            </div>
+            <ChevronRight size={16} className="pd-stat-arrow" />
+          </button>
+
+          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => { setApptFilter("ALL"); setActiveTab("appointments"); }}>
+            <div className="icon-box purple">
+              <CalendarDays size={22} />
+            </div>
+            <div className="pd-stat-body">
+              <span className="pd-stat-label">Total Bookings</span>
+              <strong>{appointments.length}</strong>
+              <small>Home &amp; lab visits</small>
+            </div>
+            <ChevronRight size={16} className="pd-stat-arrow" />
+          </button>
+
+          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => setActiveTab("appointments")}>
+            <div className={`icon-box ${pendingDuesPaise > 0 ? "amber" : "green"}`}>
+              <IndianRupee size={22} />
+            </div>
+            <div className="pd-stat-body">
+              <span className="pd-stat-label">Pending Dues</span>
+              <strong>₹{(pendingDuesPaise / 100).toFixed(0)}</strong>
+              <small>{pendingDuesPaise > 0 ? "Pay at pickup or lab" : "All bills cleared ✓"}</small>
+            </div>
+            <ChevronRight size={16} className="pd-stat-arrow" />
           </button>
         </div>
 
-        {error && <div className="error">{error}</div>}
-        {message && (
-          <div style={{ background: "#ecfdf5", border: "1px solid #10b981", borderRadius: 10, padding: "12px 16px", color: "#065f46", fontSize: 13, marginBottom: 18, display: "flex", alignItems: "center", gap: 8 }}>
-            <Check size={16} color="#059669" />
-            <span>{message}</span>
-          </div>
-        )}
+        {/* Organized Tab Bar */}
+        <nav className="pd-tabs" aria-label="Patient dashboard sections">
+          {tabItems.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                className={`pd-tab ${isActive ? "active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                <Icon size={16} />
+                <span>{tab.label}</span>
+                {tab.badge ? <em className="pd-tab-badge">{tab.badge}</em> : null}
+              </button>
+            );
+          })}
+        </nav>
 
-        {/* 3 Patient Quick Stat Cards */}
-        <div className="patient-stat-grid">
-          <div className="patient-stat-card">
-            <div className="icon-box green">
-              <FileText size={22} />
-            </div>
-            <div>
-              <strong>{reports.length} Reports Ready</strong>
-              <span>Verified by Consultant Pathologist</span>
-            </div>
-          </div>
-
-          <div className="patient-stat-card">
-            <div className="icon-box blue">
-              <CalendarDays size={22} />
-            </div>
-            <div>
-              <strong>{appointments.length} Appointments</strong>
-              <span>Home Collections &amp; Centre Visits</span>
-            </div>
-          </div>
-
-          <div className="patient-stat-card">
-            <div className="icon-box purple">
-              <Bot size={22} />
-            </div>
-            <div>
-              <strong>AI Health Assistant</strong>
-              <span>Fasting guidance &amp; test prep</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Health Trends Visualizer (If past reports exist) */}
-        {(fastingSugarTests.length > 0 || hba1cTests.length > 0) && (
-          <div className="health-trends-panel" style={{ marginBottom: 28 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-              <TrendingUp size={20} color="#087f8c" />
-              <h3 style={{ margin: 0, color: "#0f2b46", fontSize: 16 }}>Health Trends &amp; Previous Test History</h3>
-            </div>
-            <p style={{ margin: "0 0 16px", fontSize: 13, color: "#64748b" }}>
-              Visual tracking of your recurring health parameters across previous visits.
-            </p>
-
-            {fastingSugarTests.slice(0, 2).map((t, i) => (
-              <div key={i} className="trend-metric-card">
-                <div className="trend-metric-row">
-                  <b style={{ color: "#0f2b46", fontSize: 13.5 }}>{t.test.name}</b>
-                  <span className={`status-pill ${t.flag === "HIGH" ? "danger" : "good"}`}>
-                    {t.resultValue} {t.unit} ({t.flag || "NORMAL"})
-                  </span>
+        {/* ================= OVERVIEW TAB ================= */}
+        {activeTab === "overview" && (
+          <div className="pd-overview-grid">
+            {/* Left Main Column */}
+            <div className="pd-col-main">
+              {/* Next Appointment Spotlight */}
+              <div className="pd-card">
+                <div className="pd-card-head">
+                  <div>
+                    <h3>Upcoming Appointment</h3>
+                    <p>Your next scheduled diagnostic collection or lab visit.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="pd-link-btn"
+                    onClick={() => setActiveTab("appointments")}
+                  >
+                    View all →
+                  </button>
                 </div>
-                <div className="trend-bar-track">
-                  <div
-                    className={`trend-bar-fill ${t.flag === "HIGH" ? "high" : "normal"}`}
-                    style={{ width: `${Math.min(100, (Number(t.resultValue) / 200) * 100)}%` }}
-                  />
-                </div>
-                <small style={{ color: "#64748b", fontSize: 11.5 }}>Reference Range: {t.referenceRange || "70.0 - 99.0 mg/dL"}</small>
-              </div>
-            ))}
-          </div>
-        )}
 
-        {/* Published Reports Section */}
-        <div className="panel" style={{ marginBottom: 28, padding: "24px 28px" }}>
-          <div className="panel-head" style={{ margin: "0 0 18px" }}>
-            <div>
-              <h2 style={{ fontSize: 17, fontWeight: 750, color: "#0f2b46", margin: "0 0 4px" }}>
-                My Published Diagnostic Reports
-              </h2>
-              <p style={{ color: "#64748b", fontSize: 13 }}>
-                Official clinical reports signed with cryptographic QR code validation.
-              </p>
-            </div>
-          </div>
+                {nextAppointment ? (
+                  <div className="pd-next-appt">
+                    <div className="pd-next-appt-top">
+                      <div>
+                        <span className={`type-badge ${isHomeAppt(nextAppointment) ? "home" : "centre"}`}>
+                          {isHomeAppt(nextAppointment) ? "🏠 Home Sample Pickup" : "🏥 Centre Walk-In"}
+                        </span>
+                        <span className={`status-pill ${nextAppointment.status.toLowerCase()}`} style={{ marginLeft: 8 }}>
+                          {nextAppointment.status}
+                        </span>
+                      </div>
+                      <strong className="pd-price-tag">
+                        ₹{((nextAppointment.paymentAmountPaise || 0) / 100).toFixed(0)}
+                      </strong>
+                    </div>
 
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: "20%" }}>REPORT NO</th>
-                  <th style={{ width: "42%" }}>INVESTIGATIONS &amp; PROFILES</th>
-                  <th style={{ width: "18%" }}>PUBLISHED DATE</th>
-                  <th style={{ width: "20%", textAlign: "right" }}>DOWNLOAD</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reports.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <span className="uhid-pill">{r.reportNumber}</span>
-                    </td>
-                    <td style={{ maxWidth: 300, whiteSpace: "normal" }}>
-                      <b style={{ color: "#0f2b46", fontSize: 13.5 }}>
-                        {r.tests.map((x) => x.test.name).join(", ")}
-                      </b>
-                    </td>
-                    <td style={{ color: "#64748b", fontSize: 13 }}>
-                      {new Date(r.publishedAt || r.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
-                    </td>
-                    <td style={{ textAlign: "right" }}>
-                      <button
-                        className="btn tiny-btn primary"
-                        onClick={() => downloadReport(r.id, r.reportNumber)}
-                        title="Download Official NABL Diagnostic PDF"
-                      >
-                        <Download size={13} /> Official PDF Report
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!reports.length && (
-              <div className="empty" style={{ padding: "36px 16px" }}>
-                <FileText size={32} color="#cbd5e1" style={{ margin: "0 auto 8px", display: "block" }} />
-                <b>No published reports found yet.</b>
-                <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 12.5 }}>
-                  Once your specimens are processed and verified by our pathologist, your downloadable reports will appear here.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* My Appointments & Bills */}
-        <div className="panel" style={{ marginBottom: 28, padding: "24px 28px" }}>
-          <div className="panel-head" style={{ margin: "0 0 18px" }}>
-            <div>
-              <h2 style={{ fontSize: 17, fontWeight: 750, color: "#0f2b46", margin: "0 0 4px" }}>
-                My Appointments &amp; Billing Invoices
-              </h2>
-              <p style={{ color: "#64748b", fontSize: 13 }}>
-                Review scheduled home collections, centre visits, and download GST tax receipts.
-              </p>
-            </div>
-            <button className="btn secondary" onClick={openBookingModal}>
-              <Plus size={14} /> Book Appointment
-            </button>
-          </div>
-
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style={{ width: "20%" }}>DATE &amp; TIME</th>
-                  <th style={{ width: "15%" }}>STATUS</th>
-                  <th style={{ width: "35%" }}>TESTS / REMARKS</th>
-                  <th style={{ width: "15%" }}>PAYMENT</th>
-                  <th style={{ width: "15%", textAlign: "right" }}>RECEIPT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {appointments.map((a) => (
-                  <tr key={a.id}>
-                    <td>
-                      <div style={{ fontWeight: 650, color: "#0f2b46", fontSize: 13 }}>
-                        {new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                      </div>
-                      <div style={{ marginTop: 4 }}>
-                        {(a.collectionType === "HOME" || a.notes?.includes("Home")) ? (
-                          <span className="type-badge home">🏠 Home Pickup</span>
-                        ) : (
-                          <span className="type-badge centre">🏥 Centre Visit</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`status-pill ${a.status.toLowerCase()}`}>{a.status}</span>
-                    </td>
-                    <td style={{ maxWidth: 260, whiteSpace: "normal" }}>
-                      <div style={{ fontWeight: 600, color: "#0f2b46", fontSize: 13 }}>
-                        {a.requestedTests?.length
-                          ? a.requestedTests.map((i) => i.test.name).join(", ")
-                          : "Diagnostic Consultation"}
-                      </div>
-                      {a.notes ? (
-                        <div style={{ color: "#64748b", fontSize: 11.5, marginTop: 3, fontStyle: "italic" }}>
-                          "{a.notes}"
-                        </div>
-                      ) : null}
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 800, color: "#0f2b46", fontSize: 13.5 }}>
-                        ₹{((a.paymentAmountPaise || 0) / 100).toFixed(2)}
-                      </div>
-                      <span className={`status-pill ${a.paymentStatus === "PAID" ? "good" : "warning"}`} style={{ marginTop: 4 }}>
-                        {a.paymentStatus === "PAID" ? "PAID" : "PENDING"}
+                    <div className="pd-next-appt-date">
+                      <CalendarDays size={16} color="#087f8c" />
+                      <span>
+                        {new Date(nextAppointment.scheduledAt).toLocaleString("en-IN", {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
                       </span>
-                    </td>
-                    <td style={{ textAlign: "right" }}>
+                    </div>
+
+                    <div className="pd-next-appt-tests">
+                      {nextAppointment.requestedTests?.length
+                        ? nextAppointment.requestedTests.map((i) => i.test?.name).join(" · ")
+                        : "Diagnostic Consultation"}
+                    </div>
+
+                    <div className="pd-next-appt-actions">
                       <button
                         type="button"
                         className="btn tiny-btn secondary"
-                        onClick={() => openAuthenticatedInvoice(`/patient/appointments/${a.id}/invoice?format=pdf`)}
-                        title="Download GST Tax Receipt PDF"
+                        onClick={() =>
+                          openAuthenticatedInvoice(
+                            `/patient/appointments/${nextAppointment.id}/invoice?format=pdf`,
+                          )
+                        }
                       >
-                        <Printer size={12} /> Tax Invoice
+                        <Printer size={13} /> Tax Invoice
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!appointments.length && (
-              <div className="empty" style={{ padding: "36px 16px" }}>
-                <CalendarDays size={32} color="#cbd5e1" style={{ margin: "0 auto 8px", display: "block" }} />
-                <b>No past appointments found.</b>
-                <p style={{ margin: "4px 0 12px", color: "#94a3b8", fontSize: 12.5 }}>
-                  Book your routine blood test or preventive health checkup in under 60 seconds.
-                </p>
-                <button className="btn primary" onClick={openBookingModal}>
-                  Book Your First Test →
-                </button>
+                      <span className={`status-pill ${nextAppointment.paymentStatus === "PAID" ? "good" : "warning"}`}>
+                        {nextAppointment.paymentStatus === "PAID" ? "PAID" : "PAYMENT PENDING"}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="pd-empty-soft">
+                    <div className="pd-empty-icon">
+                      <CalendarDays size={24} />
+                    </div>
+                    <div>
+                      <b>No upcoming appointment scheduled</b>
+                      <p>Book a fasting blood test or full-body checkup with doorstep pickup starting 6:30 AM.</p>
+                    </div>
+                    <button type="button" className="btn primary" onClick={() => openBookingModal()}>
+                      Book Now
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* AI Health Assistant Chat Section */}
-        <div className="panel" style={{ padding: "24px 28px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-            <div className="icon-box purple" style={{ width: 42, height: 42, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", background: "#f5f3ff", color: "#7c3aed" }}>
-              <Bot size={22} />
-            </div>
-            <div>
-              <b style={{ color: "#0f2b46", fontSize: 16 }}>Delhi Lab AI Health Assistant</b>
-              <div style={{ fontSize: 12.5, color: "#64748b" }}>Ask instant questions about your lab tests, fasting requirements, or test preparations.</div>
-            </div>
-          </div>
-
-          {/* Quick Prompt Suggestion Chips */}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-            {[
-              "Do I need to fast before a CBC test?",
-              "What does elevated fasting blood sugar mean?",
-              "How to prepare for a thyroid profile?",
-              "How long does it take for lipid profile reports?",
-            ].map((q, idx) => (
-              <button
-                key={idx}
-                type="button"
-                className="btn tiny-btn secondary"
-                onClick={() => {
-                  setChatInput(q);
-                }}
-                style={{ fontSize: 11.5, background: "#f8fafc", color: "#475569" }}
-              >
-                💡 {q}
-              </button>
-            ))}
-          </div>
-
-          <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, marginBottom: 14, background: "#f8fafc", padding: 14, borderRadius: 12, border: "1px solid #e2e8f0" }}>
-            {chatMessages.length === 0 ? (
-              <div style={{ fontSize: 13, color: "#94a3b8", textAlign: "center", padding: "16px 0" }}>
-                👋 Hello {profile?.fullName || user?.name}! Ask me anything regarding your blood test preparation, sample collection guidelines, or clinical parameters.
-              </div>
-            ) : (
-              chatMessages.map((m, i) => (
-                <div
-                  key={i}
-                  style={{
-                    alignSelf: m.role === "user" ? "flex-end" : "flex-start",
-                    background: m.role === "user" ? "#087f8c" : "#ffffff",
-                    color: m.role === "user" ? "#ffffff" : "#1e293b",
-                    padding: "10px 16px",
-                    borderRadius: 12,
-                    maxWidth: "80%",
-                    fontSize: 13.5,
-                    lineHeight: 1.45,
-                    boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                    border: m.role === "user" ? "none" : "1px solid #e2e8f0",
-                  }}
-                >
-                  {m.content}
+              {/* Recent Reports Card */}
+              <div className="pd-card">
+                <div className="pd-card-head">
+                  <div>
+                    <h3>Recent Diagnostic Reports</h3>
+                    <p>QR-authenticated clinical reports signed by our pathologist.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="pd-link-btn"
+                    onClick={() => setActiveTab("reports")}
+                  >
+                    All reports →
+                  </button>
                 </div>
-              ))
-            )}
-            {chatBusy && <div style={{ fontSize: 12, color: "#64748b", fontStyle: "italic" }}>Assistant is thinking...</div>}
-          </div>
 
-          <form onSubmit={sendChat} style={{ display: "flex", gap: 10 }}>
-            <input
-              placeholder="Ask a medical query (e.g. Do I need to fast before my test?)..."
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              style={{ flex: 1, padding: "10px 14px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
-            />
-            <button className="btn primary" disabled={chatBusy} style={{ padding: "0 20px" }}>
-              <Send size={15} /> Send Query
-            </button>
-          </form>
-        </div>
+                {reports.length > 0 ? (
+                  <div className="pd-report-list">
+                    {reports.slice(0, 3).map((r) => (
+                      <div key={r.id} className="pd-report-item">
+                        <div className="pd-report-icon">
+                          <FileText size={18} />
+                        </div>
+                        <div className="pd-report-info">
+                          <div className="pd-report-title">
+                            <span className="uhid-pill">{r.reportNumber}</span>
+                            <small>
+                              {new Date(r.publishedAt || r.createdAt).toLocaleDateString("en-IN", {
+                                dateStyle: "medium",
+                              })}
+                            </small>
+                          </div>
+                          <b>{(r.tests || []).map((x) => x.test?.name).join(", ") || "Lab Report"}</b>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn tiny-btn primary"
+                          onClick={() => downloadReport(r.id, r.reportNumber)}
+                        >
+                          <Download size={13} /> PDF
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="pd-empty-soft">
+                    <div className="pd-empty-icon muted">
+                      <FileText size={24} />
+                    </div>
+                    <div>
+                      <b>No published reports yet</b>
+                      <p>Your verified PDF reports will show up right here once processed.</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Health Trends Visualizer */}
+              {(fastingSugarTests.length > 0 || hba1cTests.length > 0) && (
+                <div className="pd-card health-trends-panel" style={{ margin: 0 }}>
+                  <div className="pd-card-head" style={{ marginBottom: 14 }}>
+                    <div>
+                      <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <TrendingUp size={18} color="#087f8c" /> Health Trends Snapshot
+                      </h3>
+                      <p>Recurring lab indicators across your recent reports.</p>
+                    </div>
+                  </div>
+                  {[...fastingSugarTests.slice(0, 2), ...hba1cTests.slice(0, 1)].map((t, i) => (
+                    <div key={i} className="trend-metric-card">
+                      <div className="trend-metric-row">
+                        <b style={{ color: "#0f2b46", fontSize: 13.5 }}>{t.test?.name}</b>
+                        <span className={`status-pill ${t.flag === "HIGH" ? "danger" : "good"}`}>
+                          {t.resultValue} {t.unit} ({t.flag || "NORMAL"})
+                        </span>
+                      </div>
+                      <div className="trend-bar-track">
+                        <div
+                          className={`trend-bar-fill ${t.flag === "HIGH" ? "high" : "normal"}`}
+                          style={{ width: `${Math.min(100, Math.max(8, (Number(t.resultValue) / 200) * 100))}%` }}
+                        />
+                      </div>
+                      <small style={{ color: "#64748b", fontSize: 11.5 }}>
+                        Reference Range: {t.referenceRange || "70.0 - 99.0 mg/dL"}
+                      </small>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right Sidebar Column */}
+            <div className="pd-col-side">
+              {/* Quick Actions */}
+              <div className="pd-card">
+                <div className="pd-card-head" style={{ marginBottom: 12 }}>
+                  <div>
+                    <h3>Quick Actions</h3>
+                    <p>Frequently used shortcuts</p>
+                  </div>
+                </div>
+                <div className="pd-quick-grid">
+                  <button type="button" className="pd-quick-tile" onClick={() => openBookingModal()}>
+                    <span className="pd-q-icon teal"><CalendarDays size={18} /></span>
+                    <b>Book Test</b>
+                    <small>Home pickup</small>
+                  </button>
+                  <button type="button" className="pd-quick-tile" onClick={() => setActiveTab("reports")}>
+                    <span className="pd-q-icon green"><Download size={18} /></span>
+                    <b>Reports</b>
+                    <small>{reports.length} ready</small>
+                  </button>
+                  <button type="button" className="pd-quick-tile" onClick={() => setActiveTab("packages")}>
+                    <span className="pd-q-icon blue"><HeartPulse size={18} /></span>
+                    <b>Packages</b>
+                    <small>Save up to 64%</small>
+                  </button>
+                  <button type="button" className="pd-quick-tile" onClick={() => setActiveTab("assistant")}>
+                    <span className="pd-q-icon purple"><Bot size={18} /></span>
+                    <b>AI Help</b>
+                    <small>Prep &amp; Q&amp;A</small>
+                  </button>
+                  <button type="button" className="pd-quick-tile" onClick={() => openProfileModal()}>
+                    <span className="pd-q-icon slate"><User size={18} /></span>
+                    <b>Profile</b>
+                    <small>Edit details</small>
+                  </button>
+                  <a
+                    className="pd-quick-tile"
+                    href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%20${encodeURIComponent(LAB_INFO.name)}%2C%20I%20need%20help%20with%20my%20booking%20or%20report.`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="pd-q-icon emerald"><MessageCircle size={18} /></span>
+                    <b>WhatsApp</b>
+                    <small>24x7 support</small>
+                  </a>
+                </div>
+              </div>
+
+              {/* Popular Health Packages Preview */}
+              {packages.length > 0 && (
+                <div className="pd-card">
+                  <div className="pd-card-head" style={{ marginBottom: 12 }}>
+                    <div>
+                      <h3>Popular Checkups</h3>
+                      <p>Preventive panels at discounted rates</p>
+                    </div>
+                    <button type="button" className="pd-link-btn" onClick={() => setActiveTab("packages")}>
+                      See all →
+                    </button>
+                  </div>
+                  <div className="pd-mini-pkg-list">
+                    {packages.slice(0, 3).map((pkg) => {
+                      const count = getTestIdsForPackage(pkg, catalogue).length;
+                      return (
+                        <div key={pkg.id} className="pd-mini-pkg">
+                          <div>
+                            <span className="pd-pkg-chip">{pkg.badge || "CHECKUP"}</span>
+                            <b>{pkg.name}</b>
+                            <small>{count > 0 ? `${count} tests included` : "Comprehensive panel"}</small>
+                          </div>
+                          <div className="pd-mini-pkg-right">
+                            <strong>₹{pkg.price}</strong>
+                            <button
+                              type="button"
+                              className="btn tiny-btn primary"
+                              onClick={() => openBookingModal(pkg)}
+                            >
+                              Book
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Lab Support Strip */}
+              <div className="pd-support-card">
+                <div className="pd-support-icon">
+                  <Award size={20} />
+                </div>
+                <div>
+                  <b>Need help understanding a report?</b>
+                  <p>{LAB_INFO.phone} · {LAB_INFO.hoursWeekday}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ================= REPORTS TAB ================= */}
+        {activeTab === "reports" && (
+          <div className="pd-card">
+            <div className="pd-card-head pd-wrap-head">
+              <div>
+                <h3>My Published Diagnostic Reports</h3>
+                <p>Official NABL-style PDF reports signed with cryptographic QR verification.</p>
+              </div>
+              <div className="pd-search-wrap">
+                <Search size={15} />
+                <input
+                  placeholder="Search by report no. or test..."
+                  value={reportSearch}
+                  onChange={(e) => setReportSearch(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: "20%" }}>REPORT NO</th>
+                    <th style={{ width: "44%" }}>INVESTIGATIONS &amp; PROFILES</th>
+                    <th style={{ width: "16%" }}>PUBLISHED</th>
+                    <th style={{ width: "20%", textAlign: "right" }}>DOWNLOAD</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredReports.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <span className="uhid-pill">{r.reportNumber}</span>
+                      </td>
+                      <td style={{ maxWidth: 320, whiteSpace: "normal" }}>
+                        <b style={{ color: "#0f2b46", fontSize: 13.5 }}>
+                          {(r.tests || []).map((x) => x.test?.name).join(", ")}
+                        </b>
+                      </td>
+                      <td style={{ color: "#64748b", fontSize: 13 }}>
+                        {new Date(r.publishedAt || r.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        <button
+                          type="button"
+                          className="btn tiny-btn primary"
+                          onClick={() => downloadReport(r.id, r.reportNumber)}
+                        >
+                          <Download size={13} /> Official PDF
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!filteredReports.length && (
+                <div className="empty" style={{ padding: "40px 16px" }}>
+                  <FileText size={32} color="#cbd5e1" style={{ margin: "0 auto 8px", display: "block" }} />
+                  <b>{reportSearch ? "No matching reports found." : "No published reports found yet."}</b>
+                  <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 12.5 }}>
+                    {reportSearch
+                      ? "Try searching with a different keyword or report number."
+                      : "Once your specimens are verified by our pathologist, downloadable PDFs will appear here."}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= APPOINTMENTS & BILLS TAB ================= */}
+        {activeTab === "appointments" && (
+          <div className="pd-card">
+            <div className="pd-card-head pd-wrap-head">
+              <div>
+                <h3>My Appointments &amp; Tax Invoices</h3>
+                <p>Track home collections, walk-in visits, and download GST receipts (Section 80D eligible).</p>
+              </div>
+              <button type="button" className="btn primary" onClick={() => openBookingModal()}>
+                <Plus size={14} /> Book Appointment
+              </button>
+            </div>
+
+            <div className="pd-filter-pills">
+              {[
+                { id: "ALL", label: `All (${appointments.length})` },
+                { id: "UPCOMING", label: `Upcoming (${upcomingAppointments.length})` },
+                { id: "COMPLETED", label: `Completed (${appointments.filter((a) => a.status === "COMPLETED").length})` },
+                { id: "CANCELLED", label: `Cancelled (${appointments.filter((a) => a.status === "CANCELLED").length})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`pd-filter-pill ${apptFilter === f.id ? "active" : ""}`}
+                  onClick={() => setApptFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ width: "22%" }}>DATE &amp; TYPE</th>
+                    <th style={{ width: "14%" }}>STATUS</th>
+                    <th style={{ width: "34%" }}>TESTS / REMARKS</th>
+                    <th style={{ width: "15%" }}>PAYMENT</th>
+                    <th style={{ width: "15%", textAlign: "right" }}>INVOICE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredAppointments.map((a) => (
+                    <tr key={a.id}>
+                      <td>
+                        <div style={{ fontWeight: 650, color: "#0f2b46", fontSize: 13 }}>
+                          {new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                        </div>
+                        <div style={{ marginTop: 4 }}>
+                          {isHomeAppt(a) ? (
+                            <span className="type-badge home">🏠 Home Pickup</span>
+                          ) : (
+                            <span className="type-badge centre">🏥 Centre Visit</span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`status-pill ${a.status.toLowerCase()}`}>{a.status}</span>
+                      </td>
+                      <td style={{ maxWidth: 260, whiteSpace: "normal" }}>
+                        <div style={{ fontWeight: 600, color: "#0f2b46", fontSize: 13 }}>
+                          {a.requestedTests?.length
+                            ? a.requestedTests.map((i) => i.test?.name).join(", ")
+                            : "Diagnostic Consultation"}
+                        </div>
+                        {a.notes ? (
+                          <div style={{ color: "#64748b", fontSize: 11.5, marginTop: 3 }}>
+                            {a.notes}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 800, color: "#0f2b46", fontSize: 13.5 }}>
+                          ₹{((a.paymentAmountPaise || 0) / 100).toFixed(2)}
+                        </div>
+                        <span className={`status-pill ${a.paymentStatus === "PAID" ? "good" : "warning"}`} style={{ marginTop: 4 }}>
+                          {a.paymentStatus === "PAID" ? "PAID" : "PENDING"}
+                        </span>
+                      </td>
+                      <td style={{ textAlign: "right" }}>
+                        <button
+                          type="button"
+                          className="btn tiny-btn secondary"
+                          onClick={() => openAuthenticatedInvoice(`/patient/appointments/${a.id}/invoice?format=pdf`)}
+                        >
+                          <Printer size={12} /> Receipt
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!filteredAppointments.length && (
+                <div className="empty" style={{ padding: "40px 16px" }}>
+                  <CalendarDays size={32} color="#cbd5e1" style={{ margin: "0 auto 8px", display: "block" }} />
+                  <b>No appointments in this view.</b>
+                  <p style={{ margin: "4px 0 12px", color: "#94a3b8", fontSize: 12.5 }}>
+                    Book your routine blood test or preventive checkup in under 60 seconds.
+                  </p>
+                  <button type="button" className="btn primary" onClick={() => openBookingModal()}>
+                    Book Your First Test →
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ================= HEALTH PACKAGES TAB ================= */}
+        {activeTab === "packages" && (
+          <div className="pd-card">
+            <div className="pd-card-head">
+              <div>
+                <h3>Curated Preventive Health Packages</h3>
+                <p>Full-body screenings designed by our pathologist with FREE doorstep pickup above ₹500.</p>
+              </div>
+            </div>
+            <div className="pd-pkg-grid">
+              {packages.map((pkg) => {
+                const count = getTestIdsForPackage(pkg, catalogue).length;
+                return (
+                  <div key={pkg.id} className="pd-pkg-card">
+                    <div className="pd-pkg-card-top">
+                      <span className="pd-pkg-chip">{pkg.badge || "HEALTH PACKAGE"}</span>
+                      <span className="pd-pkg-count">{count > 0 ? `${count} tests` : "Full panel"}</span>
+                    </div>
+                    <h4>{pkg.name}</h4>
+                    <p>{pkg.tagline || pkg.description || "Comprehensive preventive screening panel."}</p>
+                    <div className="pd-pkg-card-footer">
+                      <div>
+                        <strong>₹{pkg.price}</strong>
+                        <small>All inclusive</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn primary"
+                        onClick={() => openBookingModal(pkg)}
+                      >
+                        Book Now →
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {!packages.length && (
+              <div className="empty" style={{ padding: "36px 16px" }}>
+                <b>Packages are loading or unavailable right now.</b>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ================= AI ASSISTANT TAB ================= */}
+        {activeTab === "assistant" && (
+          <div className="pd-card pd-chat-card">
+            <div className="pd-card-head" style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div className="pd-q-icon purple" style={{ width: 44, height: 44, borderRadius: 12 }}>
+                  <Bot size={22} />
+                </div>
+                <div>
+                  <h3>LabCare AI Health Assistant</h3>
+                  <p>Instant help with fasting rules, test preparation, and report terms.</p>
+                </div>
+              </div>
+              {chatMessages.length > 0 && (
+                <button
+                  type="button"
+                  className="btn tiny-btn secondary"
+                  onClick={() => setChatMessages([])}
+                >
+                  <RotateCcw size={13} /> Clear Chat
+                </button>
+              )}
+            </div>
+
+            <div className="pd-prompt-chips">
+              {[
+                "Do I need to fast before a CBC test?",
+                "What does elevated fasting blood sugar mean?",
+                "How to prepare for a thyroid profile?",
+                "How long does it take for lipid profile reports?",
+              ].map((q, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  className="pd-prompt-chip"
+                  onClick={() => setChatInput(q)}
+                >
+                  💡 {q}
+                </button>
+              ))}
+            </div>
+
+            <div className="pd-chat-box">
+              {chatMessages.length === 0 ? (
+                <div className="pd-chat-empty">
+                  <Sparkles size={26} color="#7c3aed" />
+                  <b>Hello {firstName}! How can I help today?</b>
+                  <p>Ask any question about test preparation, fasting hours, or sample types. For diagnosis, always consult your doctor.</p>
+                </div>
+              ) : (
+                chatMessages.map((m, i) => (
+                  <div key={i} className={`pd-chat-bubble ${m.role}`}>
+                    {m.content}
+                  </div>
+                ))
+              )}
+              {chatBusy && <div className="pd-chat-typing">Assistant is thinking...</div>}
+              <div ref={chatEndRef} />
+            </div>
+
+            <form onSubmit={sendChat} className="pd-chat-form">
+              <input
+                placeholder="Ask about fasting, test preparation, or report parameters..."
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+              />
+              <button className="btn primary" disabled={chatBusy || !chatInput.trim()}>
+                <Send size={15} /> Send
+              </button>
+            </form>
+            <small className="pd-chat-disclaimer">
+              Note: AI responses are for general educational guidance only and do not replace professional medical advice.
+            </small>
+          </div>
+        )}
       </div>
 
       {/* Interactive In-Portal Diagnostic Service Booking Modal */}
@@ -4496,7 +4887,7 @@ function PatientPortal() {
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            onChange={() => {}}
+                            onChange={() => { }}
                             style={{ cursor: "pointer", width: 15, height: 15 }}
                           />
                           <div>
@@ -4611,73 +5002,73 @@ function Dashboard() {
 
   const stats = isAdmin
     ? [
-        {
-          label: "Today's Revenue",
-          value: `₹${todayRev}`,
-          icon: IndianRupee,
-          accent: "emerald",
-          context: "Live Sync · Direct Collections",
-          trend: "Today's Gross",
-        },
-        {
-          label: "Monthly Collection",
-          value: `₹${monthRev}`,
-          icon: TrendingUp,
-          accent: "teal",
-          context: "Gross Month-to-Date",
-          trend: "Cumulative MTD",
-        },
-        {
-          label: "Registered Patients",
-          value: d?.patients ?? 0,
-          icon: Users,
-          accent: "blue",
-          context: "Verified Patient Records",
-          trend: "Active Directory",
-        },
-        {
-          label: "Reports Pending",
-          value: d?.reportsPending ?? 0,
-          icon: Clock3,
-          accent: "amber",
-          context: "Requires Lab Signoff",
-          trend: "Action Required",
-        },
-      ]
+      {
+        label: "Today's Revenue",
+        value: `₹${todayRev}`,
+        icon: IndianRupee,
+        accent: "emerald",
+        context: "Live Sync · Direct Collections",
+        trend: "Today's Gross",
+      },
+      {
+        label: "Monthly Collection",
+        value: `₹${monthRev}`,
+        icon: TrendingUp,
+        accent: "teal",
+        context: "Gross Month-to-Date",
+        trend: "Cumulative MTD",
+      },
+      {
+        label: "Registered Patients",
+        value: d?.patients ?? 0,
+        icon: Users,
+        accent: "blue",
+        context: "Verified Patient Records",
+        trend: "Active Directory",
+      },
+      {
+        label: "Reports Pending",
+        value: d?.reportsPending ?? 0,
+        icon: Clock3,
+        accent: "amber",
+        context: "Requires Lab Signoff",
+        trend: "Action Required",
+      },
+    ]
     : [
-        {
-          label: "Assigned Reports",
-          value: d?.tests ?? 0,
-          icon: FileText,
-          accent: "blue",
-          context: "Assigned Pathology Tests",
-          trend: "My Queue",
-        },
-        {
-          label: "Pending Verification",
-          value: d?.reportsPending ?? 0,
-          icon: Clock3,
-          accent: "amber",
-          context: "Awaiting Clinical Review",
-          trend: "Urgent",
-        },
-        {
-          label: "Appointments Today",
-          value: d?.appointmentsToday ?? 0,
-          icon: CalendarDays,
-          accent: "purple",
-          context: "Scheduled Sample Pickups",
-          trend: "Today",
-        },
-        {
-          label: "Assigned Patients",
-          value: d?.patients ?? 0,
-          icon: Users,
-          accent: "teal",
-          context: "Patient Caseload",
-          trend: "Active",
-        },
-      ];
+      {
+        label: "Assigned Reports",
+        value: d?.tests ?? 0,
+        icon: FileText,
+        accent: "blue",
+        context: "Assigned Pathology Tests",
+        trend: "My Queue",
+      },
+      {
+        label: "Pending Verification",
+        value: d?.reportsPending ?? 0,
+        icon: Clock3,
+        accent: "amber",
+        context: "Awaiting Clinical Review",
+        trend: "Urgent",
+      },
+      {
+        label: "Appointments Today",
+        value: d?.appointmentsToday ?? 0,
+        icon: CalendarDays,
+        accent: "purple",
+        context: "Scheduled Sample Pickups",
+        trend: "Today",
+      },
+      {
+        label: "Assigned Patients",
+        value: d?.patients ?? 0,
+        icon: Users,
+        accent: "teal",
+        context: "Patient Caseload",
+        trend: "Active",
+      },
+    ];
 
   const maxRev = Math.max(...(d?.revenueTrend || []).map((t) => t.revenue || 0), 1000);
 
@@ -5023,8 +5414,8 @@ function TestSelector({ activeTests, selectedTests, onToggle, onSelectGroup }) {
   const selectedList = Array.isArray(selectedTests)
     ? selectedTests
     : typeof selectedTests === "string"
-    ? selectedTests.split(",").map((s) => s.trim()).filter(Boolean)
-    : [];
+      ? selectedTests.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
 
   const isSelected = (t) =>
     selectedList.includes(t.code) || selectedList.includes(t.name);
@@ -5896,7 +6287,7 @@ function Tests() {
             </Field>
             <Field label="Original / MRP Price (INR)">
               <input
-              required
+                required
                 type="number"
                 value={pkgForm.originalPrice}
                 onChange={(e) => setPkgForm({ ...pkgForm, originalPrice: e.target.value })}
@@ -5922,7 +6313,7 @@ function Tests() {
             </div>
             <Field label="Sample Type">
               <input
-              required
+                required
                 value={pkgForm.sampleType}
                 onChange={(e) => setPkgForm({ ...pkgForm, sampleType: e.target.value })}
               />
@@ -7107,13 +7498,16 @@ function ResultEditor({ report, isAdmin, close, onSaved, onSubmitted }) {
 // ----------------------------------------------------
 function Login({ onLogin, token }) {
   const navigate = useNavigate();
-  const [mode, setMode] = useState("login"); // "login" | "register" | "mfa" | "forgot" | "reset"
+  const [mode, setMode] = useState("login"); // "login" | "register" | "google_register" | "mfa" | "forgot" | "reset"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState("Male");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [address, setAddress] = useState("");
+  const [googleSignupTicket, setGoogleSignupTicket] = useState("");
+  const [googleProfile, setGoogleProfile] = useState(null);
   const [mfaTicket, setMfaTicket] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [resetCode, setResetCode] = useState("");
@@ -7125,6 +7519,7 @@ function Login({ onLogin, token }) {
   const googleBtnRef = useRef(null);
 
   const isRegister = mode === "register";
+  const isGoogleRegister = mode === "google_register";
 
   useEffect(() => {
     if (token) navigate("/");
@@ -7136,7 +7531,7 @@ function Login({ onLogin, token }) {
       .then((d) => {
         if (d) setGoogleConfig(d);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -7159,6 +7554,15 @@ function Login({ onLogin, token }) {
               method: "POST",
               body: JSON.stringify({ credential: response.credential }),
             });
+            if (data.registrationRequired && data.googleSignupTicket) {
+              setGoogleSignupTicket(data.googleSignupTicket);
+              setGoogleProfile(data.profile || null);
+              setEmail(data.profile?.email || "");
+              setName(data.profile?.name || "");
+              setInfo(data.message || "Please complete your patient details to finish signing in.");
+              setMode("google_register");
+              return;
+            }
             if (data.mfaRequired && data.mfaTicket) {
               setMfaTicket(data.mfaTicket);
               setInfo(data.message || "Enter your 6-digit authenticator code.");
@@ -7218,6 +7622,23 @@ function Login({ onLogin, token }) {
     setError("");
     setInfo("");
     try {
+      if (mode === "google_register") {
+        const data = await request("/auth/google/complete", {
+          method: "POST",
+          body: JSON.stringify({
+            googleSignupTicket,
+            fullName: name,
+            phone,
+            gender,
+            dateOfBirth: dateOfBirth || null,
+            address,
+          }),
+        });
+        setGoogleSignupTicket("");
+        setGoogleProfile(null);
+        onLogin(data);
+        return;
+      }
       if (mode === "mfa") {
         const data = await request("/auth/mfa/verify-login", {
           method: "POST",
@@ -7273,8 +7694,10 @@ function Login({ onLogin, token }) {
           <Activity />
         </div>
         <h1>
-          {mode === "register"
-            ? "Create Patient Account"
+          {isRegister || isGoogleRegister
+            ? isGoogleRegister
+              ? "Complete Patient Registration"
+              : "Create Patient Account"
             : mode === "mfa"
               ? "Two-Factor Verification"
               : mode === "forgot"
@@ -7284,15 +7707,17 @@ function Login({ onLogin, token }) {
                   : "Sign In to Your Account"}
         </h1>
         <p>
-          {mode === "register"
-            ? "Access your diagnostic reports, manage family bookings and download official medical tax receipts."
-            : mode === "mfa"
-              ? "Enter the 6-digit code from your authenticator app to finish signing in."
-              : mode === "forgot"
-                ? "Enter your account email to receive a 6-digit password reset code."
-                : mode === "reset"
-                  ? "Enter the 6-digit code sent to your email and choose a new password."
-                  : "Patients, laboratory staff and pathologists login here."}
+          {isGoogleRegister
+            ? "Your Google email is verified! Fill in your patient details once to create your UHID and sign in."
+            : isRegister
+              ? "Access your diagnostic reports, manage family bookings and download official medical tax receipts."
+              : mode === "mfa"
+                ? "Enter the 6-digit code from your authenticator app to finish signing in."
+                : mode === "forgot"
+                  ? "Enter your account email to receive a 6-digit password reset code."
+                  : mode === "reset"
+                    ? "Enter the 6-digit code sent to your email and choose a new password."
+                    : "Patients, laboratory staff and pathologists login here."}
         </p>
 
         {(mode === "login" || mode === "register") && (
@@ -7323,7 +7748,41 @@ function Login({ onLogin, token }) {
         )}
 
         <form onSubmit={submit}>
-          {isRegister && (
+          {isGoogleRegister && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                borderRadius: 10,
+                padding: "10px 12px",
+                marginBottom: 14,
+              }}
+            >
+              {googleProfile?.picture ? (
+                <img
+                  src={googleProfile.picture}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }}
+                />
+              ) : (
+                <CheckCircle2 size={20} color="#059669" style={{ flexShrink: 0 }} />
+              )}
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase", letterSpacing: 0.4 }}>
+                  Google Email Verified
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 650, color: "#065f46", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {googleProfile?.email || email}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {(isRegister || isGoogleRegister) && (
             <>
               <Field label="Full Name *">
                 <input
@@ -7342,16 +7801,26 @@ function Login({ onLogin, token }) {
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </Field>
-              <Field label="Gender">
+              <Field label="Gender *">
                 <select value={gender} onChange={(e) => setGender(e.target.value)}>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>
               </Field>
+              {isGoogleRegister && (
+                <Field label="Date of Birth">
+                  <input
+                    type="date"
+                    max={new Date().toISOString().split("T")[0]}
+                    value={dateOfBirth}
+                    onChange={(e) => setDateOfBirth(e.target.value)}
+                  />
+                </Field>
+              )}
               <Field label="Home Address (For Sample Pickup)">
                 <input
-                  placeholder="Colony, Jind"
+                  placeholder="House No, Colony, City"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
@@ -7359,7 +7828,7 @@ function Login({ onLogin, token }) {
             </>
           )}
 
-          {mode !== "mfa" && (
+          {mode !== "mfa" && !isGoogleRegister && (
             <Field label="Email Address *">
               <input
                 required
@@ -7429,16 +7898,18 @@ function Login({ onLogin, token }) {
 
           <button className="btn primary full" disabled={busy}>
             {busy
-              ? "Authenticating..."
-              : mode === "register"
-                ? "Create My Account"
-                : mode === "mfa"
-                  ? "Verify Code & Sign In"
-                  : mode === "forgot"
-                    ? "Send Reset Code"
-                    : mode === "reset"
-                      ? "Reset Password"
-                      : "Sign In"}
+              ? "Please wait..."
+              : isGoogleRegister
+                ? "Complete Registration & Sign In"
+                : mode === "register"
+                  ? "Create My Account"
+                  : mode === "mfa"
+                    ? "Verify Code & Sign In"
+                    : mode === "forgot"
+                      ? "Send Reset Code"
+                      : mode === "reset"
+                        ? "Reset Password"
+                        : "Sign In"}
           </button>
         </form>
 
@@ -7467,10 +7938,16 @@ function Login({ onLogin, token }) {
           {mode !== "login" && (
             <button
               type="button"
-              onClick={() => { setError(""); setInfo(""); setMode("login"); }}
+              onClick={() => {
+                setError("");
+                setInfo("");
+                setGoogleSignupTicket("");
+                setGoogleProfile(null);
+                setMode("login");
+              }}
               style={{ background: "none", border: 0, color: "#087f8c", fontWeight: 700, cursor: "pointer" }}
             >
-              ← Back to Sign In
+              {isGoogleRegister ? "← Use a different account" : "← Back to Sign In"}
             </button>
           )}
         </div>

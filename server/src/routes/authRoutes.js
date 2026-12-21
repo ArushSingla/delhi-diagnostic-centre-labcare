@@ -10,6 +10,8 @@ import {
   verifyCsrfForCookie,
   createMfaTicket,
   verifyMfaTicket,
+  createGoogleSignupTicket,
+  verifyGoogleSignupTicket,
   REFRESH_COOKIE_NAME,
 } from "../middleware/auth.js";
 import { authRateLimiter } from "../middleware/security.js";
@@ -130,34 +132,114 @@ router.post(
         });
       }
     } else {
-      const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 12);
-      user = await prisma.$transaction(async (tx) => {
-        const u = await tx.user.create({
-          data: {
-            email: identity.email,
-            name: identity.name,
-            passwordHash: randomPasswordHash,
-            role: "PATIENT",
-            emailVerified: true,
-          },
-        });
-        await tx.patient.create({
-          data: {
-            patientCode: makeCode("PAT"),
-            fullName: identity.name,
-            phone: "",
-            email: identity.email,
-            gender: "Other",
-            userId: u.id,
-          },
-        });
-        return u;
+      // New Google email — require completing the new patient registration form first
+      const googleSignupTicket = createGoogleSignupTicket(identity);
+      return res.json({
+        registrationRequired: true,
+        googleSignupTicket,
+        profile: {
+          email: identity.email,
+          name: identity.name,
+          picture: identity.picture || null,
+        },
+        message: "Please complete your patient details to create your account and sign in.",
       });
     }
 
     await audit(user.id, "LOGIN_GOOGLE", "User", user.id);
     const session = await issueAuthSession(req, res, user);
     res.json(session);
+  }),
+);
+
+// ----------------------------------------------------
+// Complete Google OAuth Registration (creates Patient + User after form submit)
+// ----------------------------------------------------
+router.post(
+  "/google/complete",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const {
+      googleSignupTicket,
+      fullName,
+      phone,
+      gender,
+      dateOfBirth,
+      address,
+    } = req.body;
+
+    if (!googleSignupTicket) {
+      return res.status(400).json({ error: "Google verification session is missing. Please try Sign in with Google again." });
+    }
+
+    let identity;
+    try {
+      identity = verifyGoogleSignupTicket(googleSignupTicket);
+    } catch {
+      return res.status(401).json({ error: "Google verification expired. Please click Continue with Google again." });
+    }
+
+    const cleanName = String(fullName || identity.name || "").trim();
+    const cleanPhone = String(phone || "").trim();
+    const digitsOnly = cleanPhone.replace(/\D/g, "");
+    const cleanGender = ["Male", "Female", "Other"].includes(gender) ? gender : "";
+    const cleanAddress = address ? String(address).trim().slice(0, 500) : null;
+
+    if (cleanName.length < 2) {
+      return res.status(400).json({ error: "Please enter your full name." });
+    }
+    if (digitsOnly.length < 10) {
+      return res.status(400).json({ error: "Please enter a valid 10-digit mobile number." });
+    }
+    if (!cleanGender) {
+      return res.status(400).json({ error: "Please select your gender." });
+    }
+
+    let parsedDob = null;
+    if (dateOfBirth) {
+      const d = new Date(dateOfBirth);
+      if (Number.isNaN(d.getTime()) || d > new Date()) {
+        return res.status(400).json({ error: "Please enter a valid date of birth." });
+      }
+      parsedDob = d;
+    }
+
+    const existing = await prisma.user.findUnique({ where: { email: identity.email } });
+    if (existing) {
+      return res.status(409).json({
+        error: "An account with this Google email already exists. Please sign in normally.",
+      });
+    }
+
+    const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 12);
+    const user = await prisma.$transaction(async (tx) => {
+      const u = await tx.user.create({
+        data: {
+          email: identity.email,
+          name: cleanName,
+          passwordHash: randomPasswordHash,
+          role: "PATIENT",
+          emailVerified: true,
+        },
+      });
+      await tx.patient.create({
+        data: {
+          patientCode: makeCode("PAT"),
+          fullName: cleanName,
+          phone: cleanPhone,
+          email: identity.email,
+          gender: cleanGender,
+          dateOfBirth: parsedDob,
+          address: cleanAddress,
+          userId: u.id,
+        },
+      });
+      return u;
+    });
+
+    await audit(user.id, "REGISTER_GOOGLE", "User", user.id);
+    const session = await issueAuthSession(req, res, user);
+    res.status(201).json(session);
   }),
 );
 

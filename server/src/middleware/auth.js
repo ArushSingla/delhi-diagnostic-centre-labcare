@@ -14,6 +14,7 @@ export const REFRESH_COOKIE_NAME = "labcare_refresh";
 const ACCESS_TTL_SECONDS = 15 * 60; // 15 minutes
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const MFA_TICKET_TTL_SECONDS = 5 * 60; // 5 minutes
+const GOOGLE_SIGNUP_TICKET_TTL_SECONDS = 10 * 60; // 10 minutes
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export function generateAccessToken(user) {
@@ -49,6 +50,28 @@ export function verifyMfaTicket(ticket) {
   const payload = jwt.verify(ticket, config.jwtSecret);
   if (payload?.typ !== "mfa_login" || !payload.id) {
     throw new Error("Invalid MFA ticket");
+  }
+  return payload;
+}
+
+export function createGoogleSignupTicket(identity) {
+  return jwt.sign(
+    {
+      typ: "google_signup",
+      sub: identity.sub,
+      email: identity.email,
+      name: identity.name,
+      picture: identity.picture || null,
+    },
+    config.jwtSecret,
+    { expiresIn: GOOGLE_SIGNUP_TICKET_TTL_SECONDS },
+  );
+}
+
+export function verifyGoogleSignupTicket(ticket) {
+  const payload = jwt.verify(ticket, config.jwtSecret);
+  if (payload?.typ !== "google_signup" || !payload.email) {
+    throw new Error("Invalid Google signup ticket");
   }
   return payload;
 }
