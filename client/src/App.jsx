@@ -235,6 +235,25 @@ async function request(path, options = {}, _retried = false) {
 }
 
 // ----------------------------------------------------
+// Minimal Reusable Circular Loader
+// ----------------------------------------------------
+function CircularLoader({ fullScreen = false, size = 34, label = "" }) {
+  return (
+    <div
+      className={fullScreen ? "lc-loader-screen" : "lc-loader-inline"}
+      role="status"
+      aria-label={label || "Loading"}
+    >
+      <span
+        className="lc-spinner"
+        style={size !== 34 ? { width: size, height: size } : undefined}
+      />
+      {label ? <span className="lc-loader-label">{label}</span> : null}
+    </div>
+  );
+}
+
+// ----------------------------------------------------
 // Main App Component & Routing Shell
 // ----------------------------------------------------
 function App() {
@@ -244,28 +263,52 @@ function App() {
   const [notifications, setNotifications] = useState([]);
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
   const [menu, setMenu] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  // Restore session safely via HttpOnly cookie & clear any legacy localStorage JWT
+  // Restore & verify session token on startup (tries refresh if access expired)
   useEffect(() => {
     localStorage.removeItem("labcare_token");
     localStorage.removeItem("labcare_user");
     let active = true;
+    const protectedOnlyPaths = new Set([
+      "/dashboard",
+      "/patients",
+      "/tests",
+      "/appointments",
+      "/reports",
+    ]);
+
     request("/auth/me")
       .then((me) => {
-        if (active && me?.id) {
+        if (!active) return;
+        if (me?.id) {
           setUser(me);
           setToken("cookie-session");
+          if (location.pathname === "/login" || location.pathname === "/dashboard") {
+            navigate("/", { replace: true });
+          }
+        } else {
+          setUser(null);
+          setToken(null);
+          if (protectedOnlyPaths.has(location.pathname)) {
+            navigate("/", { replace: true });
+          }
         }
       })
       .catch(() => {
-        if (active) {
-          setUser(null);
-          setToken(null);
+        if (!active) return;
+        setUser(null);
+        setToken(null);
+        if (protectedOnlyPaths.has(location.pathname)) {
+          navigate("/", { replace: true });
         }
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
       });
     return () => {
       active = false;
@@ -380,6 +423,10 @@ function App() {
     }),
     [user, token, login, logout, updateUser, openSaasModal, openProfileModal],
   );
+
+  if (authChecking) {
+    return <CircularLoader fullScreen />;
+  }
 
   return (
     <Ctx.Provider value={contextValue}>
@@ -1218,7 +1265,7 @@ function HomePage() {
             </div>
 
             {loadingPackages ? (
-              <div className="home-empty">Loading curated health packages...</div>
+              <CircularLoader size={28} />
             ) : (
               <div className="packages-grid">
                 {packages.map((pkg, idx) => (
@@ -1319,7 +1366,7 @@ function HomePage() {
             </div>
 
             {loadingTests ? (
-              <div className="home-empty">Loading test catalogue...</div>
+              <CircularLoader size={28} />
             ) : filteredTests.length ? (
               <div className="home-test-grid">
                 {filteredTests
@@ -1879,9 +1926,7 @@ function ProfileModal({ close, user, onUpdate }) {
           )}
 
           {loading ? (
-            <div style={{ textAlign: "center", padding: "30px 0", color: "#64748b", fontSize: 13 }}>
-              Loading profile details...
-            </div>
+            <CircularLoader size={28} />
           ) : (
             <>
               {/* Full Name */}
@@ -3641,6 +3686,7 @@ function PatientPortal() {
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "reports" | "appointments" | "packages" | "assistant"
   const [reportSearch, setReportSearch] = useState("");
   const [apptFilter, setApptFilter] = useState("ALL");
+  const [portalLoading, setPortalLoading] = useState(true);
 
   // AI Chat states
   const [chatMessages, setChatMessages] = useState([]);
@@ -3664,6 +3710,8 @@ function PatientPortal() {
       setPackages(Array.isArray(pkgs) ? pkgs : []);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setPortalLoading(false);
     }
   }
 
@@ -3863,6 +3911,10 @@ function PatientPortal() {
 
   const isHomeAppt = (a) =>
     a?.collectionType === "HOME" || /home/i.test(a?.notes || "");
+
+  if (portalLoading) {
+    return <CircularLoader fullScreen />;
+  }
 
   return (
     <div className="patient-portal-page">
