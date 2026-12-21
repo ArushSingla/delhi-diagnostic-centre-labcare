@@ -4565,56 +4565,14 @@ tbody tr:last-child td {
   border-bottom: none;
 }
 
-/* ── Horizontal package slider (fixed height on Show more) ── */
-.lp-pkg-slider-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.lp-pkg-slider {
-  display: flex;
-  gap: 22px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
+/* ── Vertical package slider (fixed height on Show more) ── */
+.lp-pkg-grid.is-expanded {
+  max-height: 460px;
+  overflow-y: auto;
+  padding: 4px 8px 6px 2px;
   scroll-behavior: smooth;
-  padding: 6px 4px 14px;
-  width: 100%;
   scrollbar-width: thin;
   scrollbar-color: #64748b transparent;
-}
-.lp-pkg-slider .lp-pkg-card {
-  flex: 0 0 310px;
-  scroll-snap-align: start;
-}
-.lp-slide-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1.5px solid #111827;
-  background: #ffffff;
-  color: #111827;
-  font-size: 24px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-.lp-slide-nav:hover {
-  background: #111827;
-  color: #ffffff;
-  transform: translateY(-50%) scale(1.06);
-}
-.lp-slide-nav.prev {
-  left: -14px;
-}
-.lp-slide-nav.next {
-  right: -14px;
 }
 .lp-section-more-row {
   display: flex;
@@ -4630,14 +4588,6 @@ tbody tr:last-child td {
   font-size: 12.5px;
   color: #475569;
   font-weight: 500;
-}
-@media (max-width: 640px) {
-  .lp-pkg-slider .lp-pkg-card {
-    flex: 0 0 85%;
-  }
-  .lp-slide-nav {
-    display: none;
-  }
 }
 .lp-pkg-top {
   display: flex;

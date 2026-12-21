@@ -1083,11 +1083,6 @@ function HomePage() {
   const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
   const visiblePackages = showAllPackages ? packages : packages.slice(0, 4);
 
-  const slidePackages = (dir) => {
-    if (!pkgSliderRef.current) return;
-    pkgSliderRef.current.scrollBy({ left: dir * 340, behavior: "smooth" });
-  };
-
   return (
     <div className="lp-root">
 
@@ -1229,56 +1224,34 @@ function HomePage() {
                 <p className="lp-empty">Packages will be listed here once added by the lab.</p>
               ) : (
                 <>
-                  <div className={showAllPackages ? "lp-pkg-slider-wrap" : ""}>
-                    {showAllPackages && (
-                      <button
-                        type="button"
-                        className="lp-slide-nav prev"
-                        onClick={() => slidePackages(-1)}
-                        aria-label="Scroll packages left"
-                      >
-                        ‹
-                      </button>
-                    )}
-                    <div
-                      ref={pkgSliderRef}
-                      className={showAllPackages ? "lp-pkg-slider" : "lp-pkg-grid"}
-                    >
-                      {visiblePackages.map((pkg) => (
-                        <article key={pkg.id} className="lp-pkg-card">
-                          <div className="lp-pkg-top">
-                            <h3>{pkg.name}</h3>
-                            <span className="lp-pkg-price">₹{pkg.price}</span>
-                          </div>
-                          {(pkg.testsIncluded || []).length > 0 && (
-                            <ul className="lp-pkg-tests">
-                              {(pkg.testsIncluded || []).map((t, i) => (
-                                <li key={i}>{t}</li>
-                              ))}
-                            </ul>
-                          )}
-                          {pkg.turnaroundHours && (
-                            <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
-                          )}
-                          <button
-                            className="lp-btn-primary lp-pkg-btn"
-                            onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
-                          >
-                            Book this package
-                          </button>
-                        </article>
-                      ))}
-                    </div>
-                    {showAllPackages && (
-                      <button
-                        type="button"
-                        className="lp-slide-nav next"
-                        onClick={() => slidePackages(1)}
-                        aria-label="Scroll packages right"
-                      >
-                        ›
-                      </button>
-                    )}
+                  <div
+                    ref={pkgSliderRef}
+                    className={`lp-pkg-grid ${showAllPackages ? "is-expanded" : ""}`}
+                  >
+                    {visiblePackages.map((pkg) => (
+                      <article key={pkg.id} className="lp-pkg-card">
+                        <div className="lp-pkg-top">
+                          <h3>{pkg.name}</h3>
+                          <span className="lp-pkg-price">₹{pkg.price}</span>
+                        </div>
+                        {(pkg.testsIncluded || []).length > 0 && (
+                          <ul className="lp-pkg-tests">
+                            {(pkg.testsIncluded || []).map((t, i) => (
+                              <li key={i}>{t}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {pkg.turnaroundHours && (
+                          <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
+                        )}
+                        <button
+                          className="lp-btn-primary lp-pkg-btn"
+                          onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
+                        >
+                          Book this package
+                        </button>
+                      </article>
+                    ))}
                   </div>
                   {packages.length > 4 && (
                     <div className="lp-section-more-row">
@@ -1287,13 +1260,13 @@ function HomePage() {
                         className="lp-btn-outline lp-show-more"
                         onClick={() => {
                           setShowAllPackages((v) => !v);
-                          if (pkgSliderRef.current) pkgSliderRef.current.scrollLeft = 0;
+                          if (pkgSliderRef.current) pkgSliderRef.current.scrollTop = 0;
                         }}
                       >
                         {showAllPackages ? "Show fewer" : `Show all ${packages.length} packages`}
                       </button>
                       {showAllPackages && (
-                        <span className="lp-slide-hint">Slide horizontally to view all →</span>
+                        <span className="lp-slide-hint">Scroll down to view all ↓</span>
                       )}
                     </div>
                   )}
