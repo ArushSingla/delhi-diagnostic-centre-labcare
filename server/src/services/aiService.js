@@ -1,5 +1,69 @@
 import { config } from "../config/env.js";
 
+const LAB_FACTS = {
+  name: "Delhi Diagnostic Centre",
+  address: "Shop No. 25, Gohana Road, near Bal Bhawan, Rani Talab, Jind, Haryana 126102",
+  phone: "+91 93068 48671",
+  hoursWeekday: "Monday – Saturday: 6:30 AM – 8:30 PM",
+  hoursSunday: "Sunday: 7:00 AM – 2:00 PM",
+  homeFeeText: "FREE on orders of ₹500 or above (₹100 for smaller orders)",
+};
+
+function normalizeTestMatch(tests, queryLower) {
+  const tokens = queryLower
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+  const aliases = {
+    sugar: ["glucose", "fbs", "ppbs", "hba1c", "diabetes"],
+    diabetes: ["hba1c", "glucose", "fbs", "ppbs"],
+    cholesterol: ["lipid"],
+    heart: ["lipid", "crp", "hs-crp"],
+    liver: ["lft", "bilirubin"],
+    kidney: ["kft", "creatinine", "urea", "uric"],
+    thyroid: ["tsh", "thyroid"],
+    vitamin: ["vitd", "vitamin", "b12"],
+    fever: ["cbc", "dengue", "widal", "crp"],
+    blood: ["cbc"],
+    urine: ["urine", "urn"],
+    iron: ["ferritin", "iron"],
+  };
+
+  const expanded = new Set(tokens);
+  for (const t of tokens) {
+    if (aliases[t]) aliases[t].forEach((a) => expanded.add(a));
+  }
+
+  return tests.filter((t) => {
+    const nameL = String(t.name || "").toLowerCase();
+    const codeL = String(t.code || "").toLowerCase();
+    if (codeL && queryLower.includes(codeL)) return true;
+    const words = nameL.split(/\s+/).filter((w) => w.length >= 3);
+    if (words.some((w) => expanded.has(w) && w.length >= 3)) return true;
+    for (const term of expanded) {
+      if (term.length >= 3 && (nameL.includes(term) || codeL.includes(term))) {
+        return true;
+      }
+    }
+    return false;
+  });
+}
+
+function buildSuggestions(intent) {
+  switch (intent) {
+    case "report":
+      return ["Do I need to fast before a lipid profile?", "What are my upcoming appointments?", "Show health packages"];
+    case "appointment":
+      return ["Check my latest report", "Home collection charges", "Lab address & timings"];
+    case "package":
+      return ["Home collection charges", "Price of CBC and Thyroid", "Lab timings"];
+    case "test":
+      return ["Show health packages", "Fasting instructions", "Home collection charges"];
+    default:
+      return ["What is the price of CBC?", "Show health packages", "Check my latest report", "Home collection charges"];
+  }
+}
+
 export const aiService = {
   /**
    * Generate simple, easy-to-understand clinical explanations for patient test results
@@ -67,5 +131,336 @@ Rules:
     }
 
     return summary;
+  },
+
+  /**
+   * Context-aware patient chatbot backed by Groq LLM (when configured) and live DB fallback
+   */
+  async generatePatientChatReply({
+    message,
+    history = [],
+    patient = null,
+    tests = [],
+    packages = [],
+    appointments = [],
+    reports = [],
+  }) {
+    const cleanMsg = String(message || "").trim();
+    const lower = cleanMsg.toLowerCase();
+
+    // Build compact authoritative context for LLM
+    const testContext = tests
+      .slice(0, 30)
+      .map(
+        (t) =>
+          `${t.name} (${t.code}): ₹${Math.round(t.pricePaise / 100)}, Sample: ${t.sampleType || "Blood"}, Prep: ${t.preparation || "No fasting"}, TAT: ${t.turnaroundHours || 12}h`,
+      )
+      .join("\n");
+
+    const packageContext = packages
+      .slice(0, 10)
+      .map((p) => `${p.name}: ₹${Math.round(p.pricePaise / 100)}`)
+      .join("\n");
+
+    const apptContext = appointments
+      .slice(0, 3)
+      .map(
+        (a) =>
+          `${new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} | Status: ${a.status} | Payment: ${a.paymentStatus} | ₹${Math.round((a.paymentAmountPaise || 0) / 100)}`,
+      )
+      .join("\n");
+
+    const reportContext = reports
+      .slice(0, 2)
+      .map((r) => {
+        const items = (r.tests || [])
+          .map((t) => `${t.test?.name}: ${t.resultValue || "Pending"} ${t.unit || ""} (${t.flag || "NORMAL"})`)
+          .join("; ");
+        return `Report #${r.reportNumber}: ${items}`;
+      })
+      .join("\n");
+
+    if (config.groqApiKey) {
+      try {
+        const systemPrompt = `You are the helpful patient assistant for ${LAB_FACTS.name} in Jind, Haryana.
+Reply clearly and concisely in the same language the user uses (English or Hinglish).
+Never diagnose a medical condition or prescribe medicines. Always remind the patient to review abnormal results or symptoms with their doctor.
+
+LAB FACTS:
+- Address: ${LAB_FACTS.address}
+- Phone/WhatsApp: ${LAB_FACTS.phone}
+- Hours: ${LAB_FACTS.hoursWeekday}; ${LAB_FACTS.hoursSunday}
+- Home collection fee: ${LAB_FACTS.homeFeeText}
+- Patient: ${patient?.fullName || "Patient"} (ID: ${patient?.patientCode || "N/A"})
+
+AVAILABLE TESTS:
+${testContext || "N/A"}
+
+HEALTH PACKAGES:
+${packageContext || "N/A"}
+
+PATIENT'S RECENT APPOINTMENTS:
+${apptContext || "No recent appointments"}
+
+PATIENT'S PUBLISHED REPORTS:
+${reportContext || "No published reports yet"}
+
+Use exact prices and facts from the data above. Keep answers well-structured and easy to scan.`;
+
+        const safeHistory = Array.isArray(history)
+          ? history
+              .slice(-6)
+              .filter(
+                (m) =>
+                  m &&
+                  (m.role === "user" || m.role === "assistant") &&
+                  typeof m.content === "string" &&
+                  m.content.trim(),
+              )
+              .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }))
+          : [];
+
+        const response = await fetch(config.aiApiUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${config.groqApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: config.aiModel,
+            messages: [
+              { role: "system", content: systemPrompt },
+              ...safeHistory,
+              { role: "user", content: cleanMsg.slice(0, 800) },
+            ],
+            temperature: 0.35,
+            max_tokens: 450,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const text = data.choices?.[0]?.message?.content;
+          if (text) {
+            return {
+              reply: text.trim(),
+              source: "ai",
+              suggestions: buildSuggestions(
+                lower.includes("report") ? "report" : lower.includes("package") ? "package" : "default",
+              ),
+            };
+          }
+        }
+      } catch (err) {
+        console.warn("AI chat API failed, falling back to live DB assistant:", err.message);
+      }
+    }
+
+    // Live DB-aware fallback assistant (always accurate even without GROQ_API_KEY)
+    const matchedTests = normalizeTestMatch(tests, lower);
+
+    // 1. Patient's own reports
+    if (
+      (lower.includes("my report") ||
+        lower.includes("latest report") ||
+        lower.includes("meri report") ||
+        (lower.includes("report") && (lower.includes("status") || lower.includes("check") || lower.includes("result") || lower.includes("high") || lower.includes("low")))) &&
+      !lower.includes("how long") &&
+      !lower.includes("time")
+    ) {
+      if (!reports.length) {
+        return {
+          reply: "You don't have any published reports yet. Once our pathologist verifies your samples, your PDF report will appear in the My Reports tab.",
+          source: "assistant",
+          suggestions: buildSuggestions("appointment"),
+        };
+      }
+      const latest = reports[0];
+      const flagged = (latest.tests || []).filter((t) =>
+        ["HIGH", "LOW", "CRITICAL"].includes(t.flag),
+      );
+      let reply = `Your latest published report is #${latest.reportNumber}:\n`;
+      if (flagged.length > 0) {
+        reply += flagged
+          .slice(0, 5)
+          .map((t) => `• ${t.test?.name}: ${t.resultValue} ${t.unit || ""} (${t.flag})`)
+          .join("\n");
+        reply += "\n\nPlease review these flagged values with your doctor.";
+      } else {
+        reply += "All recorded parameters in your latest report are within reference range.";
+      }
+      reply += "\n\nYou can download the signed PDF from the My Reports tab.";
+      return { reply, source: "assistant", suggestions: buildSuggestions("report") };
+    }
+
+    // 2. Patient's own appointments
+    if (
+      lower.includes("appointment") ||
+      lower.includes("booking") ||
+      lower.includes("my test") ||
+      lower.includes("slot") ||
+      lower.includes("patient id") ||
+      lower.includes("uhid")
+    ) {
+      if (lower.includes("patient id") || lower.includes("uhid")) {
+        return {
+          reply: `Your Patient ID (UHID) is ${patient?.patientCode || "not assigned yet"}. You can share this ID at reception or during home collection.`,
+          source: "assistant",
+          suggestions: buildSuggestions("appointment"),
+        };
+      }
+      if (!appointments.length) {
+        return {
+          reply: "You have no upcoming appointments booked yet. Click 'Book a Test' to schedule a home collection or centre visit.",
+          source: "assistant",
+          suggestions: buildSuggestions("package"),
+        };
+      }
+      const lines = appointments.slice(0, 3).map((a) => {
+        const dt = new Date(a.scheduledAt).toLocaleString("en-IN", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
+        return `• ${dt} — ${a.status} (Payment: ${a.paymentStatus}, ₹${Math.round((a.paymentAmountPaise || 0) / 100)})`;
+      });
+      return {
+        reply: `Here are your recent appointments:\n${lines.join("\n")}\n\nOpen the Appointments & Bills tab for details or invoices.`,
+        source: "assistant",
+        suggestions: buildSuggestions("appointment"),
+      };
+    }
+
+    // 3. Health packages
+    if (lower.includes("package") || lower.includes("checkup") || lower.includes("full body") || lower.includes("offer")) {
+      if (packages.length > 0) {
+        const list = packages
+          .slice(0, 6)
+          .map((p) => `• ${p.name} — ₹${Math.round(p.pricePaise / 100)}`)
+          .join("\n");
+        return {
+          reply: `Here are our available health packages:\n${list}\n\nHome sample collection is ${LAB_FACTS.homeFeeText}. Open the Health Packages tab to book.`,
+          source: "assistant",
+          suggestions: buildSuggestions("package"),
+        };
+      }
+    }
+
+    // 4. Specific test details (price, fasting, sample, turnaround) from live DB
+    if (
+      matchedTests.length > 0 &&
+      (lower.includes("price") ||
+        lower.includes("cost") ||
+        lower.includes("rate") ||
+        lower.includes("kitna") ||
+        lower.includes("fast") ||
+        lower.includes("prepare") ||
+        lower.includes("prep") ||
+        lower.includes("time") ||
+        lower.includes("long") ||
+        lower.includes("sample") ||
+        matchedTests.length <= 3)
+    ) {
+      const items = matchedTests.slice(0, 4).map((t) => {
+        const price = Math.round((t.pricePaise || 0) / 100);
+        const prep = t.preparation || "No fasting required";
+        const tat = t.turnaroundHours ? `${t.turnaroundHours}h` : "Same day";
+        return `• ${t.name} — ₹${price}\n  Sample: ${t.sampleType || "Blood"} | Prep: ${prep} | Report: ~${tat}`;
+      });
+      return {
+        reply: `Here are the details from our lab menu:\n${items.join("\n")}\n\nHome collection is ${LAB_FACTS.homeFeeText}.`,
+        source: "assistant",
+        suggestions: buildSuggestions("test"),
+      };
+    }
+
+    // 5. Fasting & preparation guidance
+    if (
+      lower.includes("fast") ||
+      lower.includes("eat") ||
+      lower.includes("food") ||
+      lower.includes("bhuk") ||
+      lower.includes("khana") ||
+      lower.includes("water") ||
+      lower.includes("pani") ||
+      lower.includes("tea") ||
+      lower.includes("coffee") ||
+      lower.includes("chai") ||
+      lower.includes("medicine") ||
+      lower.includes("dawai")
+    ) {
+      return {
+        reply:
+          "Fasting guidelines:\n• Fasting Blood Sugar, Lipid Profile & Full Body checkups usually need 8–12 hours without food.\n• Plain water is allowed and helps make sample draw easier.\n• Avoid tea, coffee, milk, juice, and smoking during fasting.\n• Do not stop prescribed medicines without asking your doctor first.",
+        source: "assistant",
+        suggestions: buildSuggestions("test"),
+      };
+    }
+
+    // 6. Home collection & charges
+    if (
+      lower.includes("home") ||
+      lower.includes("pickup") ||
+      lower.includes("doorstep") ||
+      lower.includes("ghar") ||
+      lower.includes("charge") ||
+      lower.includes("fee") ||
+      lower.includes("delivery")
+    ) {
+      return {
+        reply: `Home sample collection is ${LAB_FACTS.homeFeeText}.\n\nA trained phlebotomist visits your chosen time slot (6:30 AM onwards) with sterile single-use equipment. You can book from the 'Book a Test' button.`,
+        source: "assistant",
+        suggestions: buildSuggestions("package"),
+      };
+    }
+
+    // 7. Lab location, hours, phone, payment
+    if (
+      lower.includes("address") ||
+      lower.includes("location") ||
+      lower.includes("where") ||
+      lower.includes("kahan") ||
+      lower.includes("timing") ||
+      lower.includes("hour") ||
+      lower.includes("open") ||
+      lower.includes("sunday") ||
+      lower.includes("phone") ||
+      lower.includes("contact") ||
+      lower.includes("call") ||
+      lower.includes("whatsapp")
+    ) {
+      return {
+        reply: `${LAB_FACTS.name}\nAddress: ${LAB_FACTS.address}\nHours: ${LAB_FACTS.hoursWeekday} | ${LAB_FACTS.hoursSunday}\nPhone / WhatsApp: ${LAB_FACTS.phone}`,
+        source: "assistant",
+        suggestions: buildSuggestions("default"),
+      };
+    }
+
+    if (lower.includes("pay") || lower.includes("upi") || lower.includes("card") || lower.includes("cash") || lower.includes("gst") || lower.includes("bill") || lower.includes("invoice") || lower.includes("80d")) {
+      return {
+        reply:
+          "We accept UPI (Google Pay, PhonePe, Paytm), Debit/Credit cards, Net Banking, and Cash on Collection / Centre Counter. Official GST invoices are available for download in your portal and qualify under Section 80D where applicable.",
+        source: "assistant",
+        suggestions: buildSuggestions("appointment"),
+      };
+    }
+
+    // 8. Report turnaround time
+    if (lower.includes("report") || lower.includes("when") || lower.includes("how long") || lower.includes("tat") || lower.includes("time")) {
+      return {
+        reply:
+          "Most routine tests (CBC, Blood Sugar, Urine Routine) are verified within 4–6 hours. Specialized panels (Thyroid, HbA1c, Vitamin D, B12) typically publish within 12–24 hours. Verified PDF reports are uploaded to your My Reports tab.",
+        source: "assistant",
+        suggestions: buildSuggestions("report"),
+      };
+    }
+
+    // 9. Greeting / general fallback
+    const greet = patient?.fullName ? `Hi ${patient.fullName.split(" ")[0]}! ` : "Hi! ";
+    return {
+      reply: `${greet}I can help you with:\n• Test prices, fasting rules & report times (e.g. "Price of CBC")\n• Available health packages\n• Your upcoming appointments & Patient ID\n• A summary of your latest published report\n• Home collection charges & lab timings\n\nFor specific symptoms or medical advice, please consult your doctor.`,
+      source: "assistant",
+      suggestions: buildSuggestions("default"),
+    };
   },
 };

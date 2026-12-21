@@ -4051,26 +4051,36 @@ function PatientPortal() {
     }
   }
 
-  async function sendChat(e) {
+  async function sendChat(e, overrideText = null) {
     e?.preventDefault();
-    const text = chatInput.trim();
+    const text = (overrideText ?? chatInput).trim();
     if (!text || chatBusy) return;
 
-    const nextMessages = [...chatMessages, { role: "user", content: text }];
-    setChatMessages(nextMessages);
-    setChatInput("");
+    const historySnapshot = chatMessages.slice(-6);
+    setChatMessages((c) => [...c, { role: "user", content: text }]);
+    if (!overrideText) setChatInput("");
     setChatBusy(true);
 
     try {
       const result = await request("/patient/ai-chat", {
         method: "POST",
-        body: JSON.stringify({ message: text, history: chatMessages.slice(-6) }),
+        body: JSON.stringify({ message: text, history: historySnapshot }),
       });
-      setChatMessages((c) => [...c, { role: "assistant", content: result.reply }]);
+      setChatMessages((c) => [
+        ...c,
+        {
+          role: "assistant",
+          content: result.reply,
+          suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
+        },
+      ]);
     } catch (err) {
       setChatMessages((c) => [
         ...c,
-        { role: "assistant", content: "Thank you for asking. For exact interpretation of your lab tests, please consult your physician." },
+        {
+          role: "assistant",
+          content: err?.message || "Unable to reach the assistant right now. Please try again in a moment.",
+        },
       ]);
     } finally {
       setChatBusy(false);
@@ -4919,18 +4929,20 @@ function PatientPortal() {
 
             <div className="pd-prompt-chips">
               {[
-                "Do I need to fast before a CBC test?",
-                "What does elevated fasting blood sugar mean?",
-                "How to prepare for a thyroid profile?",
-                "How long does it take for lipid profile reports?",
+                "What is the price of CBC?",
+                "Show health packages",
+                "Check my latest report",
+                "Home collection charges",
+                "Do I need to fast before lipid profile?",
               ].map((q, idx) => (
                 <button
                   key={idx}
                   type="button"
                   className="pd-prompt-chip"
-                  onClick={() => setChatInput(q)}
+                  disabled={chatBusy}
+                  onClick={() => sendChat(null, q)}
                 >
-                  💡 {q}
+                  {q}
                 </button>
               ))}
             </div>
@@ -4938,18 +4950,38 @@ function PatientPortal() {
             <div className="pd-chat-box">
               {chatMessages.length === 0 ? (
                 <div className="pd-chat-empty">
-                  <Sparkles size={26} color="#7c3aed" />
+                  <Sparkles size={26} color="#0f5c63" />
                   <b>Hello {firstName}! How can I help today?</b>
-                  <p>Ask any question about test preparation, fasting hours, or sample types. For diagnosis, always consult your doctor.</p>
+                  <p>Ask about test prices, fasting rules, health packages, your appointments, or your latest report.</p>
                 </div>
               ) : (
                 chatMessages.map((m, i) => (
-                  <div key={i} className={`pd-chat-bubble ${m.role}`}>
-                    {m.content}
-                  </div>
+                  <React.Fragment key={i}>
+                    <div className={`pd-chat-bubble ${m.role}`} style={{ whiteSpace: "pre-wrap" }}>
+                      {m.content}
+                    </div>
+                    {m.role === "assistant" &&
+                      i === chatMessages.length - 1 &&
+                      Array.isArray(m.suggestions) &&
+                      m.suggestions.length > 0 &&
+                      !chatBusy && (
+                        <div className="pd-prompt-chips" style={{ marginTop: 4, marginBottom: 4 }}>
+                          {m.suggestions.map((s, sIdx) => (
+                            <button
+                              key={sIdx}
+                              type="button"
+                              className="pd-prompt-chip"
+                              onClick={() => sendChat(null, s)}
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                  </React.Fragment>
                 ))
               )}
-              {chatBusy && <div className="pd-chat-typing">Assistant is thinking...</div>}
+              {chatBusy && <div className="pd-chat-typing">Assistant is typing...</div>}
               <div ref={chatEndRef} />
             </div>
 

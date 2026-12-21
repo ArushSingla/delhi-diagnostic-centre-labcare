@@ -142,7 +142,7 @@ export const apiRateLimiter = rateLimit({
 // Strict rate limiter for Authentication endpoints
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: config.isProd ? 25 : 150,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many login attempts. Please wait 15 minutes before trying again." },
@@ -178,7 +178,7 @@ export const uploadRateLimiter = rateLimit({
 // Rate limiter for public report PIN / verification attempts (prevents PIN brute force)
 export const publicReportRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: config.isProd ? 30 : 150,
+  max: config.isProd ? 50 : 150,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many verification attempts. Please try again later." },

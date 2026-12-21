@@ -12,6 +12,7 @@ import {
 } from "../middleware/security.js";
 import { communicationService } from "../services/communicationService.js";
 import { pdfService } from "../services/pdfService.js";
+import { aiService } from "../services/aiService.js";
 import { pickLeastLoadedTechnician } from "../services/dispatchService.js";
 import { sanitizeReportForPublic } from "../utils/sanitize.js";
 import { validatePasswordStrength } from "../utils/authCrypto.js";
@@ -397,38 +398,77 @@ router.get(
 );
 
 // ----------------------------------------------------
-// Patient AI Health Assistant
+// Patient AI Health Assistant (LLM + Live Lab DB Context)
 // ----------------------------------------------------
 router.post(
   "/ai-chat",
   aiRateLimiter,
   asyncRoute(async (req, res) => {
-    const { message } = req.body;
+    const { message, history = [] } = req.body;
     if (!message?.trim()) return res.status(400).json({ error: "Message cannot be empty" });
 
-    const lower = String(message).toLowerCase();
-    let reply = "";
+    const patient = await prisma.patient.findUnique({
+      where: { userId: req.user.id },
+      select: { id: true, fullName: true, patientCode: true },
+    });
 
-    if (lower.includes("fast") || lower.includes("eat") || lower.includes("food")) {
-      reply =
-        "For tests requiring fasting (such as Fasting Blood Sugar or Lipid Profile), maintain 10-12 hours of overnight fasting. You may drink plain water freely. Do not consume tea, coffee, milk, or breakfast before your blood draw.";
-    } else if (
-      lower.includes("report") ||
-      lower.includes("result") ||
-      lower.includes("time") ||
-      lower.includes("when")
-    ) {
-      reply =
-        "Most routine pathology tests (CBC, Blood Sugar, Urine R/M) are verified within 4-6 hours. Specialized profiles (Thyroid, Vitamin D, HbA1c) are typically published within 12-24 hours. You can view and download verified PDF reports anytime in your portal.";
-    } else if (lower.includes("home") || lower.includes("pickup") || lower.includes("doorstep")) {
-      reply =
-        "Our trained phlebotomists follow strict NABL cold-chain sample transport protocols. Home sample collection is completely FREE for test orders above ₹500 (or ₹150 for smaller orders).";
-    } else {
-      reply =
-        "Drink plenty of water before your appointment to make blood sample collection smooth and comfortable. Bring any ongoing medication details or previous reports. If you have specific clinical symptoms, our consultant pathologist will review your findings.";
-    }
+    const [tests, packages, appointments, reports] = await Promise.all([
+      prisma.test.findMany({
+        where: { active: true },
+        orderBy: { name: "asc" },
+        select: {
+          name: true,
+          code: true,
+          category: true,
+          pricePaise: true,
+          sampleType: true,
+          preparation: true,
+          turnaroundHours: true,
+        },
+      }),
+      prisma.testPackage.findMany({
+        where: { active: true },
+        orderBy: { pricePaise: "asc" },
+        select: { name: true, pricePaise: true },
+      }),
+      patient
+        ? prisma.appointment.findMany({
+            where: { patientId: patient.id },
+            orderBy: { scheduledAt: "desc" },
+            take: 3,
+            select: {
+              scheduledAt: true,
+              status: true,
+              paymentStatus: true,
+              paymentAmountPaise: true,
+            },
+          })
+        : Promise.resolve([]),
+      patient
+        ? prisma.report.findMany({
+            where: { patientId: patient.id, status: "PUBLISHED" },
+            orderBy: { createdAt: "desc" },
+            take: 2,
+            include: {
+              tests: {
+                include: { test: { select: { name: true } } },
+              },
+            },
+          })
+        : Promise.resolve([]),
+    ]);
 
-    res.json({ reply });
+    const result = await aiService.generatePatientChatReply({
+      message: String(message).trim().slice(0, 800),
+      history,
+      patient,
+      tests,
+      packages,
+      appointments,
+      reports,
+    });
+
+    res.json(result);
   }),
 );
 
