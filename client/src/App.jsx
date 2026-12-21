@@ -1210,7 +1210,7 @@ function HomePage() {
         {/* ── Health packages ── */}
         <section className="lp-section" id="packages">
           <div className="lp-container">
-            <h2 className="lp-section-heading">Health packages</h2>
+            <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
             <p className="lp-section-sub">Each package includes a fixed set of tests. Ask our staff if you are unsure which one is right for you.</p>
             {loadingPackages ? (
               <CircularLoader size={26} />
