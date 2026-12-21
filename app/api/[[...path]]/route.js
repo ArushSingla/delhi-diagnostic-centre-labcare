@@ -27,10 +27,16 @@ function createIncomingMessage(webReq, bodyBuf) {
     headers["content-length"] = String(bodyBuf.length);
   }
 
+  const useCloudflareIp = process.env.CLOUDFLARE_PROXY_ENABLED === "true";
+  const cfIp = useCloudflareIp ? headers["cf-connecting-ip"] : null;
   const forwardedFor = headers["x-forwarded-for"];
-  socket.remoteAddress = forwardedFor
-    ? forwardedFor.split(",")[0].trim()
-    : "127.0.0.1";
+  const realIp = headers["x-real-ip"];
+  socket.remoteAddress = String(
+    cfIp ||
+      (forwardedFor ? forwardedFor.split(",")[0] : null) ||
+      realIp ||
+      "127.0.0.1",
+  ).trim();
   socket.encrypted =
     url.protocol === "https:" || headers["x-forwarded-proto"] === "https";
 
