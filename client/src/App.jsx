@@ -2380,14 +2380,6 @@ function PublicInfoPage({ page }) {
     if (page === "offers") {
       return (
         <>
-          <div className="lp-promo-grid" style={{ gridTemplateColumns: "minmax(0, 360px)" }}>
-            <div className="lp-promo-card is-mint">
-              <span className="lp-promo-kicker">FREE HOME PICKUP</span>
-              <strong>₹0 Collection Fee</strong>
-              <p>Home sample collection fee is waived on all orders of ₹500 or above (₹100 for smaller orders).</p>
-            </div>
-          </div>
-
           {loadingPackages ? (
             <CircularLoader size={26} />
           ) : packages.length === 0 ? (
