@@ -3039,7 +3039,7 @@ footer span {
   border-radius: 50%;
   border: 2.5px solid #e2e8f0;
   border-top-color: #087f8c;
-  animation: lc-spin 0.72s linear infinite;
+  animation: lc-spin 0.55s linear infinite;
   flex-shrink: 0;
 }
 .lc-loader-label {
