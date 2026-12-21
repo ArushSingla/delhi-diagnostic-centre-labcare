@@ -1395,7 +1395,6 @@ function HomePage() {
             <div className="lp-pkg-inner lp-tests-inner">
               <div className="lp-pkg-inner-head">
                 <h2 className="lp-section-heading lp-pkg-heading lp-tests-heading">Find a Test</h2>
-                <p className="lp-section-sub">Search by test name. Prices shown are per test. Home collection is available for most tests.</p>
               </div>
             </div>
             <div className="lp-search-wrap">
