@@ -7601,21 +7601,39 @@ video {
   }
 }
 
-/* ── Why Choose Us — Open Borderless Layout + Feedback & Reviews ── */
+/* ── Why Choose Us — Single Unified Card + Feedback & Reviews ── */
 .lp-why-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 44px;
+  column-gap: 40px;
   row-gap: 0;
   margin-top: 8px;
-  border-top: 1px solid #e5e7eb;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 6px 32px;
+  box-shadow: 0 4px 18px -12px rgba(15, 23, 42, 0.08);
 }
 .lp-why-item {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 22px 0;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 20px 0;
+  border-bottom: 1px solid #eef2f6;
+}
+.lp-why-item:nth-last-child(-n+2) {
+  border-bottom: 0;
+}
+@media (max-width: 900px) {
+  .lp-why-list {
+    padding: 4px 20px;
+  }
+  .lp-why-item:nth-last-child(2) {
+    border-bottom: 1px solid #eef2f6;
+  }
+  .lp-why-item:last-child {
+    border-bottom: 0;
+  }
 }
 .lp-why-item h3 {
   margin: 0 0 6px;
