@@ -7114,3 +7114,402 @@ tbody tr:last-child td {
     font-size: 30px;
   }
 }
+
+/* =====================================================================
+   COMPREHENSIVE RESPONSIVE POLISH (Phones, Tablets, Laptops, Desktops)
+   ===================================================================== */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.lp-root,
+.patient-portal-page,
+.shell,
+.main,
+.page {
+  max-width: 100%;
+  overflow-x: clip;
+}
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+/* ── Tablet & below (≤ 1024px) ── */
+@media (max-width: 1024px) {
+  .lp-info-strip-item span,
+  .lp-info-strip-item a {
+    white-space: normal;
+    word-break: break-word;
+  }
+  .lp-info-strip-item strong {
+    white-space: normal;
+  }
+  .pd-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pd-pkg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lp-book-layout {
+    grid-template-columns: 1fr;
+  }
+  .lp-book-summary-col {
+    position: static;
+  }
+}
+
+/* ── Tablet portrait: slide-out sidebar drawer (≤ 960px) ── */
+@media (max-width: 960px) {
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    width: 270px;
+    z-index: 100;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .mobile-menu,
+  .mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: #f0f5f7;
+    border-radius: 9px;
+    padding: 8px;
+    min-width: 40px;
+    min-height: 40px;
+    color: #0f2b46;
+  }
+  .main {
+    margin-left: 0;
+    width: 100%;
+  }
+  .topbar {
+    height: 66px;
+    padding: 0 18px;
+    gap: 10px;
+  }
+  .page {
+    padding: 22px 18px 44px;
+  }
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .patient-welcome-banner.pd-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .pd-hero-actions {
+    width: 100%;
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .pd-hero-btn-primary,
+  .pd-hero-btn-ghost {
+    flex: 1;
+    min-width: 180px;
+  }
+}
+
+/* ── Restore PageTitle vertical stack on mobile/tablet (≤ 760px) ── */
+@media (max-width: 760px) {
+  .page-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .page-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .page-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .pt-heading-box {
+    max-width: 100%;
+  }
+  .pd-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+  .pd-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .pd-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+  .lp-info-strip {
+    flex-direction: column;
+  }
+  .lp-info-strip-divider {
+    width: auto;
+    height: 1px;
+    margin: 0 16px;
+  }
+  .crumb {
+    font-size: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 56vw;
+  }
+}
+
+/* ── Large Phones & Phones (≤ 640px) ── */
+@media (max-width: 640px) {
+  .lp-container {
+    padding: 0 16px;
+  }
+  .lp-hero {
+    padding: 32px 0 36px;
+  }
+  .lp-hero .lp-container {
+    padding: 0 16px;
+  }
+  .lp-section {
+    padding: 36px 0;
+  }
+  .lp-page-main {
+    padding: 20px 0 44px;
+  }
+  .lp-pkg-inner {
+    padding: 14px 18px;
+    margin-bottom: 18px;
+    max-width: 100%;
+  }
+  .lp-pkg-heading {
+    font-size: 32px;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .lp-cat-pills {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .lp-cat-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .lp-cat-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .lp-contact-card,
+  .lp-info-card-clean {
+    padding: 20px 16px;
+  }
+  .lp-contact-meta-list div {
+    align-items: flex-start;
+    word-break: break-word;
+  }
+  .lp-search-count {
+    display: none;
+  }
+  .lp-footer {
+    padding: 36px 0 22px;
+  }
+  .lp-footer-contact-pills a {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .stat-grid,
+  .quick-grid,
+  .form-grid,
+  .pd-stat-grid,
+  .pd-pkg-grid {
+    grid-template-columns: 1fr;
+  }
+  .pd-report-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .pd-report-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pd-report-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .pd-hero-btn-primary,
+  .pd-hero-btn-ghost {
+    width: 100%;
+    min-width: 0;
+  }
+  .pd-chat-form {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pd-chat-form .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .panel-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+  .page table {
+    min-width: 560px;
+  }
+  .modal {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+  .lp-login-main {
+    padding: 24px 14px 40px;
+    min-height: auto;
+  }
+  .lp-login-card {
+    padding: 24px 18px;
+  }
+  .ck-mono,
+  .ck-receipt-row strong {
+    word-break: break-all;
+  }
+  /* Prevent iOS Safari zoom on input focus */
+  .lp-book-field input,
+  .lp-search-box input,
+  .pd-chat-form input,
+  .login-card input,
+  .page input,
+  .page select,
+  .page textarea {
+    font-size: 16px;
+  }
+}
+
+/* ── Small Phones (≤ 480px) ── */
+@media (max-width: 480px) {
+  .lp-header-inner {
+    gap: 8px;
+    min-height: 60px;
+  }
+  .lp-logo-name {
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 210px;
+  }
+  .lp-logo-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .lp-mobile-nav {
+    padding: 10px 16px 18px;
+  }
+  .lp-quicklinks-grid {
+    grid-template-columns: 1fr;
+  }
+  .lp-ql {
+    border-right: none !important;
+    border-bottom: 1px solid #e4e7e8;
+    padding: 14px 16px;
+    min-height: 52px;
+  }
+  .lp-ql:last-child {
+    border-bottom: none;
+  }
+  .lp-pagination {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .lp-page-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .lp-page-btn {
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
+  .lp-test-table th,
+  .lp-test-table td {
+    padding: 11px 10px;
+    font-size: 13.5px;
+  }
+  .lp-btn-table {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .pd-quick-grid {
+    grid-template-columns: 1fr;
+  }
+  .patient-nav-header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .pd-brand b {
+    font-size: 14px;
+  }
+  .pd-header-actions .btn.primary {
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+  .patient-welcome-banner.pd-hero h1,
+  .patient-welcome-banner.pd-hero h2 {
+    font-size: 30px;
+  }
+  .page-title h1,
+  .page-title h2 {
+    font-size: 28px;
+  }
+  .ck-left,
+  .ck-right,
+  .ck-receipt {
+    padding: 20px 16px;
+  }
+  .onboard-card {
+    padding: 26px 20px !important;
+  }
+  .lp-book-pay-actions {
+    flex-direction: column;
+  }
+  .lp-addr-label-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .lp-addr-actions {
+    width: 100%;
+  }
+  .lp-loc-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

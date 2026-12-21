@@ -6,6 +6,13 @@ export const metadata = {
   description: "Book blood tests and home sample collection in Jind, Haryana. Reports available online after secure login.",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0f5c63",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
