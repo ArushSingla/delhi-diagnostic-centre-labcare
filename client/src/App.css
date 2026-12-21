@@ -7513,3 +7513,209 @@ video {
     justify-content: center;
   }
 }
+
+/* =====================================================================
+   DEEP HOME-SITE ALIGNMENT (Override legacy style.css rainbow cards,
+   charts, quick-tiles, forms & modals across ALL dashboards)
+   ===================================================================== */
+
+/* Remove legacy rainbow top accent bars on Dashboard KPI cards */
+.stat.stat-emerald::before,
+.stat.stat-teal::before,
+.stat.stat-blue::before,
+.stat.stat-amber::before,
+.stat.stat-purple::before {
+  background: none !important;
+  display: none !important;
+}
+.stat.stat-emerald,
+.stat.stat-teal,
+.stat.stat-blue,
+.stat.stat-amber,
+.stat.stat-purple {
+  background: #ffffff !important;
+  border: 1.5px solid #111827 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.16) !important;
+}
+.stat-icon-wrap,
+.stat-icon-wrap.emerald,
+.stat-icon-wrap.teal,
+.stat-icon-wrap.blue,
+.stat-icon-wrap.amber,
+.stat-icon-wrap.purple {
+  background: #e6f4f4 !important;
+  color: #0f5c63 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+}
+.stat-trend-tag,
+.stat-trend-tag.emerald,
+.stat-trend-tag.teal,
+.stat-trend-tag.blue,
+.stat-trend-tag.amber,
+.stat-trend-tag.purple {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 0 !important;
+  font-weight: 600 !important;
+}
+
+/* Revenue chart card matching Home clean flat style */
+.rev-chart-wrap {
+  background: #ffffff !important;
+  border: 1.5px solid #111827 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.16) !important;
+}
+.chart-eyebrow {
+  color: #0f5c63 !important;
+}
+.chart-title {
+  color: #0b0f14 !important;
+}
+.chart-total-pill {
+  background: #f0fdfa !important;
+  border: 1px solid #99f6e4 !important;
+  color: #0f5c63 !important;
+}
+.chart-total-pill .total-val {
+  color: #0b0f14 !important;
+  font-variant-numeric: tabular-nums;
+}
+.rev-bar-fill.active {
+  background: linear-gradient(180deg, #0f5c63 0%, #14b8a6 100%) !important;
+}
+
+/* Quick Access Tiles on Admin / Staff Dashboard */
+.quick-tile {
+  background: #ffffff !important;
+  border: 1.5px solid #111827 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.14) !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+}
+.quick-tile:hover {
+  transform: translateY(-2px);
+  border-color: #000000 !important;
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.22) !important;
+}
+.quick-icon-wrap,
+.quick-icon-wrap.blue,
+.quick-icon-wrap.amber,
+.quick-icon-wrap.emerald,
+.quick-icon-wrap.purple,
+.quick-icon-wrap.teal {
+  background: #e6f4f4 !important;
+  color: #0f5c63 !important;
+  border-radius: 10px !important;
+}
+.quick-badge,
+.quick-badge.blue,
+.quick-badge.amber,
+.quick-badge.emerald,
+.quick-badge.purple {
+  background: #f1f5f9 !important;
+  color: #111827 !important;
+  border-radius: 999px !important;
+}
+.quick-arrow {
+  color: #0f5c63 !important;
+}
+
+/* Patient Portal icons & quick tiles matching Home minimal monochrome + teal */
+.patient-portal-container {
+  padding-bottom: 48px;
+}
+.patient-stat-card.pd-stat-btn {
+  border: 1.5px solid #111827 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.14) !important;
+}
+.patient-stat-card.pd-stat-btn .icon-box,
+.patient-stat-card.pd-stat-btn .icon-box.green,
+.patient-stat-card.pd-stat-btn .icon-box.blue,
+.patient-stat-card.pd-stat-btn .icon-box.purple,
+.patient-stat-card.pd-stat-btn .icon-box.amber,
+.pd-q-icon,
+.pd-q-icon.purple,
+.pd-q-icon.blue,
+.pd-q-icon.green,
+.pd-q-icon.amber,
+.pd-q-icon.teal {
+  background: #e6f4f4 !important;
+  color: #0f5c63 !important;
+}
+.pd-quick-tile {
+  background: #f8fafc !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+}
+.pd-quick-tile:hover {
+  background: #e6f4f4 !important;
+}
+.pd-card {
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.1) !important;
+}
+.pd-tabs {
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px -10px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Clean Home-style borderless underline forms across ALL dashboards & modals */
+.page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.page select,
+.page textarea,
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal select,
+.modal textarea,
+.patient-portal-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.patient-portal-page select,
+.patient-portal-page textarea {
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: #ffffff !important;
+  box-shadow: inset 0 -1.5px 0 #cbd5e1 !important;
+  color: #0b0f14 !important;
+}
+.page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.page select:focus,
+.page textarea:focus,
+.modal input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.modal select:focus,
+.modal textarea:focus,
+.patient-portal-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.patient-portal-page select:focus,
+.patient-portal-page textarea:focus {
+  background: #f8fafc !important;
+  box-shadow: inset 0 -2px 0 #0f5c63 !important;
+  outline: none !important;
+}
+.modal {
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.25) !important;
+}
+.panel {
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.1) !important;
+}
+.table-wrap {
+  border: 1.5px solid #111827 !important;
+  border-radius: 12px !important;
+}
+.page .search,
+.patient-portal-page .pd-search-wrap {
+  border: 0 !important;
+  background: #f4f7f9 !important;
+  border-radius: 10px !important;
+}
+.page .search input,
+.patient-portal-page .pd-search-wrap input {
+  background: transparent !important;
+  box-shadow: none !important;
+}

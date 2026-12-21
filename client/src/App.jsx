@@ -4024,23 +4024,7 @@ function PatientPortal() {
   }, [bookModalOpen]);
 
   function openBookingModal(preselectPkg = null) {
-    setError("");
-    setMessage("");
-    if (!scheduledAt) {
-      const d = new Date();
-      d.setDate(d.getDate() + 1);
-      d.setHours(8, 30, 0, 0);
-      const tzOffset = d.getTimezoneOffset() * 60000;
-      setScheduledAt(new Date(d.getTime() - tzOffset).toISOString().slice(0, 16));
-    }
-    if (preselectPkg && preselectPkg.id) {
-      const pkgTestIds = getTestIdsForPackage(preselectPkg, catalogue);
-      if (pkgTestIds.length) {
-        setSelectedTestIds(pkgTestIds);
-        setNotes(`[Package: ${preselectPkg.name}]`);
-      }
-    }
-    setBookModalOpen(true);
+    navigate("/book", preselectPkg?.id ? { state: { packageId: preselectPkg.id } } : undefined);
   }
 
   useEffect(() => {
@@ -4323,7 +4307,7 @@ function PatientPortal() {
               <ShieldCheck size={14} /> NABL ISO 15189 Certified Patient Workspace
             </div>
             <h1>
-              {greetingLabel}, {firstName} 👋
+              {greetingLabel}, {firstName}
             </h1>
             <p>
               Track doorstep sample pickups, download QR-verified pathology reports, and get instant AI preparation help — all in one place.
@@ -5045,6 +5029,8 @@ function PatientPortal() {
         )}
       </div>
 
+      <LpFooter />
+
       {/* Interactive In-Portal Diagnostic Service Booking Modal */}
       {bookModalOpen && (
         <div
@@ -5480,7 +5466,7 @@ function Dashboard() {
     <>
       <PageTitle
         eyebrow="EXECUTIVE COMMAND CENTRE"
-        title={`Welcome, ${user?.name || "Administrator"} 👋`}
+        title={`Welcome, ${user?.name || "Administrator"}`}
         desc="Daily financial metrics, diagnostic appointments, and laboratory quality pipeline."
         action={
           isAdmin && (
