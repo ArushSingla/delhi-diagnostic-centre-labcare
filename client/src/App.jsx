@@ -3032,22 +3032,29 @@ function PublicBooking() {
           )}
 
           {done ? (
-            <div className="lp-book-done">
-              <div className="lp-done-icon-ring">
-                <CheckCircle2 size={36} color="#15803d" />
+            <div className="ck-receipt">
+              <div className="ck-receipt-head">
+                <div>
+                  <span className="ck-receipt-lab">{LAB_INFO.name}</span>
+                  <h2>{done.paymentStatus === "PAID" ? "Payment receipt" : "Booking confirmed"}</h2>
+                </div>
+                <div className="ck-receipt-meta-top">
+                  <span className={`ck-status ${done.paymentStatus === "PAID" ? "is-paid" : "is-pending"}`}>
+                    {done.paymentStatus === "PAID" ? "Paid" : "Payment pending"}
+                  </span>
+                  <small>{done.scheduledAt ? new Date(done.scheduledAt).toLocaleDateString("en-IN", { dateStyle: "medium" }) : ""}</small>
+                </div>
               </div>
-              <h2>{done.paymentStatus === "PAID" ? "Payment & Booking Confirmed!" : "Booking Confirmed!"}</h2>
-              <p className="lp-book-done-msg">{done.message}</p>
 
-              <div className="lp-done-ids-grid">
-                <div className="lp-done-id-card primary">
-                  <span className="lp-book-ref-label">PATIENT ID (UHID)</span>
-                  <div className="lp-done-id-value">
-                    <strong>{done.patientCode || "Generated"}</strong>
+              <div className="ck-receipt-table">
+                <div className="ck-receipt-row is-highlight">
+                  <span>Patient ID</span>
+                  <div className="ck-id-copy">
+                    <strong className="ck-mono">{done.patientCode || "Assigned"}</strong>
                     {done.patientCode && (
                       <button
                         type="button"
-                        className="lp-copy-btn"
+                        className="ck-link-btn"
                         onClick={() => {
                           navigator.clipboard?.writeText(done.patientCode).catch(() => {});
                           setCopiedId(true);
@@ -3058,62 +3065,69 @@ function PublicBooking() {
                       </button>
                     )}
                   </div>
-                  <small>Use this Patient ID for future visits &amp; reports</small>
                 </div>
-
-                <div className="lp-done-id-card">
-                  <span className="lp-book-ref-label">BOOKING REFERENCE</span>
-                  <div className="lp-done-id-value">
-                    <strong>{done.bookingReference}</strong>
-                  </div>
-                  <small>Keep handy for reception &amp; home collection</small>
+                <div className="ck-receipt-row">
+                  <span>Booking reference</span>
+                  <strong className="ck-mono">{done.bookingReference}</strong>
                 </div>
-              </div>
-
-              <div className="lp-done-receipt-rows">
-                <div><span>Patient</span><strong>{done.patientName || form.fullName}</strong></div>
-                <div><span>Service</span><strong>{isHome ? "Home Sample Collection" : "Centre Visit (Jind)"}</strong></div>
-                <div><span>Schedule</span><strong>{done.scheduledAt ? new Date(done.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}</strong></div>
-                <div><span>Amount</span><strong>₹{Number(done.totalAmount ?? total).toFixed(0)}</strong></div>
-                <div><span>Payment</span><strong>{formatPayment(done.paymentMethod)}</strong></div>
-                <div>
-                  <span>Status</span>
-                  <strong className={`lp-pay-status-pill ${done.paymentStatus === "PAID" ? "paid" : "pending"}`}>
-                    {formatPayment(done.paymentStatus)}
+                <div className="ck-receipt-row">
+                  <span>Patient name</span>
+                  <strong>{done.patientName || form.fullName}</strong>
+                </div>
+                <div className="ck-receipt-row">
+                  <span>Service</span>
+                  <strong>{isHome ? "Home sample collection" : "Centre visit (Jind)"}</strong>
+                </div>
+                <div className="ck-receipt-row">
+                  <span>Appointment</span>
+                  <strong>
+                    {done.scheduledAt
+                      ? new Date(done.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                      : "—"}
                   </strong>
                 </div>
+                <div className="ck-receipt-row">
+                  <span>Payment method</span>
+                  <strong>{formatPayment(done.paymentMethod)}</strong>
+                </div>
                 {done.paymentId && (
-                  <div className="lp-receipt-span-2"><span>Transaction ID</span><strong>{done.paymentId}</strong></div>
+                  <div className="ck-receipt-row">
+                    <span>Transaction ID</span>
+                    <strong className="ck-mono">{done.paymentId}</strong>
+                  </div>
                 )}
+                <div className="ck-receipt-row is-total">
+                  <span>Amount {done.paymentStatus === "PAID" ? "paid" : "due"}</span>
+                  <strong>₹{Number(done.totalAmount ?? total).toFixed(2)}</strong>
+                </div>
               </div>
 
-              <div className="lp-book-next-box">
-                <strong>What happens next?</strong>
-                <span>1. Our reception desk calls briefly to confirm your slot.</span>
-                <span>2. Sample is collected safely at your chosen time.</span>
-                <span>3. Your PDF report arrives directly in your dashboard &amp; phone.</span>
-              </div>
+              <p className="ck-receipt-note">
+                Please keep your Patient ID for future visits and report downloads. Our reception desk will call briefly to confirm your slot.
+              </p>
 
-              <div className="lp-book-done-actions">
-                {done.appointmentId && token && (
+              <div className="ck-receipt-actions">
+                <button className="ck-btn-primary" onClick={() => navigate("/")}>
+                  {token ? "Go to dashboard" : "Back to home"}
+                </button>
+                <div className="ck-receipt-sec-actions">
+                  {done.appointmentId && token && (
+                    <button
+                      type="button"
+                      className="ck-btn-secondary"
+                      onClick={() => openAuthenticatedInvoice(`/appointments/${done.appointmentId}/invoice`)}
+                    >
+                      Download invoice
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="lp-btn-outline"
-                    onClick={() => openAuthenticatedInvoice(`/appointments/${done.appointmentId}/invoice`)}
+                    className="ck-btn-secondary"
+                    onClick={() => window.print()}
                   >
-                    <Printer size={16} /> Download Invoice
+                    Print
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="lp-btn-outline"
-                  onClick={() => window.print()}
-                >
-                  <FileText size={16} /> Print Receipt
-                </button>
-                <button className="lp-btn-primary" onClick={() => navigate("/")}>
-                  Back to {token ? "Dashboard" : "Home"}
-                </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -3451,144 +3465,125 @@ function PublicBooking() {
                   </aside>
                 </div>
               ) : (
-                <div className="lp-book-layout lp-pay-layout">
-                  <div className="lp-book-main-col lp-pay-main-col">
-                    <section className="lp-book-card">
-                      <div className="lp-pay-head">
-                        <div>
-                          <h2 className="lp-book-card-title" style={{ marginBottom: 4 }}>Choose payment method</h2>
-                          <p className="lp-pay-sub">
-                            <LockKeyhole size={14} /> 256-bit encrypted · Secure checkout
-                          </p>
+                <div className="ck-shell">
+                  <div className="ck-left">
+                    <h2 className="ck-heading">Payment</h2>
+                    <p className="ck-desc">Select a payment method to complete your booking.</p>
+
+                    <div className="ck-methods" role="radiogroup" aria-label="Payment method">
+                      <label className={`ck-method ${paymentMethod === "UPI" ? "is-selected" : ""}`}>
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "UPI"}
+                          onChange={() => setPaymentMethod("UPI")}
+                        />
+                        <div className="ck-method-text">
+                          <strong>Pay online</strong>
+                          <span>UPI, Debit/Credit Card, Net Banking via Razorpay</span>
                         </div>
-                        <span className="lp-pay-step-tag">Step 2 of 2</span>
-                      </div>
+                      </label>
 
-                      <div className="lp-book-pay-grid">
-                        <label className={`lp-book-pay-option ${paymentMethod === "UPI" ? "active" : ""}`}>
-                          <input
-                            type="radio"
-                            name="payment"
-                            checked={paymentMethod === "UPI"}
-                            onChange={() => setPaymentMethod("UPI")}
-                          />
-                          <div className="lp-pay-icon-box"><CreditCard size={20} /></div>
-                          <div className="lp-pay-option-body">
-                            <strong>Online Payment (UPI / Cards / Net Banking)</strong>
-                            <span>Instant confirmation via secure Razorpay gateway</span>
-                            <div className="lp-pay-method-tags">
-                              <span>UPI</span>
-                              <span>GPay</span>
-                              <span>PhonePe</span>
-                              <span>Cards</span>
-                              <span>NetBanking</span>
-                            </div>
-                          </div>
-                        </label>
+                      <label className={`ck-method ${paymentMethod === "COD" ? "is-selected" : ""}`}>
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "COD"}
+                          onChange={() => setPaymentMethod("COD")}
+                        />
+                        <div className="ck-method-text">
+                          <strong>{isHome ? "Cash on collection" : "Pay at centre"}</strong>
+                          <span>
+                            {isHome
+                              ? "Pay our phlebotomist after your sample is collected"
+                              : "Pay by cash, UPI, or card at reception"}
+                          </span>
+                        </div>
+                      </label>
+                    </div>
 
-                        <label className={`lp-book-pay-option ${paymentMethod === "COD" ? "active" : ""}`}>
-                          <input
-                            type="radio"
-                            name="payment"
-                            checked={paymentMethod === "COD"}
-                            onChange={() => setPaymentMethod("COD")}
-                          />
-                          <div className="lp-pay-icon-box"><Clock3 size={20} /></div>
-                          <div className="lp-pay-option-body">
-                            <strong>{isHome ? "Cash on Sample Collection" : "Pay at Centre Counter"}</strong>
-                            <span>
-                              {isHome
-                                ? "Pay directly to our phlebotomist after sample pickup · Zero extra charge"
-                                : "Pay by Cash, UPI, or Card at reception when you arrive"}
-                            </span>
-                          </div>
-                        </label>
-                      </div>
+                    <p className="ck-note">
+                      A unique Patient ID will be generated once your booking is confirmed.
+                    </p>
 
-                      <div className="lp-pay-patient-note">
-                        <ShieldCheck size={16} />
-                        <span>Your unique <strong>Patient ID (PAT-2026-...)</strong> will be generated instantly upon confirmation.</span>
-                      </div>
+                    <button type="submit" className="ck-btn-primary ck-submit" disabled={busy}>
+                      {busy
+                        ? "Processing..."
+                        : paymentMethod === "COD"
+                          ? `Confirm booking — ₹${total.toFixed(0)}`
+                          : `Pay ₹${total.toFixed(0)}`}
+                    </button>
 
-                      <div className="lp-book-pay-actions">
-                        <button type="button" className="lp-btn-outline" onClick={() => setStep("details")}>
-                          ← Edit Details
-                        </button>
-                        <button type="submit" className="lp-btn-primary lp-pay-cta" disabled={busy}>
-                          {busy
-                            ? "Confirming..."
-                            : paymentMethod === "COD"
-                              ? `Confirm Booking · ₹${total.toFixed(0)}`
-                              : `Pay ₹${total.toFixed(0)} Securely`}
-                        </button>
-                      </div>
-
-                      <div className="lp-pay-trust-row">
-                        <span><ShieldCheck size={14} /> QR-Verified Reports</span>
-                        <span><LockKeyhole size={14} /> Encrypted Checkout</span>
-                        <span><CheckCircle2 size={14} /> Instant Patient ID</span>
-                      </div>
-                    </section>
+                    <button type="button" className="ck-back-link" onClick={() => setStep("details")}>
+                      ← Back to booking details
+                    </button>
                   </div>
 
-                  <aside className="lp-book-summary-col">
-                    <div className="lp-book-summary lp-pay-summary">
-                      <h2 className="lp-book-card-title">Order Summary</h2>
+                  <aside className="ck-right">
+                    <h3 className="ck-sum-title">Summary</h3>
 
-                      <div className="lp-pay-patient-block">
-                        <strong>{form.fullName}</strong>
-                        <span>{form.phone}{form.email ? ` · ${form.email}` : ""}</span>
-                        <span>{new Date(form.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
-                        <span>{isHome ? `Home Visit: ${form.address}${form.landmark ? `, ${form.landmark}` : ""}` : `Centre Visit: ${LAB_INFO.address}`}</span>
-                      </div>
+                    <div className="ck-patient-lines">
+                      <strong>{form.fullName}</strong>
+                      <span>{form.phone}{form.email ? ` · ${form.email}` : ""}</span>
+                      <span>
+                        {form.scheduledAt
+                          ? new Date(form.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                          : "—"}
+                      </span>
+                      <span>
+                        {isHome
+                          ? `Home visit — ${form.address}${form.landmark ? `, ${form.landmark}` : ""}`
+                          : `Centre visit — ${LAB_INFO.address}`}
+                      </span>
+                    </div>
 
-                      <div className="lp-book-sum-divider" />
+                    <div className="ck-divider" />
 
-                      <div className="lp-pay-items">
-                        {loadingCatalogue ? (
-                          <CircularLoader size={20} />
-                        ) : activePackage ? (
-                          <>
-                            <div className="lp-book-sum-row">
-                              <span>{activePackage.name}</span>
-                              <strong>₹{Number(activePackage.price).toFixed(0)}</strong>
-                            </div>
-                            {extraTests.map((t) => (
-                              <div key={t.id} className="lp-book-sum-row muted">
-                                <span>+ {t.name}</span>
-                                <strong>₹{Number(t.price).toFixed(0)}</strong>
-                              </div>
-                            ))}
-                          </>
-                        ) : (
-                          selectedTests.map((t) => (
-                            <div key={t.id} className="lp-book-sum-row">
+                    <div className="ck-items">
+                      {loadingCatalogue ? (
+                        <CircularLoader size={20} />
+                      ) : activePackage ? (
+                        <>
+                          <div className="ck-line">
+                            <span>{activePackage.name}</span>
+                            <span>₹{Number(activePackage.price).toFixed(0)}</span>
+                          </div>
+                          {extraTests.map((t) => (
+                            <div key={t.id} className="ck-line is-muted">
                               <span>{t.name}</span>
-                              <strong>₹{Number(t.price).toFixed(0)}</strong>
+                              <span>₹{Number(t.price).toFixed(0)}</span>
                             </div>
-                          ))
-                        )}
-                      </div>
-
-                      {totalSavings > 0 && (
-                        <div className="lp-book-saving-banner">
-                          You save ₹{totalSavings.toFixed(0)} with this package
-                        </div>
+                          ))}
+                        </>
+                      ) : (
+                        selectedTests.map((t) => (
+                          <div key={t.id} className="ck-line">
+                            <span>{t.name}</span>
+                            <span>₹{Number(t.price).toFixed(0)}</span>
+                          </div>
+                        ))
                       )}
+                    </div>
 
-                      {isHome && (
-                        <div className="lp-book-sum-row">
-                          <span>Home pickup fee</span>
-                          <strong style={{ color: homeFee === 0 ? "#15803d" : "#0b0f14" }}>
-                            {homeFee === 0 ? "FREE" : "₹100"}
-                          </strong>
-                        </div>
-                      )}
+                    <div className="ck-divider" />
 
-                      <div className="lp-book-sum-total">
-                        <span>Total Payable</span>
-                        <strong>₹{total.toFixed(0)}</strong>
+                    {totalSavings > 0 && (
+                      <div className="ck-line is-saving">
+                        <span>Package savings</span>
+                        <span>−₹{totalSavings.toFixed(0)}</span>
                       </div>
+                    )}
+
+                    {isHome && (
+                      <div className="ck-line">
+                        <span>Home collection</span>
+                        <span>{homeFee === 0 ? "Free" : "₹100"}</span>
+                      </div>
+                    )}
+
+                    <div className="ck-total">
+                      <span>Total due</span>
+                      <strong>₹{total.toFixed(0)}</strong>
                     </div>
                   </aside>
                 </div>
