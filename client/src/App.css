@@ -4469,12 +4469,13 @@ tbody tr:last-child td {
 .lp-pkg-inner {
   background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 52%, #ecfeff 100%);
   border: 1.5px solid #93c5fd;
-  border-radius: 22px;
-  padding: 40px 36px;
-  box-shadow: 0 18px 44px -22px rgba(37, 99, 235, 0.28);
+  border-radius: 18px;
+  padding: 26px 32px;
+  margin-bottom: 26px;
+  box-shadow: 0 14px 32px -20px rgba(37, 99, 235, 0.25);
 }
 .lp-pkg-inner-head {
-  margin-bottom: 28px;
+  margin-bottom: 0;
 }
 .lp-pkg-inner-head .lp-section-sub {
   margin-bottom: 0;
@@ -4579,7 +4580,7 @@ tbody tr:last-child td {
   flex-wrap: wrap;
   margin-top: 24px;
   padding-top: 18px;
-  border-top: 1px solid rgba(147, 197, 253, 0.7);
+  border-top: 1px solid #cbd5e1;
 }
 .lp-page-info {
   font-size: 13px;
@@ -5300,11 +5301,11 @@ tbody tr:last-child td {
   box-shadow: 0 22px 50px -24px rgba(37, 99, 235, 0.28);
 }
 .lp-login-card {
-  width: 100%;
+  width: min(440px, 100%);
   max-width: 100%;
   border: 1.5px solid #111827;
   border-radius: 16px;
-  box-shadow: 0 10px 26px -14px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.2);
 }
 
 @media (max-width: 1024px) {
@@ -5399,8 +5400,8 @@ tbody tr:last-child td {
     display: none;
   }
   .lp-pkg-inner {
-    padding: 26px 18px;
-    border-radius: 16px;
+    padding: 20px 18px;
+    border-radius: 14px;
   }
   .lp-pkg-heading {
     font-size: 36px;

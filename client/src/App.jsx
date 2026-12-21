@@ -1317,76 +1317,76 @@ function HomePage() {
                 <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
                 <p className="lp-section-sub">Each package includes a fixed set of tests. Ask our staff if you are unsure which one is right for you.</p>
               </div>
-              {loadingPackages ? (
-                <CircularLoader size={26} />
-              ) : packages.length === 0 ? (
-                <p className="lp-empty">Packages will be listed here once added by the lab.</p>
-              ) : (
-                <>
-                  <div className="lp-pkg-grid">
-                    {visiblePackages.map((pkg) => (
-                      <article key={pkg.id} className="lp-pkg-card">
-                        <div className="lp-pkg-top">
-                          <h3>{pkg.name}</h3>
-                          <span className="lp-pkg-price">₹{pkg.price}</span>
-                        </div>
-                        {(pkg.testsIncluded || []).length > 0 && (
-                          <ul className="lp-pkg-tests">
-                            {(pkg.testsIncluded || []).map((t, i) => (
-                              <li key={i}>{t}</li>
-                            ))}
-                          </ul>
-                        )}
-                        {pkg.turnaroundHours && (
-                          <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
-                        )}
-                        <button
-                          className="lp-btn-primary lp-pkg-btn"
-                          onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
-                        >
-                          Book this package
-                        </button>
-                      </article>
-                    ))}
-                  </div>
-                  {totalPkgPages > 1 && (
-                    <div className="lp-pagination" aria-label="Health packages pagination">
-                      <span className="lp-page-info">
-                        Showing {pkgStart + 1}–{Math.min(pkgStart + PKG_PER_PAGE, packages.length)} of {packages.length}
-                      </span>
-                      <div className="lp-page-controls">
-                        <button
-                          type="button"
-                          className="lp-page-btn"
-                          onClick={() => setPkgPage((p) => Math.max(1, p - 1))}
-                          disabled={safePkgPage === 1}
-                        >
-                          ← Prev
-                        </button>
-                        {Array.from({ length: totalPkgPages }, (_, i) => i + 1).map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
-                            onClick={() => setPkgPage(n)}
-                          >
-                            {n}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          className="lp-page-btn"
-                          onClick={() => setPkgPage((p) => Math.min(totalPkgPages, p + 1))}
-                          disabled={safePkgPage === totalPkgPages}
-                        >
-                          Next →
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
             </div>
+            {loadingPackages ? (
+              <CircularLoader size={26} />
+            ) : packages.length === 0 ? (
+              <p className="lp-empty">Packages will be listed here once added by the lab.</p>
+            ) : (
+              <>
+                <div className="lp-pkg-grid">
+                  {visiblePackages.map((pkg) => (
+                    <article key={pkg.id} className="lp-pkg-card">
+                      <div className="lp-pkg-top">
+                        <h3>{pkg.name}</h3>
+                        <span className="lp-pkg-price">₹{pkg.price}</span>
+                      </div>
+                      {(pkg.testsIncluded || []).length > 0 && (
+                        <ul className="lp-pkg-tests">
+                          {(pkg.testsIncluded || []).map((t, i) => (
+                            <li key={i}>{t}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {pkg.turnaroundHours && (
+                        <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
+                      )}
+                      <button
+                        className="lp-btn-primary lp-pkg-btn"
+                        onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
+                      >
+                        Book this package
+                      </button>
+                    </article>
+                  ))}
+                </div>
+                {totalPkgPages > 1 && (
+                  <div className="lp-pagination" aria-label="Health packages pagination">
+                    <span className="lp-page-info">
+                      Showing {pkgStart + 1}–{Math.min(pkgStart + PKG_PER_PAGE, packages.length)} of {packages.length}
+                    </span>
+                    <div className="lp-page-controls">
+                      <button
+                        type="button"
+                        className="lp-page-btn"
+                        onClick={() => setPkgPage((p) => Math.max(1, p - 1))}
+                        disabled={safePkgPage === 1}
+                      >
+                        ← Prev
+                      </button>
+                      {Array.from({ length: totalPkgPages }, (_, i) => i + 1).map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
+                          onClick={() => setPkgPage(n)}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="lp-page-btn"
+                        onClick={() => setPkgPage((p) => Math.min(totalPkgPages, p + 1))}
+                        disabled={safePkgPage === totalPkgPages}
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </section>
 
@@ -1398,82 +1398,82 @@ function HomePage() {
                 <h2 className="lp-section-heading lp-pkg-heading lp-tests-heading">Find a Test</h2>
                 <p className="lp-section-sub">Search by test name. Prices shown are per test. Home collection is available for most tests.</p>
               </div>
-              <div className="lp-search-wrap">
-                <label htmlFor="test-search" className="lp-search-label">Search tests</label>
-                <div className="lp-search-box lp-tests-search-box">
-                  <Search size={18} aria-hidden="true" />
-                  <input
-                    id="test-search"
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
-                    autoComplete="off"
-                  />
-                </div>
-              </div>
-
-              {loadingTests ? (
-                <CircularLoader size={26} />
-              ) : filteredTests.length === 0 ? (
-                <p className="lp-empty">
-                  {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
-                </p>
-              ) : (
-                <>
-                  <div className={`lp-tests-table-card ${showAllTests ? "is-expanded" : ""}`}>
-                    <table className="lp-test-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Test name</th>
-                          <th scope="col">Sample</th>
-                          <th scope="col">Fasting</th>
-                          <th scope="col">Report time</th>
-                          <th scope="col">Price</th>
-                          <th scope="col"><span className="lp-sr-only">Book</span></th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visibleTests.map((test) => (
-                          <tr key={test.id}>
-                            <td>
-                              <strong>{test.name}</strong>
-                              {test.category && <span className="lp-test-cat">{test.category}</span>}
-                            </td>
-                            <td>{test.sampleType || "Blood"}</td>
-                            <td>{test.preparation || "—"}</td>
-                            <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
-                            <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
-                            <td>
-                              <button
-                                className="lp-btn-table"
-                                onClick={() => navigate("/book")}
-                              >
-                                Book
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {filteredTests.length > 6 && (
-                    <div className="lp-section-more-row">
-                      <button
-                        type="button"
-                        className="lp-btn-outline lp-show-more"
-                        onClick={() => setShowAllTests((v) => !v)}
-                      >
-                        {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
-                      </button>
-                      {showAllTests && (
-                        <span className="lp-slide-hint">Scroll inside the table to view all ↓</span>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
             </div>
+            <div className="lp-search-wrap">
+              <label htmlFor="test-search" className="lp-search-label">Search tests</label>
+              <div className="lp-search-box lp-tests-search-box">
+                <Search size={18} aria-hidden="true" />
+                <input
+                  id="test-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+
+            {loadingTests ? (
+              <CircularLoader size={26} />
+            ) : filteredTests.length === 0 ? (
+              <p className="lp-empty">
+                {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
+              </p>
+            ) : (
+              <>
+                <div className={`lp-tests-table-card ${showAllTests ? "is-expanded" : ""}`}>
+                  <table className="lp-test-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Test name</th>
+                        <th scope="col">Sample</th>
+                        <th scope="col">Fasting</th>
+                        <th scope="col">Report time</th>
+                        <th scope="col">Price</th>
+                        <th scope="col"><span className="lp-sr-only">Book</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleTests.map((test) => (
+                        <tr key={test.id}>
+                          <td>
+                            <strong>{test.name}</strong>
+                            {test.category && <span className="lp-test-cat">{test.category}</span>}
+                          </td>
+                          <td>{test.sampleType || "Blood"}</td>
+                          <td>{test.preparation || "—"}</td>
+                          <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
+                          <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
+                          <td>
+                            <button
+                              className="lp-btn-table"
+                              onClick={() => navigate("/book")}
+                            >
+                              Book
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {filteredTests.length > 6 && (
+                  <div className="lp-section-more-row">
+                    <button
+                      type="button"
+                      className="lp-btn-outline lp-show-more"
+                      onClick={() => setShowAllTests((v) => !v)}
+                    >
+                      {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
+                    </button>
+                    {showAllTests && (
+                      <span className="lp-slide-hint">Scroll inside the table to view all ↓</span>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </section>
 
@@ -2681,8 +2681,9 @@ function PublicInfoPage({ page }) {
               <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
               <p className="lp-section-sub">{description}</p>
             </div>
-            {renderContent()}
           </div>
+
+          {renderContent()}
         </div>
       </main>
 
@@ -8084,8 +8085,7 @@ function Login({ onLogin, token }) {
     <div className="lp-root">
       <LpHeader active="login" />
       <main className="lp-login-main">
-        <div className="lp-login-inner">
-          <div className="login-card lp-login-card">
+        <div className="login-card lp-login-card">
         <div className="brandmark big" style={{ margin: "0 auto 12px" }}>
           <Activity />
         </div>
@@ -8371,7 +8371,6 @@ function Login({ onLogin, token }) {
             ← Back to Home
           </button>
         </div>
-          </div>
         </div>
       </main>
       <LpFooter />
