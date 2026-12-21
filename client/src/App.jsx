@@ -1056,6 +1056,142 @@ function HeroPhotoSlider() {
 }
 
 // ----------------------------------------------------
+// Shared Minimal Header & Rich Footer (lp-*)
+// ----------------------------------------------------
+function LpHeader({ active = "" }) {
+  const navigate = useNavigate();
+  const { token, user } = useApp() || {};
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const navItems = [
+    ["Tests", "/tests-packages", "tests"],
+    ["Packages", "/offers", "offers"],
+    ["Reports", "/login", "login"],
+    ["Visit us", "/contact", "contact"],
+  ];
+
+  return (
+    <header className="lp-header">
+      <div className="lp-container lp-header-inner">
+        <a href="/" className="lp-logo">
+          <span className="lp-logo-mark"><Activity size={20} /></span>
+          <span className="lp-logo-name">{LAB_INFO.name}</span>
+        </a>
+
+        <nav className="lp-nav" aria-label="Main navigation">
+          {navItems.map(([label, href, key]) => (
+            <a
+              key={href}
+              href={href}
+              className={active === key || (active === "map" && key === "contact") ? "active" : ""}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="lp-header-actions">
+          <button className="lp-btn-primary" onClick={() => navigate("/book")}>Book a test</button>
+          <button className="lp-btn-ghost" onClick={() => navigate(token ? "/" : "/login")}>
+            {token ? (user?.role === "PATIENT" ? "My portal" : "Dashboard") : "Sign in"}
+          </button>
+        </div>
+
+        <button
+          className="lp-mobile-menu-btn"
+          onClick={() => setMobileNavOpen((v) => !v)}
+          aria-label="Open menu"
+        >
+          <Menu size={22} />
+        </button>
+      </div>
+
+      {mobileNavOpen && (
+        <div className="lp-mobile-nav">
+          {navItems.map(([label, href]) => (
+            <a key={href} href={href} onClick={() => setMobileNavOpen(false)}>{label}</a>
+          ))}
+          <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+          <button className="lp-btn-primary" onClick={() => { navigate("/book"); setMobileNavOpen(false); }}>
+            Book a test
+          </button>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function LpFooter() {
+  return (
+    <footer className="lp-footer">
+      <div className="lp-container">
+        <div className="lp-footer-grid">
+          <div className="lp-footer-col lp-footer-brand-col">
+            <a href="/" className="lp-footer-brand">
+              <span className="lp-logo-mark lp-logo-mark-sm"><Activity size={16} /></span>
+              <span className="lp-footer-brand-title">{LAB_INFO.name}</span>
+            </a>
+            <p className="lp-footer-desc">
+              NABL ISO 15189 compliant diagnostic laboratory in Jind offering doorstep sample collection and QR-verified digital reports.
+            </p>
+            <div className="lp-footer-contact-pills">
+              <a href={`tel:${LAB_INFO.phoneClean}`}>📞 {LAB_INFO.phone}</a>
+              <a
+                href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%20${encodeURIComponent(LAB_INFO.name)}%2C%20I%20want%20to%20book%20a%20test.`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                💬 WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <div className="lp-footer-col">
+            <h4>Patient Services</h4>
+            <a href="/tests-packages">Tests Menu</a>
+            <a href="/offers">Health Packages</a>
+            <a href="/book">Book Home Collection</a>
+            <a href="/login">Download Reports</a>
+          </div>
+
+          <div className="lp-footer-col">
+            <h4>Information</h4>
+            <a href="/about">About Us</a>
+            <a href="/why-us">Why Choose Us</a>
+            <a href="/hours">Timings &amp; Hours</a>
+            <a href="/faq">FAQs</a>
+          </div>
+
+          <div className="lp-footer-col">
+            <h4>Visit Us</h4>
+            <p className="lp-footer-addr">{LAB_INFO.address}</p>
+            <p className="lp-footer-hours">{LAB_INFO.hoursWeekday}</p>
+            <p className="lp-footer-hours">{LAB_INFO.hoursSunday}</p>
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=Delhi+Laboratory+Shop+No+25+Gohana+Road+Jind+Haryana+126102"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lp-footer-map-link"
+            >
+              Get directions →
+            </a>
+          </div>
+        </div>
+
+        <div className="lp-footer-bottom">
+          <span>© {new Date().getFullYear()} {LAB_INFO.fullName}. All rights reserved.</span>
+          <div className="lp-footer-legal">
+            <a href="/contact">Privacy</a>
+            <a href="/contact">Terms</a>
+            <span>Reg. {LAB_INFO.regNo} · GSTIN {LAB_INFO.gstin}</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ----------------------------------------------------
 // Public Home Page
 // ----------------------------------------------------
 function HomePage() {
@@ -1068,7 +1204,6 @@ function HomePage() {
   const [loadingPackages, setLoadingPackages] = useState(true);
   const [showAllTests, setShowAllTests] = useState(false);
   const [pkgPage, setPkgPage] = useState(1);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const PKG_PER_PAGE = 4;
 
@@ -1091,49 +1226,7 @@ function HomePage() {
     <div className="lp-root">
 
       {/* ── Header ── */}
-      <header className="lp-header">
-        <div className="lp-container lp-header-inner">
-          <a href="/" className="lp-logo">
-            <span className="lp-logo-mark"><Activity size={20} /></span>
-            <span className="lp-logo-name">{LAB_INFO.name}</span>
-          </a>
-
-          <nav className="lp-nav" aria-label="Main navigation">
-            <a href="/tests-packages">Tests</a>
-            <a href="/offers">Packages</a>
-            <a href="/login">Reports</a>
-            <a href="/contact">Visit us</a>
-          </nav>
-
-          <div className="lp-header-actions">
-            <button className="lp-btn-primary" onClick={() => navigate("/book")}>Book a test</button>
-            <button className="lp-btn-ghost" onClick={() => navigate("/login")}>
-              {token ? "My portal" : "Sign in"}
-            </button>
-          </div>
-
-          <button
-            className="lp-mobile-menu-btn"
-            onClick={() => setMobileNavOpen((v) => !v)}
-            aria-label="Open menu"
-          >
-            <Menu size={22} />
-          </button>
-        </div>
-
-        {mobileNavOpen && (
-          <div className="lp-mobile-nav">
-            <a href="/tests-packages" onClick={() => setMobileNavOpen(false)}>Tests</a>
-            <a href="/offers" onClick={() => setMobileNavOpen(false)}>Packages</a>
-            <a href="/login" onClick={() => setMobileNavOpen(false)}>Reports</a>
-            <a href="/contact" onClick={() => setMobileNavOpen(false)}>Visit us</a>
-            <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
-            <button className="lp-btn-primary" onClick={() => { navigate("/book"); setMobileNavOpen(false); }}>
-              Book a test
-            </button>
-          </div>
-        )}
-      </header>
+      <LpHeader active="home" />
 
       <main>
 
@@ -1471,20 +1564,7 @@ function HomePage() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="lp-footer">
-        <div className="lp-container lp-footer-inner">
-          <div className="lp-footer-brand">
-            <span className="lp-logo-mark lp-logo-mark-sm"><Activity size={16} /></span>
-            <span>{LAB_INFO.fullName}</span>
-          </div>
-          <nav className="lp-footer-links" aria-label="Footer links">
-            <a href="/contact">Privacy policy</a>
-            <a href="/contact">Terms of use</a>
-            <a href="/contact">Complaints</a>
-          </nav>
-          <p className="lp-footer-reg">Reg. {LAB_INFO.regNo} · GSTIN {LAB_INFO.gstin}</p>
-        </div>
-      </footer>
+      <LpFooter />
 
     </div>
   );
@@ -2068,44 +2148,43 @@ function SaasPricingPage() {
 // ----------------------------------------------------
 function PublicInfoPage({ page }) {
   const navigate = useNavigate();
-  const { user, token, openSaasModal } = useApp() || {};
   const [tests, setTests] = useState([]);
   const [packages, setPackages] = useState([]);
+  const [loadingTests, setLoadingTests] = useState(true);
+  const [loadingPackages, setLoadingPackages] = useState(true);
   const [query, setQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState("All");
+  const [showAllTests, setShowAllTests] = useState(false);
+  const [pkgPage, setPkgPage] = useState(1);
+
+  const PKG_PER_PAGE = 4;
 
   useEffect(() => {
-    fetchPublicTests().then((d) => setTests(d));
-    fetchPublicPackages().then((d) => setPackages(d));
+    fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
+    fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
   }, []);
 
-  const nav = [
-    ["Home", "/"],
-    ["Tests Menu", "/tests-packages"],
-    ["Health Packages", "/offers"],
-    ["Why Choose Us", "/why-us"],
-    ["About Us", "/about"],
-    ["Timings", "/hours"],
-    ["Contact", "/contact"],
-  ];
+  useEffect(() => {
+    setPkgPage(1);
+  }, [page]);
 
   const config = {
-    tests: ["Diagnostic Tests & Investigation Menu", "Comprehensive directory of 75+ accredited blood, urine, and biochemical tests with standardized reference ranges."],
-    timeline: ["Quality Assurance Timeline", "Milestones, CMC Vellore EQAS participation, and automated analyzer calibration logs."],
-    offers: ["Exclusive Health Packages & Festive Discounts", "Save up to 64% on full-body wellness profiles, senior citizen packages, and diabetic monitoring."],
-    gallery: ["Laboratory & Diagnostic Facility Showcase", "A visual tour of our automated analyzers, phlebotomy lounge, and molecular diagnostic stations in Jind."],
-    about: ["About Delhi Diagnostic Centre", "Founded to bring gold-standard clinical pathology, ethical reporting, and accessible diagnostics to Haryana."],
-    why: ["Why Doctors & Patients Choose Delhi Lab", "Precision diagnostics, certified phlebotomists, tamper-proof QR security, and transparent rates."],
-    map: ["Find Our Laboratory in Jind", `Conveniently located at ${LAB_INFO.address}. Open 7 days a week with wheelchair accessibility.`],
-    contact: ["Contact Diagnostic Support", "Need assistance booking tests, understanding fasting rules, or accessing reports? Reach our team 24x7."],
-    faq: ["Frequently Asked Patient Questions", "Everything you need to know regarding fasting rules, home collection, report turnaround time, and authenticity."],
-    reviews: ["Patient Ratings & Verified Testimonials", "Rated 4.9 out of 5.0 stars by more than 1,480+ patients across Jind, Rohtak, and Delhi-NCR."],
-    hours: ["Centre Operating Hours & Collection Schedule", `${LAB_INFO.hoursWeekday}. Doorstep home collection starts 6:30 AM every morning.`],
-    payments: ["Payment Methods & Official GST Invoices", "Cash on Collection, UPI, Cards, and Net Banking. All bills qualify for Section 80D tax deduction."],
-    pricing: ["LabCare LIS — Software for Diagnostic Centres", "Turnkey pathology management software to operate, scale, and monetize your laboratory."],
+    tests: ["Tests & Prices", "Search by test name or category. Prices shown are per test. Home collection is available for most tests.", "lp-tests-inner", "lp-tests-heading"],
+    timeline: ["Quality Timeline", "Milestones, EQAS proficiency participation, and automated analyzer calibration logs.", "lp-info-inner", "lp-info-heading"],
+    offers: ["Health Packages", "Fixed-price wellness profiles with home sample collection. Save up to 64% compared to individual tests.", "", ""],
+    gallery: ["Our Facility", "A look at our automated analyzers, phlebotomy lounge, and diagnostic stations in Jind.", "lp-info-inner", "lp-info-heading"],
+    about: ["About Us", "Ethical clinical pathology, transparent rates, and accurate reporting for families across Jind and Haryana.", "lp-info-inner", "lp-info-heading"],
+    why: ["Why Choose Us", "Calibrated instrumentation, certified phlebotomists, QR-verified digital reports, and honest pricing.", "lp-info-inner", "lp-info-heading"],
+    map: ["Visit & Contact", `Conveniently located at ${LAB_INFO.address}. Open 7 days a week with easy access.`, "lp-contact-inner", "lp-contact-heading"],
+    contact: ["Visit & Contact", "Need help booking a test, fasting instructions, or accessing a report? Reach our desk anytime.", "lp-contact-inner", "lp-contact-heading"],
+    faq: ["Patient FAQs", "Quick answers on fasting rules, home collection, report turnaround time, and QR verification.", "lp-info-inner", "lp-info-heading"],
+    reviews: ["Patient Reviews", "Rated 4.9 out of 5.0 stars by 1,480+ patients across Jind, Rohtak, and Delhi-NCR.", "lp-info-inner", "lp-info-heading"],
+    hours: ["Timings & Hours", `${LAB_INFO.hoursWeekday}. Doorstep home collection starts 6:30 AM every morning.`, "lp-info-inner", "lp-info-heading"],
+    payments: ["Payments & GST Bills", "Cash, UPI, Cards, and Net Banking. Official invoices qualify for Section 80D deduction.", "lp-info-inner", "lp-info-heading"],
+    pricing: ["LabCare LIS", "Turnkey pathology management software to operate and scale your diagnostic centre.", "lp-info-inner", "lp-info-heading"],
   };
 
-  const [title, description] = config[page] || config.about;
+  const [title, description, innerTone, headingTone] = config[page] || config.about;
 
   const filteredTests = tests.filter((t) => {
     const matchesQ = `${t.name || ""} ${t.category || ""} ${t.code || ""}`.toLowerCase().includes(query.toLowerCase());
@@ -2113,158 +2192,257 @@ function PublicInfoPage({ page }) {
     return matchesQ && matchesC;
   });
 
+  const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
+  const totalPkgPages = Math.max(1, Math.ceil(packages.length / PKG_PER_PAGE));
+  const safePkgPage = Math.min(pkgPage, totalPkgPages);
+  const pkgStart = (safePkgPage - 1) * PKG_PER_PAGE;
+  const visiblePackages = packages.slice(pkgStart, pkgStart + PKG_PER_PAGE);
+
   const renderContent = () => {
     if (page === "tests") {
       return (
         <>
-          <div className="home-test-search" style={{ margin: "20px 0 16px" }}>
-            <Search size={18} />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tests by name, organ or category..."
-            />
-            <span>{filteredTests.length} available</span>
+          <div className="lp-search-wrap lp-sub-search-wrap">
+            <label htmlFor="sub-test-search" className="lp-search-label">Search tests</label>
+            <div className="lp-search-box lp-tests-search-box lp-sub-search-box">
+              <Search size={18} aria-hidden="true" />
+              <input
+                id="sub-test-search"
+                type="search"
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setShowAllTests(false); }}
+                placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
+                autoComplete="off"
+              />
+              <span className="lp-search-count">{filteredTests.length} tests</span>
+            </div>
           </div>
 
-          <div className="category-filter-bar">
+          <div className="lp-cat-pills" role="tablist" aria-label="Filter tests by category">
             {["All", "Hematology", "Biochemistry", "Diabetes", "Endocrinology", "Serology", "Clinical Pathology"].map((c) => (
               <button
                 key={c}
-                className={`category-filter-btn ${selectedCat === c ? "active" : ""}`}
-                onClick={() => setSelectedCat(c)}
+                type="button"
+                role="tab"
+                aria-selected={selectedCat === c}
+                className={`lp-cat-pill ${selectedCat === c ? "active" : ""}`}
+                onClick={() => { setSelectedCat(c); setShowAllTests(false); }}
               >
                 {c}
               </button>
             ))}
           </div>
 
-          <div className="dl-card-grid">
-            {filteredTests.map((t) => (
-              <article className="dl-card" key={t.id}>
-                <span className="dl-card-icon">
-                  <FlaskConical />
-                </span>
-                <small>{t.category || "LAB TEST"} · {t.code}</small>
-                <h3>{t.name}</h3>
-                <p>
-                  {t.sampleType ? `Sample: ${t.sampleType}` : "Diagnostic blood test"}
-                  {t.turnaroundHours ? ` · ${t.turnaroundHours}h TAT` : ""}
-                  {t.preparation ? ` · ${t.preparation}` : ""}
-                </p>
-                <div className="dl-card-foot">
-                  <b>₹{Number(t.price || 0).toFixed(2)}</b>
-                  <button onClick={() => navigate("/book")}>Book Now</button>
+          {loadingTests ? (
+            <CircularLoader size={26} />
+          ) : filteredTests.length === 0 ? (
+            <p className="lp-empty">
+              {query ? `No tests found for "${query}".` : "No tests available in this category."}
+            </p>
+          ) : (
+            <>
+              <div className={`lp-tests-table-card ${showAllTests ? "is-expanded" : ""}`}>
+                <table className="lp-test-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Test name</th>
+                      <th scope="col">Sample</th>
+                      <th scope="col">Fasting</th>
+                      <th scope="col">Report time</th>
+                      <th scope="col">Price</th>
+                      <th scope="col"><span className="lp-sr-only">Book</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleTests.map((test) => (
+                      <tr key={test.id}>
+                        <td>
+                          <strong>{test.name}</strong>
+                          {test.category && <span className="lp-test-cat">{test.category}</span>}
+                        </td>
+                        <td>{test.sampleType || "Blood"}</td>
+                        <td>{test.preparation || "—"}</td>
+                        <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
+                        <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
+                        <td>
+                          <button
+                            className="lp-btn-table"
+                            onClick={() => navigate("/book")}
+                          >
+                            Book
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {filteredTests.length > 6 && (
+                <div className="lp-section-more-row">
+                  <button
+                    type="button"
+                    className="lp-btn-outline lp-show-more"
+                    onClick={() => setShowAllTests((v) => !v)}
+                  >
+                    {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
+                  </button>
+                  {showAllTests && (
+                    <span className="lp-slide-hint">Scroll inside the table to view all ↓</span>
+                  )}
                 </div>
-              </article>
-            ))}
-          </div>
+              )}
+            </>
+          )}
         </>
       );
     }
 
     if (page === "offers") {
       return (
-        <div>
-          {/* Active Promo Codes Bar */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16, marginBottom: 28 }}>
-            <div style={{ background: "#ecfdf5", border: "1px dashed #10b981", borderRadius: 12, padding: 16 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#059669", letterSpacing: 0.5 }}>COUPON CODE</span>
-              <h3 style={{ margin: "4px 0", color: "#065f46" }}>HEALTH20</h3>
-              <p style={{ margin: 0, fontSize: 12, color: "#047857" }}>Flat 20% off on all routine biochemical profiles &amp; tests above ₹500.</p>
+        <>
+          <div className="lp-promo-grid">
+            <div className="lp-promo-card is-mint">
+              <span className="lp-promo-kicker">COUPON CODE</span>
+              <strong>HEALTH20</strong>
+              <p>Flat 20% off on routine biochemical profiles above ₹500.</p>
             </div>
-            <div style={{ background: "#eff6ff", border: "1px dashed #3b82f6", borderRadius: 12, padding: 16 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#2563eb", letterSpacing: 0.5 }}>SUNDAY SPECIAL</span>
-              <h3 style={{ margin: "4px 0", color: "#1e40af" }}>SENIOR50</h3>
-              <p style={{ margin: 0, fontSize: 12, color: "#1d4ed8" }}>50% discount on Senior Citizen Wellness packages every Sunday morning.</p>
+            <div className="lp-promo-card is-blue">
+              <span className="lp-promo-kicker">SUNDAY SPECIAL</span>
+              <strong>SENIOR50</strong>
+              <p>50% discount on Senior Citizen Wellness packages every Sunday.</p>
             </div>
-            <div style={{ background: "#fef3c7", border: "1px dashed #f59e0b", borderRadius: 12, padding: 16 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#d97706", letterSpacing: 0.5 }}>FREE HOME PICKUP</span>
-              <h3 style={{ margin: "4px 0", color: "#92400e" }}>ZERO DELIVERY FEE</h3>
-              <p style={{ margin: 0, fontSize: 12, color: "#78350f" }}>Home sample collection charges 100% waived for all orders above ₹500.</p>
+            <div className="lp-promo-card is-amber">
+              <span className="lp-promo-kicker">FREE HOME PICKUP</span>
+              <strong>₹0 DELIVERY</strong>
+              <p>Home sample collection fee waived on all orders above ₹500.</p>
             </div>
           </div>
 
-          <div className="packages-grid">
-            {packages.map((pkg) => (
-              <article key={pkg.id} className="package-card highlight">
-                <span className="package-badge">{pkg.badge}</span>
-                <div className="package-header">
-                  <h3>{pkg.name}</h3>
-                  <p className="package-tagline">{pkg.tagline}</p>
-                </div>
-                <div className="package-price-row">
-                  <span className="package-price-current">₹{pkg.price}</span>
-                  <span className="package-price-orig">₹{pkg.originalPrice}</span>
-                  <span className="package-save-pill">Save {pkg.savingPercent}%</span>
-                </div>
-                <div className="package-tests-list">
-                  <div className="package-tests-title">Included Investigation Parameters:</div>
-                  <div className="package-tests-tags">
-                    {(pkg.testsIncluded || []).map((t, i) => (
-                      <span key={i} className="package-test-pill">✓ {t}</span>
+          {loadingPackages ? (
+            <CircularLoader size={26} />
+          ) : packages.length === 0 ? (
+            <p className="lp-empty">Packages will be listed here once added by the lab.</p>
+          ) : (
+            <>
+              <div className="lp-pkg-grid">
+                {visiblePackages.map((pkg) => (
+                  <article key={pkg.id} className="lp-pkg-card">
+                    <div className="lp-pkg-top">
+                      <h3>{pkg.name}</h3>
+                      <span className="lp-pkg-price">₹{pkg.price}</span>
+                    </div>
+                    {pkg.originalPrice && Number(pkg.originalPrice) > Number(pkg.price) && (
+                      <div className="lp-pkg-saving-row">
+                        <span className="lp-pkg-mrp">₹{pkg.originalPrice}</span>
+                        {pkg.savingPercent && <span className="lp-pkg-save-pill">Save {pkg.savingPercent}%</span>}
+                      </div>
+                    )}
+                    {(pkg.testsIncluded || []).length > 0 && (
+                      <ul className="lp-pkg-tests">
+                        {(pkg.testsIncluded || []).map((t, i) => (
+                          <li key={i}>{t}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {pkg.turnaroundHours && (
+                      <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
+                    )}
+                    <button
+                      className="lp-btn-primary lp-pkg-btn"
+                      onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
+                    >
+                      Book this package
+                    </button>
+                  </article>
+                ))}
+              </div>
+              {totalPkgPages > 1 && (
+                <div className="lp-pagination" aria-label="Health packages pagination">
+                  <span className="lp-page-info">
+                    Showing {pkgStart + 1}–{Math.min(pkgStart + PKG_PER_PAGE, packages.length)} of {packages.length}
+                  </span>
+                  <div className="lp-page-controls">
+                    <button
+                      type="button"
+                      className="lp-page-btn"
+                      onClick={() => setPkgPage((p) => Math.max(1, p - 1))}
+                      disabled={safePkgPage === 1}
+                    >
+                      ← Prev
+                    </button>
+                    {Array.from({ length: totalPkgPages }, (_, i) => i + 1).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
+                        onClick={() => setPkgPage(n)}
+                      >
+                        {n}
+                      </button>
                     ))}
+                    <button
+                      type="button"
+                      className="lp-page-btn"
+                      onClick={() => setPkgPage((p) => Math.min(totalPkgPages, p + 1))}
+                      disabled={safePkgPage === totalPkgPages}
+                    >
+                      Next →
+                    </button>
                   </div>
                 </div>
-                <button className="package-book-btn" onClick={() => navigate("/book", { state: { packageId: pkg.id } })}>
-                  Book Package with Home Pickup →
-                </button>
-              </article>
-            ))}
-          </div>
-        </div>
+              )}
+            </>
+          )}
+        </>
       );
     }
 
     if (page === "reviews") {
       return (
         <div>
-          {/* Summary Scorecard */}
-          <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 14, padding: 24, display: "flex", gap: 32, alignItems: "center", flexWrap: "wrap", marginBottom: 28 }}>
-            <div style={{ textAlign: "center", minWidth: 140 }}>
-              <div style={{ fontSize: 48, fontWeight: 800, color: "#0f2b46", lineHeight: 1 }}>4.9</div>
-              <div style={{ display: "flex", justifyContent: "center", color: "#f59e0b", margin: "6px 0" }}>
+          <div className="lp-info-card-clean lp-review-summary">
+            <div className="lp-review-score">
+              <div className="lp-review-num">4.9</div>
+              <div className="lp-review-stars">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={18} fill="#f59e0b" />
+                  <Star key={i} size={18} fill="#f59e0b" color="#f59e0b" />
                 ))}
               </div>
-              <small style={{ color: "#64748b" }}>1,480+ Google &amp; Practo Ratings</small>
+              <small>1,480+ Google &amp; Practo Ratings</small>
             </div>
-            <div style={{ flex: 1, minWidth: 240, borderLeft: "1px solid #e2e8f0", paddingLeft: 24 }}>
+            <div className="lp-review-bars">
               {[
                 ["5 Star", "94%"],
                 ["4 Star", "5%"],
                 ["3 Star", "1%"],
               ].map(([star, pct]) => (
-                <div key={star} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 6, fontSize: 13 }}>
-                  <span style={{ width: 50, color: "#475569" }}>{star}</span>
-                  <div style={{ flex: 1, height: 8, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-                    <div style={{ width: pct, height: "100%", background: "#f59e0b", borderRadius: 4 }} />
+                <div key={star} className="lp-review-bar-row">
+                  <span>{star}</span>
+                  <div className="lp-review-track">
+                    <div className="lp-review-fill" style={{ width: pct }} />
                   </div>
-                  <span style={{ width: 40, textAlign: "right", color: "#64748b" }}>{pct}</span>
+                  <span className="lp-review-pct">{pct}</span>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="packages-grid">
+          <div className="lp-pkg-grid">
             {VERIFIED_REVIEWS.map((rev) => (
-              <article key={rev.id} className="package-card">
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+              <article key={rev.id} className="lp-pkg-card">
+                <div className="lp-pkg-top">
                   <div>
-                    <b style={{ fontSize: 15, color: "#0f2b46" }}>{rev.name}</b>
-                    <div style={{ fontSize: 12, color: "#64748b" }}>{rev.location} · {rev.date}</div>
+                    <h3 style={{ fontSize: 15 }}>{rev.name}</h3>
+                    <span className="lp-test-cat">{rev.location} · {rev.date}</span>
                   </div>
                   <div style={{ display: "flex", color: "#f59e0b" }}>
                     {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} size={15} fill="#f59e0b" />
+                      <Star key={i} size={14} fill="#f59e0b" color="#f59e0b" />
                     ))}
                   </div>
                 </div>
-                <div style={{ background: "#f8fafc", padding: "4px 8px", borderRadius: 4, fontSize: 11, color: "#087f8c", fontWeight: 700, marginBottom: 10 }}>
-                  ✓ {rev.test}
-                </div>
-                <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, margin: 0 }}>
+                <span className="lp-pkg-save-pill" style={{ alignSelf: "flex-start" }}>✓ {rev.test}</span>
+                <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>
                   "{rev.comment}"
                 </p>
               </article>
@@ -2276,15 +2454,12 @@ function PublicInfoPage({ page }) {
 
     if (page === "gallery") {
       return (
-        <div className="dl-card-grid">
+        <div className="lp-pkg-grid">
           {GALLERY_DATA.map((item, idx) => (
-            <article className="dl-card" key={idx}>
-              <span className="dl-card-icon" style={{ background: "#e0f2fe", color: "#0284c7" }}>
-                <FlaskConical />
-              </span>
-              <small style={{ color: "#087f8c", fontWeight: 700 }}>{item.category}</small>
-              <h3 style={{ margin: "6px 0 10px", fontSize: 16 }}>{item.title}</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
+            <article className="lp-pkg-card" key={idx}>
+              <span className="lp-promo-kicker" style={{ color: "#0f5c63" }}>{item.category}</span>
+              <h3 style={{ margin: 0, fontSize: 17, color: "#17232b" }}>{item.title}</h3>
+              <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>
                 {item.specs}
               </p>
             </article>
@@ -2295,29 +2470,27 @@ function PublicInfoPage({ page }) {
 
     if (page === "hours") {
       return (
-        <div className="dl-info-grid">
-          <article className="dl-info-card">
-            <h3>
-              <Clock3 /> Centre Walk-In &amp; Home Sample Timings
-            </h3>
-            {[
-              ["Monday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
-              ["Tuesday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
-              ["Wednesday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
-              ["Thursday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
-              ["Friday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
-              ["Saturday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
-              ["Sunday", "7:00 AM – 2:00 PM (Special Sunday Senior Health Camps)"],
-            ].map(([day, time]) => (
-              <div className="dl-row" key={day} style={{ padding: "10px 0" }}>
-                <b>{day}</b>
-                <span style={{ color: "#087f8c", fontWeight: 600 }}>{time}</span>
-              </div>
-            ))}
-            <p className="dl-note" style={{ marginTop: 16 }}>
-              💡 Samples collected before 11:30 AM are verified and reported by 6:00 PM the same evening.
-            </p>
-          </article>
+        <div className="lp-info-card-clean">
+          <h3 className="lp-card-title-row">
+            <Clock3 size={20} /> Centre Walk-In &amp; Home Sample Timings
+          </h3>
+          {[
+            ["Monday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
+            ["Tuesday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
+            ["Wednesday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
+            ["Thursday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
+            ["Friday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
+            ["Saturday", "6:30 AM – 8:30 PM (Home collection 6:30 AM onwards)"],
+            ["Sunday", "7:00 AM – 2:00 PM (Special Sunday Senior Health Camps)"],
+          ].map(([day, time]) => (
+            <div className="dl-row" key={day} style={{ padding: "11px 0" }}>
+              <b>{day}</b>
+              <span style={{ color: "#0f5c63", fontWeight: 600 }}>{time}</span>
+            </div>
+          ))}
+          <p className="lp-pkg-meta" style={{ marginTop: 16 }}>
+            Samples collected before 11:30 AM are verified and reported by 6:00 PM the same evening.
+          </p>
         </div>
       );
     }
@@ -2325,28 +2498,24 @@ function PublicInfoPage({ page }) {
     if (page === "payments") {
       return (
         <div>
-          <div className="dl-card-grid">
+          <div className="lp-pkg-grid">
             {[
               ["UPI / QR Code", "Google Pay, PhonePe, Paytm, BHIM with zero transaction surcharges.", "Instant Receipt"],
-              ["Credit & Debit Cards", "Visa, MasterCard, RuPay, Maestro accepted at centre and on portable phlebotomy POS.", "Digital Slip"],
-              ["Cash on Sample Collection", "Pay cash directly to our phlebotomist at your doorstep upon sample handover.", "Token Receipt"],
-              ["Net Banking & IMPS", "Direct bank transfer for corporate executive checkups and family bundles.", "Tax Invoice"],
+              ["Credit & Debit Cards", "Visa, MasterCard, RuPay, Maestro accepted at centre and on portable POS.", "Digital Slip"],
+              ["Cash on Sample Collection", "Pay cash directly to our phlebotomist upon sample handover.", "Token Receipt"],
+              ["Net Banking & IMPS", "Direct bank transfer for corporate checkups and family bundles.", "Tax Invoice"],
             ].map(([mode, desc, badge]) => (
-              <article className="dl-card" key={mode}>
-                <span className="dl-card-icon">
-                  <CreditCard />
-                </span>
-                <small style={{ color: "#059669", fontWeight: 700 }}>{badge}</small>
-                <h3>{mode}</h3>
-                <p>{desc}</p>
+              <article className="lp-pkg-card" key={mode}>
+                <span className="lp-pkg-save-pill" style={{ alignSelf: "flex-start" }}>{badge}</span>
+                <h3 style={{ margin: 0, fontSize: 17, color: "#17232b" }}>{mode}</h3>
+                <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>{desc}</p>
               </article>
             ))}
           </div>
-
-          <div style={{ marginTop: 24, background: "#ecfdf5", border: "1px solid #10b981", borderRadius: 12, padding: 20 }}>
+          <div className="lp-info-card-clean" style={{ marginTop: 22, background: "#ecfdf5" }}>
             <h4 style={{ margin: "0 0 6px", color: "#065f46" }}>Medical Insurance &amp; Section 80D Income Tax Claims</h4>
-            <p style={{ margin: 0, fontSize: 13, color: "#047857", lineHeight: 1.5 }}>
-              All invoices issued by Delhi Diagnostic Centre carry our official GSTIN (06AAACD1234F1Z5) and HSN/SAC Code 999312. Preventive health checkups up to ₹5,000 are deductible from taxable income under Section 80D of the Income Tax Act.
+            <p style={{ margin: 0, fontSize: 13.5, color: "#047857", lineHeight: 1.55 }}>
+              All invoices carry our official GSTIN ({LAB_INFO.gstin}) and HSN/SAC Code 999312. Preventive health checkups up to ₹5,000 are deductible under Section 80D.
             </p>
           </div>
         </div>
@@ -2355,11 +2524,11 @@ function PublicInfoPage({ page }) {
 
     if (page === "faq") {
       return (
-        <div className="dl-info-card">
+        <div className="lp-info-card-clean">
           {FAQ_DATA.map(({ q, a }) => (
-            <details className="dl-faq" key={q} style={{ padding: "14px 0", borderBottom: "1px solid #edf2f7" }}>
+            <details className="dl-faq" key={q} style={{ padding: "14px 0", borderBottom: "1px solid #e2e8f0" }}>
               <summary style={{ fontWeight: 700, color: "#0f2b46", cursor: "pointer" }}>{q}</summary>
-              <p style={{ margin: "10px 0 0", color: "#475569", lineHeight: 1.5, fontSize: 13 }}>{a}</p>
+              <p style={{ margin: "10px 0 0", color: "#475569", lineHeight: 1.55, fontSize: 13.5 }}>{a}</p>
             </details>
           ))}
         </div>
@@ -2368,7 +2537,7 @@ function PublicInfoPage({ page }) {
 
     if (page === "why") {
       return (
-        <div className="dl-card-grid">
+        <div className="lp-pkg-grid">
           {[
             ["NABL Calibrated Instrumentation", "All automated biochemistry, cell counting, and immunoassay machines are calibrated daily using certified multi-level controls."],
             ["Zero-Error Barcode Tracking", "Every blood tube is labeled with a patient barcode sticker at the bedside, eliminating sample misidentification."],
@@ -2377,12 +2546,10 @@ function PublicInfoPage({ page }) {
             ["AI-Assisted Clinical Insights", "Plain-English explanations help patients understand their findings and prepare informed questions for their doctor."],
             ["Transparent Honest Pricing", "No hidden phlebotomy fees or surprise charges. Free home pickup on all orders above ₹500."],
           ].map(([head, p]) => (
-            <article className="dl-card" key={head}>
-              <span className="dl-card-icon" style={{ background: "#ecfdf5", color: "#059669" }}>
-                <CheckCircle2 />
-              </span>
-              <h3>{head}</h3>
-              <p>{p}</p>
+            <article className="lp-pkg-card" key={head}>
+              <CheckCircle2 size={22} color="#0f5c63" />
+              <h3 style={{ margin: 0, fontSize: 17, color: "#17232b" }}>{head}</h3>
+              <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>{p}</p>
             </article>
           ))}
         </div>
@@ -2391,53 +2558,56 @@ function PublicInfoPage({ page }) {
 
     if (page === "contact" || page === "map") {
       return (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24 }}>
-          <article className="dl-info-card">
-            <h3>
-              <MapPin /> {LAB_INFO.fullName}
+        <div className="lp-contact-grid-2">
+          <article className="lp-contact-card">
+            <h3 className="lp-card-title-row">
+              <MapPin size={20} /> {LAB_INFO.fullName}
             </h3>
-            <p style={{ fontSize: 14, color: "#334155", lineHeight: 1.6 }}>
+            <p className="lp-contact-address">
               {LAB_INFO.address}
               <br />
               <strong>Landmark:</strong> Near Bal Bhawan, Rani Talab
             </p>
-            <div style={{ margin: "16px 0", display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
-              <div>📞 <strong>Phone Helpline:</strong> {LAB_INFO.phone}</div>
-              <div>💬 <strong>WhatsApp Desk:</strong> +91 93068 48671</div>
-              <div>✉️ <strong>Reports Email:</strong> {LAB_INFO.reportsEmail}</div>
-              <div>🕒 <strong>Timings:</strong> {LAB_INFO.hoursWeekday}</div>
+            <div className="lp-contact-meta-list">
+              <div><Phone size={15} /> <strong>Phone:</strong> <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a></div>
+              <div><MessageCircle size={15} /> <strong>WhatsApp:</strong> +91 93068 48671</div>
+              <div><Mail size={15} /> <strong>Email:</strong> {LAB_INFO.reportsEmail}</div>
+              <div><Clock3 size={15} /> <strong>Mon–Sat:</strong> 6:30 AM – 8:30 PM</div>
+              <div><Clock3 size={15} /> <strong>Sunday:</strong> 7:00 AM – 2:00 PM</div>
             </div>
             <a
-              className="btn primary"
+              className="lp-btn-primary"
               href="https://www.google.com/maps/search/?api=1&query=Delhi+Laboratory+Shop+No+25+Gohana+Road+Jind+Haryana+126102"
               target="_blank"
               rel="noopener noreferrer"
-              style={{ display: "inline-flex", gap: 8, alignItems: "center" }}
+              style={{ marginTop: "auto", justifyContent: "center" }}
             >
-              Get Directions in Google Maps <ExternalLink size={14} />
+              Open in Google Maps <ExternalLink size={15} />
             </a>
           </article>
 
-          <article className="dl-info-card">
-            <h3>
-              <MessageCircle /> Quick Inquiry &amp; Home Pickup Request
+          <article className="lp-contact-card">
+            <h3 className="lp-card-title-row">
+              <MessageCircle size={20} /> Quick Booking &amp; Support
             </h3>
-            <p style={{ fontSize: 13, color: "#64748b" }}>
-              Prefer to book via phone or WhatsApp? Click below to immediately initiate a direct chat with our reception coordinator.
+            <p className="lp-contact-address">
+              Prefer booking over phone or WhatsApp? Reach our reception desk directly or schedule your home sample collection online in under a minute.
             </p>
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 20 }}>
+            <div className="lp-contact-actions">
               <a
-                className="btn"
-                style={{ background: "#25d366", color: "#fff", display: "flex", justifyContent: "center", gap: 8, fontWeight: 700 }}
+                className="lp-btn-whatsapp"
                 href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%2C%20I%20want%20to%20inquire%20about%20tests%20at%20Delhi%20Lab`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MessageCircle size={18} /> Chat Directly on WhatsApp
+                <MessageCircle size={18} /> Chat on WhatsApp
               </a>
-              <button className="btn secondary" onClick={() => navigate("/book")}>
-                <CalendarDays size={16} /> Book Online Appointment
+              <button className="lp-btn-primary" style={{ justifyContent: "center" }} onClick={() => navigate("/book")}>
+                <CalendarDays size={16} /> Book Home Collection
               </button>
+              <a className="lp-btn-outline" style={{ justifyContent: "center" }} href={`tel:${LAB_INFO.phoneClean}`}>
+                <Phone size={16} /> Call {LAB_INFO.phone}
+              </a>
             </div>
           </article>
         </div>
@@ -2446,18 +2616,18 @@ function PublicInfoPage({ page }) {
 
     if (page === "timeline") {
       return (
-        <div className="dl-info-card">
+        <div className="lp-info-card-clean">
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {[
               ["November 2026", "Digital Health Portal 2.0 Launch", "Added instant QR-code report authentication, patient health trends, and online Razorpay/UPI gateway."],
               ["October 2026", "Bio-Rad EQAS Gold Certification", "Successfully achieved >99% proficiency score in clinical chemistry and hematology quality trials."],
               ["August 2026", "High-Throughput Sysmex Analyzer", "Upgraded 5-part laser cell counter reducing routine CBC turnaround time to under 4 hours."],
               ["March 2026", "Cold-Chain Fleet Expansion", "Equipped all home phlebotomists with digital temperature loggers preserving sample integrity."],
-            ].map(([date, title, desc]) => (
-              <div key={title} style={{ borderLeft: "3px solid #087f8c", paddingLeft: 16 }}>
-                <small style={{ color: "#087f8c", fontWeight: 800 }}>{date}</small>
-                <h4 style={{ margin: "4px 0", color: "#0f2b46" }}>{title}</h4>
-                <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>{desc}</p>
+            ].map(([date, heading, desc]) => (
+              <div key={heading} style={{ borderLeft: "3px solid #0f5c63", paddingLeft: 16 }}>
+                <small style={{ color: "#0f5c63", fontWeight: 700 }}>{date}</small>
+                <h4 style={{ margin: "4px 0", color: "#0f2b46" }}>{heading}</h4>
+                <p style={{ margin: 0, fontSize: 13.5, color: "#475569" }}>{desc}</p>
               </div>
             ))}
           </div>
@@ -2465,28 +2635,27 @@ function PublicInfoPage({ page }) {
       );
     }
 
-    // Default About page
     return (
-      <div className="dl-info-card">
+      <div className="lp-info-card-clean">
         <h3 style={{ color: "#0f2b46", marginTop: 0 }}>Mission &amp; Clinical Values</h3>
-        <p style={{ color: "#475569", lineHeight: 1.6 }}>
+        <p style={{ color: "#475569", lineHeight: 1.65 }}>
           Founded in Jind, Haryana, {LAB_INFO.fullName} is dedicated to making ethical, highly accurate, and accessible diagnostic healthcare available to every family.
         </p>
-        <p style={{ color: "#475569", lineHeight: 1.6 }}>
+        <p style={{ color: "#475569", lineHeight: 1.65 }}>
           Led by Senior Consultant Pathologist {LAB_INFO.pathologist} ({LAB_INFO.pathologistReg}), our centre integrates automated clinical biochemistry, digital hematology, and patient-first phlebotomy services.
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginTop: 24 }}>
-          <div style={{ background: "#f8fafc", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-            <b style={{ fontSize: 18, color: "#087f8c" }}>45,000+</b>
-            <div style={{ fontSize: 12, color: "#64748b" }}>Patients Served</div>
+        <div className="lp-about-stats">
+          <div className="lp-about-stat">
+            <b>45,000+</b>
+            <span>Patients Served</span>
           </div>
-          <div style={{ background: "#f8fafc", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-            <b style={{ fontSize: 18, color: "#087f8c" }}>75+</b>
-            <div style={{ fontSize: 12, color: "#64748b" }}>Automated Tests</div>
+          <div className="lp-about-stat">
+            <b>75+</b>
+            <span>Automated Tests</span>
           </div>
-          <div style={{ background: "#f8fafc", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-            <b style={{ fontSize: 18, color: "#087f8c" }}>4.9★</b>
-            <div style={{ fontSize: 12, color: "#64748b" }}>Google Review Score</div>
+          <div className="lp-about-stat">
+            <b>4.9★</b>
+            <span>Google Review Score</span>
           </div>
         </div>
       </div>
@@ -2494,77 +2663,28 @@ function PublicInfoPage({ page }) {
   };
 
   return (
-    <div className="public-home dl-public-page">
-      <div className="home-topline">
-        <div className="home-container home-topline-inner">
-          <span>
-            <Clock3 size={14} /> Diagnostic care made easier
-          </span>
-          <span>
-            {LAB_INFO.name} · Patient Support · Test Booking · Online Reports
-          </span>
-        </div>
-      </div>
+    <div className="lp-root">
+      <LpHeader active={page} />
 
-      <header className="home-header">
-        <div className="home-container home-nav">
-          <a className="home-logo" href="/">
-            <span className="home-logo-icon">
-              <Activity size={25} />
-            </span>
-            <span>
-              <strong>{LAB_INFO.name}</strong>
-              <small>DIAGNOSTIC CENTRE</small>
-            </span>
-          </a>
-
-          <nav className="home-links">
-            {nav.map(([label, path]) => (
-              <a
-                className={path === `/${page}` ? "active" : ""}
-                href={path}
-                key={path}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="home-nav-actions">
-            {token && user?.role !== "PATIENT" ? (
-              <button className="home-login" onClick={() => navigate("/")}>
-                Staff Dashboard →
-              </button>
-            ) : token && user?.role === "PATIENT" ? (
-              <button className="home-login" onClick={() => navigate("/")}>
-                My Portal →
-              </button>
-            ) : (
-              <button className="home-login" onClick={() => navigate("/login")}>
-                Sign In
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="dl-page-main">
-        <div className="home-container">
-          <div className="dl-breadcrumb">
+      <main className="lp-page-main">
+        <div className="lp-container">
+          <nav className="lp-breadcrumb" aria-label="Breadcrumb">
             <a href="/">Home</a>
             <span>›</span>
-            {title}
+            <span>{title}</span>
+          </nav>
+
+          <div className={`lp-pkg-inner ${innerTone}`}>
+            <div className="lp-pkg-inner-head">
+              <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
+              <p className="lp-section-sub">{description}</p>
+            </div>
+            {renderContent()}
           </div>
-          <div className="dl-page-heading">
-            <div className="home-kicker">{LAB_INFO.name.toUpperCase()} · PATIENT CARE</div>
-            <h1>{title}</h1>
-            <p>{description}</p>
-          </div>
-          {renderContent()}
         </div>
       </main>
 
-      <SiteFooter />
+      <LpFooter />
     </div>
   );
 }
@@ -7959,8 +8079,11 @@ function Login({ onLogin, token }) {
   }
 
   return (
-    <div className="login-screen" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20 }}>
-      <div className="login-card" style={{ maxWidth: 440, width: "100%" }}>
+    <div className="lp-root">
+      <LpHeader active="login" />
+      <main className="lp-login-main">
+        <div className="lp-login-inner">
+          <div className="login-card lp-login-card">
         <div className="brandmark big" style={{ margin: "0 auto 12px" }}>
           <Activity />
         </div>
@@ -8246,7 +8369,10 @@ function Login({ onLogin, token }) {
             ← Back to Home
           </button>
         </div>
-      </div>
+          </div>
+        </div>
+      </main>
+      <LpFooter />
     </div>
   );
 }
