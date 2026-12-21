@@ -4484,6 +4484,9 @@ tbody tr:last-child td {
   margin-bottom: 0;
   color: #334155;
 }
+.lp-pkg-inner-head .lp-pkg-heading:last-child {
+  margin-bottom: 0;
+}
 .lp-pkg-heading {
   font-family: "Dancing Script", cursive;
   font-size: 46px;

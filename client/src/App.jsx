@@ -1315,7 +1315,6 @@ function HomePage() {
             <div className="lp-pkg-inner">
               <div className="lp-pkg-inner-head">
                 <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
-                <p className="lp-section-sub">Each package includes a fixed set of tests. Ask our staff if you are unsure which one is right for you.</p>
               </div>
             </div>
             {loadingPackages ? (
