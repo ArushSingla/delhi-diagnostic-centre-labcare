@@ -4565,14 +4565,57 @@ tbody tr:last-child td {
   border-bottom: none;
 }
 
-/* ── Vertical package slider (fixed height on Show more) ── */
-.lp-pkg-grid.is-expanded {
-  max-height: 460px;
-  overflow-y: auto;
-  padding: 4px 8px 6px 2px;
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: #64748b transparent;
+/* ── Health Packages Pagination ── */
+.lp-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(147, 197, 253, 0.7);
+}
+.lp-page-info {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+}
+.lp-page-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lp-page-btn {
+  border: 1.5px solid #111827;
+  background: #ffffff;
+  color: #111827;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.lp-page-btn.num {
+  min-width: 36px;
+  padding: 7px 10px;
+}
+.lp-page-btn:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+.lp-page-btn.active {
+  background: #111827;
+  color: #ffffff;
+}
+.lp-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .lp-pagination {
+    justify-content: center;
+  }
 }
 .lp-section-more-row {
   display: flex;

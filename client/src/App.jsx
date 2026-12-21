@@ -1067,9 +1067,10 @@ function HomePage() {
   const [loadingTests, setLoadingTests] = useState(true);
   const [loadingPackages, setLoadingPackages] = useState(true);
   const [showAllTests, setShowAllTests] = useState(false);
-  const [showAllPackages, setShowAllPackages] = useState(false);
+  const [pkgPage, setPkgPage] = useState(1);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const pkgSliderRef = useRef(null);
+
+  const PKG_PER_PAGE = 4;
 
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
@@ -1081,7 +1082,10 @@ function HomePage() {
   );
 
   const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
-  const visiblePackages = showAllPackages ? packages : packages.slice(0, 4);
+  const totalPkgPages = Math.max(1, Math.ceil(packages.length / PKG_PER_PAGE));
+  const safePkgPage = Math.min(pkgPage, totalPkgPages);
+  const pkgStart = (safePkgPage - 1) * PKG_PER_PAGE;
+  const visiblePackages = packages.slice(pkgStart, pkgStart + PKG_PER_PAGE);
 
   return (
     <div className="lp-root">
@@ -1224,10 +1228,7 @@ function HomePage() {
                 <p className="lp-empty">Packages will be listed here once added by the lab.</p>
               ) : (
                 <>
-                  <div
-                    ref={pkgSliderRef}
-                    className={`lp-pkg-grid ${showAllPackages ? "is-expanded" : ""}`}
-                  >
+                  <div className="lp-pkg-grid">
                     {visiblePackages.map((pkg) => (
                       <article key={pkg.id} className="lp-pkg-card">
                         <div className="lp-pkg-top">
@@ -1253,21 +1254,39 @@ function HomePage() {
                       </article>
                     ))}
                   </div>
-                  {packages.length > 4 && (
-                    <div className="lp-section-more-row">
-                      <button
-                        type="button"
-                        className="lp-btn-outline lp-show-more"
-                        onClick={() => {
-                          setShowAllPackages((v) => !v);
-                          if (pkgSliderRef.current) pkgSliderRef.current.scrollTop = 0;
-                        }}
-                      >
-                        {showAllPackages ? "Show fewer" : `Show all ${packages.length} packages`}
-                      </button>
-                      {showAllPackages && (
-                        <span className="lp-slide-hint">Scroll down to view all ↓</span>
-                      )}
+                  {totalPkgPages > 1 && (
+                    <div className="lp-pagination" aria-label="Health packages pagination">
+                      <span className="lp-page-info">
+                        Showing {pkgStart + 1}–{Math.min(pkgStart + PKG_PER_PAGE, packages.length)} of {packages.length}
+                      </span>
+                      <div className="lp-page-controls">
+                        <button
+                          type="button"
+                          className="lp-page-btn"
+                          onClick={() => setPkgPage((p) => Math.max(1, p - 1))}
+                          disabled={safePkgPage === 1}
+                        >
+                          ← Prev
+                        </button>
+                        {Array.from({ length: totalPkgPages }, (_, i) => i + 1).map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
+                            onClick={() => setPkgPage(n)}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="lp-page-btn"
+                          onClick={() => setPkgPage((p) => Math.min(totalPkgPages, p + 1))}
+                          disabled={safePkgPage === totalPkgPages}
+                        >
+                          Next →
+                        </button>
+                      </div>
                     </div>
                   )}
                 </>
