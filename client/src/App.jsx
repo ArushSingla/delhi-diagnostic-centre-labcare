@@ -1505,8 +1505,15 @@ function HomePage() {
           <div className="lp-container lp-narrow">
             <h2 className="lp-section-heading">Our pathologist</h2>
             <div className="lp-path-card">
-              <div className="lp-path-avatar" aria-hidden="true">
-                <Stethoscope size={32} />
+              <div className="lp-path-photo" aria-label={LAB_INFO.pathologist}>
+                {LAB_INFO.pathologistPhoto ? (
+                  <img src={LAB_INFO.pathologistPhoto} alt={LAB_INFO.pathologist} />
+                ) : (
+                  <div className="lp-path-photo-placeholder">
+                    <Stethoscope size={38} aria-hidden="true" />
+                    <span>Doctor Photo</span>
+                  </div>
+                )}
               </div>
               <div className="lp-path-info">
                 <strong>{LAB_INFO.pathologist}</strong>

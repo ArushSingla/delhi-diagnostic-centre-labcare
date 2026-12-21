@@ -16,6 +16,7 @@ export const LAB_INFO = {
   hoursSunday: "Sunday: 7:00 AM – 2:00 PM (Home Collection Active)",
   pathologist: "Dr. S. K. Sharma, MBBS, MD (Pathology)",
   pathologistReg: "MCI-49210 (Consultant Pathologist, Ex-AIIMS)",
+  pathologistPhoto: "", // Save photo as public/pathologist.jpg and set "/pathologist.jpg"
   technologist: "Pooja Verma, M.Sc (MLT)",
 };
 
