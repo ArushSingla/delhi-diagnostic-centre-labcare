@@ -1070,6 +1070,25 @@ function HeroPhotoSlider() {
 // ----------------------------------------------------
 // Shared Minimal Header & Rich Footer (lp-*)
 // ----------------------------------------------------
+function GoogleMapsLogo({ size = 16 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      style={{ flexShrink: 0, display: "inline-block", verticalAlign: "middle" }}
+    >
+      <path fill="#1A73E8" d="M12 2C8.13 2 5 5.13 5 9c0 1.74.5 3.37 1.41 4.84.95 1.54 2.2 2.86 3.16 4.4.47.75.81 1.45 1.17 2.26.26.55.47 1.5 1.26 1.5s1-.95 1.26-1.5c.36-.81.7-1.51 1.17-2.26.96-1.53 2.21-2.85 3.16-4.4C18.5 12.37 19 10.74 19 9c0-3.87-3.13-7-7-7z" />
+      <path fill="#EA4335" d="M12 2C8.13 2 5 5.13 5 9c0 1.16.29 2.26.8 3.24l6.2-6.24V2z" />
+      <path fill="#4285F4" d="M12 2v4l6.2 6.24C18.71 11.26 19 10.16 19 9c0-3.87-3.13-7-7-7z" />
+      <path fill="#FBBC04" d="M5.8 12.24c.18.35.39.69.61 1.03L12 18.85V12l-6.2.24z" />
+      <path fill="#34A853" d="M12 12v6.85l5.59-5.58c.22-.34.43-.68.61-1.03L12 12z" />
+      <circle fill="#FFFFFF" cx="12" cy="9" r="2.75" />
+    </svg>
+  );
+}
+
 function LpHeader({ active = "" }) {
   const navigate = useNavigate();
   const { token, user } = useApp() || {};
@@ -1185,9 +1204,10 @@ function LpFooter() {
               href="https://www.google.com/maps/search/?api=1&query=Delhi+Laboratory+Shop+No+25+Gohana+Road+Jind+Haryana+126102"
               target="_blank"
               rel="noopener noreferrer"
-              className="lp-footer-map-link"
+              className="lp-footer-map-link lp-gmaps-inline"
             >
-              Get directions →
+              <GoogleMapsLogo size={16} />
+              <span>Get directions →</span>
             </a>
           </div>
         </div>
@@ -1547,12 +1567,13 @@ function HomePage() {
                   {LAB_INFO.address}
                 </address>
                 <a
-                  className="lp-link"
+                  className="lp-link lp-gmaps-inline"
                   href="https://www.google.com/maps/search/?api=1&query=Delhi+Diagnostic+Centre+Gohana+Road+Jind+Haryana"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Open in Google Maps →
+                  <GoogleMapsLogo size={16} />
+                  <span>Open in Google Maps →</span>
                 </a>
               </div>
               <div className="lp-contact-block">
@@ -2595,13 +2616,15 @@ function PublicInfoPage({ page }) {
               <div><Clock3 size={15} /> <strong>Sunday:</strong> 7:00 AM – 2:00 PM</div>
             </div>
             <a
-              className="lp-btn-primary"
+              className="lp-btn-primary lp-gmaps-inline"
               href="https://www.google.com/maps/search/?api=1&query=Delhi+Laboratory+Shop+No+25+Gohana+Road+Jind+Haryana+126102"
               target="_blank"
               rel="noopener noreferrer"
               style={{ marginTop: "auto", justifyContent: "center" }}
             >
-              Open in Google Maps <ExternalLink size={15} />
+              <GoogleMapsLogo size={18} />
+              <span>Open in Google Maps</span>
+              <ExternalLink size={15} />
             </a>
           </article>
 

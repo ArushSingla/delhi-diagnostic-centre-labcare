@@ -5003,6 +5003,11 @@ tbody tr:last-child td {
   color: #5eead4 !important;
   font-weight: 600;
 }
+.lp-gmaps-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .lp-footer-bottom {
   display: flex;
   align-items: center;
