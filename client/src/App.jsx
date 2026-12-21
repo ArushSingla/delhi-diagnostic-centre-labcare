@@ -7672,6 +7672,7 @@ function Login({ onLogin, token }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleConfig, setGoogleConfig] = useState({ googleEnabled: false, googleClientId: null });
+  const [googleConfigLoading, setGoogleConfigLoading] = useState(true);
   const googleBtnRef = useRef(null);
 
   const isRegister = mode === "register";
@@ -7682,12 +7683,27 @@ function Login({ onLogin, token }) {
   }, [token, navigate]);
 
   useEffect(() => {
-    fetch(API + "/auth/config")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setGoogleConfig(d);
-      })
-      .catch(() => { });
+    let active = true;
+    const loadConfig = async (retries = 1) => {
+      let retrying = false;
+      try {
+        const r = await fetch(API + "/auth/config");
+        if (!r.ok) throw new Error("config fetch failed");
+        const d = await r.json();
+        if (active && d) setGoogleConfig(d);
+      } catch {
+        if (retries > 0 && active) {
+          retrying = true;
+          setTimeout(() => loadConfig(retries - 1), 600);
+        }
+      } finally {
+        if (active && !retrying) setGoogleConfigLoading(false);
+      }
+    };
+    loadConfig();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -8187,7 +8203,11 @@ function Login({ onLogin, token }) {
 
         {(mode === "login" || mode === "register") && (
           <div style={{ marginTop: 8, marginBottom: 4 }}>
-            {googleConfig.googleEnabled ? (
+            {googleConfigLoading ? (
+              <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 44 }}>
+                <span className="lc-spinner" style={{ width: 22, height: 22, borderWidth: 2 }} />
+              </div>
+            ) : googleConfig.googleEnabled ? (
               <div ref={googleBtnRef} style={{ display: "flex", justifyContent: "center", width: "100%", minHeight: 44 }} />
             ) : (
               <div
