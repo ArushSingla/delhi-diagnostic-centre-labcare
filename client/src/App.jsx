@@ -1345,6 +1345,30 @@ function HomePage() {
           </div>
         </section>
 
+        {/* ── Our pathologist ── */}
+        <section className="lp-section lp-section-alt" id="pathologist">
+          <div className="lp-container lp-narrow">
+            <h2 className="lp-section-heading">Our pathologist</h2>
+            <div className="lp-path-card">
+              <div className="lp-path-photo" aria-label={LAB_INFO.pathologist}>
+                {LAB_INFO.pathologistPhoto ? (
+                  <img src={LAB_INFO.pathologistPhoto} alt={LAB_INFO.pathologist} />
+                ) : (
+                  <div className="lp-path-photo-placeholder">
+                    <Stethoscope size={38} aria-hidden="true" />
+                    <span>Doctor Photo</span>
+                  </div>
+                )}
+              </div>
+              <div className="lp-path-info">
+                <strong>{LAB_INFO.pathologist}</strong>
+                <span>{LAB_INFO.pathologistReg}</span>
+                <p>All reports are reviewed and authorised by our consultant pathologist before they are released to patients.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ── Health packages ── */}
         <section className="lp-section" id="packages">
           <div className="lp-container">
@@ -1536,32 +1560,8 @@ function HomePage() {
           </div>
         </section>
 
-        {/* ── Our pathologist ── */}
-        <section className="lp-section lp-section-alt" id="pathologist">
-          <div className="lp-container lp-narrow">
-            <h2 className="lp-section-heading">Our pathologist</h2>
-            <div className="lp-path-card">
-              <div className="lp-path-photo" aria-label={LAB_INFO.pathologist}>
-                {LAB_INFO.pathologistPhoto ? (
-                  <img src={LAB_INFO.pathologistPhoto} alt={LAB_INFO.pathologist} />
-                ) : (
-                  <div className="lp-path-photo-placeholder">
-                    <Stethoscope size={38} aria-hidden="true" />
-                    <span>Doctor Photo</span>
-                  </div>
-                )}
-              </div>
-              <div className="lp-path-info">
-                <strong>{LAB_INFO.pathologist}</strong>
-                <span>{LAB_INFO.pathologistReg}</span>
-                <p>All reports are reviewed and authorised by our consultant pathologist before they are released to patients.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* ── Visit and contact ── */}
-        <section className="lp-section" id="visit">
+        <section className="lp-section lp-section-alt" id="visit">
           <div className="lp-container">
             <h2 className="lp-section-heading">Visit and contact</h2>
             <div className="lp-contact-grid">
