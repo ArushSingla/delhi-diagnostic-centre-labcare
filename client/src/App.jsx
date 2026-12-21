@@ -2752,6 +2752,7 @@ function PublicBooking() {
   });
   const [catalogue, setCatalogue] = useState([]);
   const [packages, setPackages] = useState([]);
+  const [loadingCatalogue, setLoadingCatalogue] = useState(true);
   const [activePackage, setActivePackage] = useState(null);
   const [step, setStep] = useState("details");
   const [paymentMethod, setPaymentMethod] = useState("UPI");
@@ -2772,10 +2773,12 @@ function PublicBooking() {
   }, [user]);
 
   useEffect(() => {
-    fetchPublicTests().then((t) => {
-      if (!t.length) setError("Could not load test list. Please refresh.");
-      setCatalogue(t);
-    });
+    fetchPublicTests()
+      .then((t) => {
+        if (!t.length) setError("Could not load test list. Please refresh.");
+        setCatalogue(t);
+      })
+      .finally(() => setLoadingCatalogue(false));
     fetchPublicPackages().then((p) => setPackages(p));
   }, []);
 
@@ -2951,503 +2954,509 @@ function PublicBooking() {
   );
 
   return (
-    <div className="public-page" style={{ padding: "40px 16px" }}>
-      <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="btn secondary"
-          onClick={() => navigate(token && user ? (user.role === "PATIENT" ? "/" : "/appointments") : "/")}
-          style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
-        >
-          ← Back to {token && user ? (user.role === "PATIENT" ? "My Dashboard" : "Workspace") : "Home"}
-        </button>
-        {token && user && (
-          <span style={{ fontSize: 12, color: "#64748b" }}>
-            Signed in as <b>{user.name}</b>
-          </span>
-        )}
-      </div>
-      <div className="public-brand">
-        <div className="brandmark">
-          <Activity />
-        </div>
-        <b>{LAB_INFO.name}</b>
-        <span>CERTIFIED DIAGNOSTIC APPOINTMENTS</span>
-      </div>
+    <div className="lp-root">
+      <LpHeader active="book" />
 
-      <div className="login-card booking-card dl-booking-flow" style={{ maxWidth: 860, width: "100%" }}>
-        {!done && (
-          <div style={{ marginBottom: 18 }}>
-            <div className="onboard-progress" style={{ marginBottom: 10 }}>
-              <span className="active" />
-              <span className={step === "payment" ? "active" : ""} />
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#64748b" }}>
-              <span style={{ fontWeight: step === "details" ? 700 : 400, color: step === "details" ? "#087f8c" : "#64748b" }}>
-                1. Your details &amp; tests
+      <main className="lp-page-main">
+        <div className="lp-container">
+          <div className="lp-book-top-row">
+            <nav className="lp-breadcrumb" aria-label="Breadcrumb" style={{ marginBottom: 0 }}>
+              <a href="/">Home</a>
+              <span>›</span>
+              <span>Book a Test</span>
+            </nav>
+            {token && user && (
+              <span className="lp-book-signedin">
+                Signed in as <strong>{user.name}</strong>
               </span>
-              <span style={{ fontWeight: step === "payment" ? 700 : 400, color: step === "payment" ? "#087f8c" : "#64748b" }}>
-                2. Confirm &amp; pay
-              </span>
+            )}
+          </div>
+
+          <div className="lp-pkg-inner lp-tests-inner">
+            <div className="lp-pkg-inner-head">
+              <h1 className="lp-section-heading lp-pkg-heading lp-tests-heading">Book a Test</h1>
             </div>
           </div>
-        )}
 
-        {done ? (
-          <div className="booking-success" style={{ textAlign: "center", padding: "24px 12px" }}>
-            <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 12px" }} />
-            <h2 style={{ margin: "0 0 6px", color: "#0f2b46" }}>Booking Confirmed!</h2>
-            <p style={{ color: "#475569", margin: "0 0 16px" }}>{done.message}</p>
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 18, margin: "16px 0" }}>
-              <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.5, color: "#64748b" }}>BOOKING ID</div>
-              <div style={{ fontSize: 26, fontWeight: 800, color: "#087f8c", letterSpacing: 1, marginTop: 2 }}>
-                {done.bookingReference}
-              </div>
-              <div style={{ marginTop: 10, fontSize: 13, color: "#334155" }}>
-                Payment: <strong>{formatPayment(done.paymentMethod)}</strong> ·{" "}
-                <strong style={{ color: done.paymentStatus === "PAID" ? "#059669" : "#d97706" }}>
-                  {formatPayment(done.paymentStatus)}
-                </strong>
-              </div>
-            </div>
-
-            <div style={{ textAlign: "left", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 12, padding: "14px 18px", margin: "14px 0 20px", fontSize: 13, color: "#0f2b46", display: "grid", gap: 6 }}>
-              <b style={{ color: "#0f766e", marginBottom: 2 }}>What happens next?</b>
-              <span>1. Our team calls you briefly to confirm your slot.</span>
-              <span>2. Sample is collected safely at your chosen time.</span>
-              <span>3. Your PDF report arrives directly in your dashboard &amp; phone.</span>
-            </div>
-
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-              {done.appointmentId && token && (
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => openAuthenticatedInvoice(`/appointments/${done.appointmentId}/invoice`)}
-                  style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
-                >
-                  <Printer size={15} /> Download Invoice
-                </button>
-              )}
-              <button className="btn primary" onClick={() => navigate("/")}>
-                Back to {token ? "Dashboard" : "Home"}
+          {!done && (
+            <div className="lp-book-steps" aria-label="Booking progress">
+              <button
+                type="button"
+                className={`lp-book-step-pill ${step === "details" ? "active" : "done"}`}
+                onClick={() => setStep("details")}
+              >
+                <span className="lp-step-num">1</span>
+                <span>Details &amp; Tests</span>
               </button>
+              <span className="lp-step-divider" />
+              <div className={`lp-book-step-pill ${step === "payment" ? "active" : ""}`}>
+                <span className="lp-step-num">2</span>
+                <span>Confirm &amp; Pay</span>
+              </div>
             </div>
-          </div>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (step === "details") {
-                if (!form.fullName || !form.phone || !form.scheduledAt) {
-                  setError("Please fill all required personal & date details");
-                  return;
-                }
-                if (!form.testIds.length) {
-                  setError("Please select at least one test or health package");
-                  return;
-                }
-                setError("");
-                setStep("payment");
-              } else {
-                paymentMethod === "COD" ? submitCod() : startGatewayPayment();
-              }
-            }}
-          >
-            {error && <div className="error" style={{ marginBottom: 16 }}>{error}</div>}
+          )}
 
-            {step === "details" ? (
-              <>
-                {/* Collection Method Toggle */}
-                <div style={{ marginBottom: 20 }}>
-                  <label style={{ display: "block", fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
-                    Sample Collection Preference *
-                  </label>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <button
-                      type="button"
-                      className={`btn ${form.collectionType === "HOME" ? "primary" : "secondary"}`}
-                      style={{ padding: "12px", justifyContent: "center" }}
-                      onClick={() => setForm({ ...form, collectionType: "HOME" })}
-                    >
-                      🏠 Home Sample Collection
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn ${form.collectionType === "CENTRE" ? "primary" : "secondary"}`}
-                      style={{ padding: "12px", justifyContent: "center" }}
-                      onClick={() => setForm({ ...form, collectionType: "CENTRE" })}
-                    >
-                      🏥 Centre Walk-In (Jind)
-                    </button>
-                  </div>
+          {done ? (
+            <div className="lp-book-card lp-book-done">
+              <CheckCircle2 size={50} color="#16a34a" />
+              <h2>Booking Confirmed!</h2>
+              <p className="lp-book-done-msg">{done.message}</p>
+
+              <div className="lp-book-ref-box">
+                <span className="lp-book-ref-label">BOOKING ID</span>
+                <div className="lp-book-ref-code">{done.bookingReference}</div>
+                <div className="lp-book-ref-meta">
+                  Payment: <strong>{formatPayment(done.paymentMethod)}</strong> ·{" "}
+                  <strong style={{ color: done.paymentStatus === "PAID" ? "#15803d" : "#b45309" }}>
+                    {formatPayment(done.paymentStatus)}
+                  </strong>
                 </div>
+              </div>
 
-                <div className="form-grid">
-                  <Field label="Full Patient Name *">
-                    <input
-                      required
-                      placeholder="e.g. Ramesh Kumar"
-                      value={form.fullName}
-                      onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                    />
-                  </Field>
+              <div className="lp-book-next-box">
+                <strong>What happens next?</strong>
+                <span>1. Our reception desk calls briefly to confirm your slot.</span>
+                <span>2. Sample is collected safely at your chosen time.</span>
+                <span>3. Your PDF report arrives directly in your dashboard &amp; phone.</span>
+              </div>
 
-                  <Field label="Contact Phone Number *">
-                    <input
-                      required
-                      type="tel"
-                      inputMode="numeric"
-                      minLength={10}
-                      maxLength={10}
-                      pattern="[0-9]{10}"
-                      onKeyDown={strictPhoneKeyDown}
-                      placeholder="10-digit mobile number"
-                      value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: sanitizePhone(e.target.value) })}
-                    />
-                  </Field>
+              <div className="lp-book-done-actions">
+                {done.appointmentId && token && (
+                  <button
+                    type="button"
+                    className="lp-btn-outline"
+                    onClick={() => openAuthenticatedInvoice(`/appointments/${done.appointmentId}/invoice`)}
+                  >
+                    <Printer size={16} /> Download Invoice
+                  </button>
+                )}
+                <button className="lp-btn-primary" onClick={() => navigate("/")}>
+                  Back to {token ? "Dashboard" : "Home"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (step === "details") {
+                  if (!form.fullName.trim() || !form.phone || !form.scheduledAt) {
+                    setError("Please fill all required patient details and choose a date & time.");
+                    return;
+                  }
+                  if (!PHONE_REGEX.test(form.phone)) {
+                    setError("Phone number must be exactly 10 digits.");
+                    return;
+                  }
+                  if (isHome && !form.address.trim()) {
+                    setError("Please enter your home address for sample collection.");
+                    return;
+                  }
+                  if (!form.testIds.length) {
+                    setError("Please select at least one test or health package.");
+                    return;
+                  }
+                  setError("");
+                  setStep("payment");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                } else {
+                  paymentMethod === "COD" ? submitCod() : startGatewayPayment();
+                }
+              }}
+            >
+              {error && <div className="error" style={{ marginBottom: 18 }}>{error}</div>}
 
-                  <Field label="Email Address (For PDF Reports)">
-                    <input
-                      type="email"
-                      placeholder="patient@gmail.com"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    />
-                  </Field>
-
-                  <Field label="Preferred Date & Time Slot *">
-                    <input
-                      required
-                      type="datetime-local"
-                      value={form.scheduledAt}
-                      onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
-                    />
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                      {[
-                        { label: "Tomorrow 7:00 AM", val: getQuickSlotValue(1, 7, 0) },
-                        { label: "Tomorrow 9:00 AM", val: getQuickSlotValue(1, 9, 0) },
-                        { label: "Tomorrow 11:00 AM", val: getQuickSlotValue(1, 11, 0) },
-                        { label: "Tomorrow 4:00 PM", val: getQuickSlotValue(1, 16, 0) },
-                      ].map((slot) => (
+              {step === "details" ? (
+                <div className="lp-book-layout">
+                  <div className="lp-book-main-col">
+                    {/* 1. Collection Type Card */}
+                    <section className="lp-book-card">
+                      <h2 className="lp-book-card-title">How would you like to give your sample?</h2>
+                      <div className="lp-book-mode-grid">
                         <button
-                          key={slot.label}
                           type="button"
-                          onClick={() => setForm({ ...form, scheduledAt: slot.val })}
-                          style={{
-                            border: form.scheduledAt === slot.val ? "1px solid #087f8c" : "1px solid #cbd5e1",
-                            background: form.scheduledAt === slot.val ? "#f0fdfa" : "#f8fafc",
-                            color: form.scheduledAt === slot.val ? "#0f766e" : "#475569",
-                            borderRadius: 999,
-                            padding: "4px 10px",
-                            fontSize: 11.5,
-                            fontWeight: 600,
-                            cursor: "pointer",
-                          }}
+                          className={`lp-book-mode-btn ${isHome ? "active" : ""}`}
+                          onClick={() => setForm({ ...form, collectionType: "HOME" })}
                         >
-                          {slot.label}
+                          <div className="lp-book-mode-icon"><MapPin size={20} /></div>
+                          <div className="lp-book-mode-text">
+                            <strong>Home Sample Collection</strong>
+                            <span>Phlebotomist visits your doorstep · Free above ₹500</span>
+                          </div>
+                          {isHome && <CheckCircle2 size={18} className="lp-book-mode-check" />}
                         </button>
+
+                        <button
+                          type="button"
+                          className={`lp-book-mode-btn ${!isHome ? "active" : ""}`}
+                          onClick={() => setForm({ ...form, collectionType: "CENTRE" })}
+                        >
+                          <div className="lp-book-mode-icon"><Stethoscope size={20} /></div>
+                          <div className="lp-book-mode-text">
+                            <strong>Centre Visit (Jind)</strong>
+                            <span>Walk in at Gohana Road lab · No pickup fee</span>
+                          </div>
+                          {!isHome && <CheckCircle2 size={18} className="lp-book-mode-check" />}
+                        </button>
+                      </div>
+                    </section>
+
+                    {/* 2. Patient & Schedule Card */}
+                    <section className="lp-book-card">
+                      <h2 className="lp-book-card-title">Patient details &amp; time slot</h2>
+                      <div className="lp-book-form-grid">
+                        <label className="lp-book-field">
+                          <span>Full Patient Name *</span>
+                          <input
+                            required
+                            placeholder="e.g. Ramesh Kumar"
+                            value={form.fullName}
+                            onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                          />
+                        </label>
+
+                        <label className="lp-book-field">
+                          <span>Mobile Number (10 digits) *</span>
+                          <input
+                            required
+                            type="tel"
+                            inputMode="numeric"
+                            minLength={10}
+                            maxLength={10}
+                            pattern="[0-9]{10}"
+                            onKeyDown={strictPhoneKeyDown}
+                            placeholder="9876543210"
+                            value={form.phone}
+                            onChange={(e) => setForm({ ...form, phone: sanitizePhone(e.target.value) })}
+                          />
+                        </label>
+
+                        <label className="lp-book-field">
+                          <span>Email (optional, for PDF reports)</span>
+                          <input
+                            type="email"
+                            placeholder="name@email.com"
+                            value={form.email}
+                            onChange={(e) => setForm({ ...form, email: e.target.value })}
+                          />
+                        </label>
+
+                        <label className="lp-book-field">
+                          <span>Preferred Date &amp; Time *</span>
+                          <input
+                            required
+                            type="datetime-local"
+                            value={form.scheduledAt}
+                            onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
+                          />
+                        </label>
+
+                        <div className="lp-book-field lp-book-span-2">
+                          <span>Quick slots</span>
+                          <div className="lp-book-slot-pills">
+                            {[
+                              { label: "Tomorrow 7:00 AM", val: getQuickSlotValue(1, 7, 0) },
+                              { label: "Tomorrow 9:00 AM", val: getQuickSlotValue(1, 9, 0) },
+                              { label: "Tomorrow 11:00 AM", val: getQuickSlotValue(1, 11, 0) },
+                              { label: "Tomorrow 4:00 PM", val: getQuickSlotValue(1, 16, 0) },
+                            ].map((slot) => (
+                              <button
+                                key={slot.label}
+                                type="button"
+                                className={`lp-cat-pill ${form.scheduledAt === slot.val ? "active" : ""}`}
+                                onClick={() => setForm({ ...form, scheduledAt: slot.val })}
+                              >
+                                {slot.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {isHome ? (
+                          <>
+                            <label className="lp-book-field">
+                              <span>Home Address *</span>
+                              <input
+                                required
+                                placeholder="House No, Street, Sector"
+                                value={form.address}
+                                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                              />
+                            </label>
+                            <label className="lp-book-field">
+                              <span>Nearby Landmark</span>
+                              <input
+                                placeholder="e.g. Near Bal Bhawan"
+                                value={form.landmark}
+                                onChange={(e) => setForm({ ...form, landmark: e.target.value })}
+                              />
+                            </label>
+                          </>
+                        ) : (
+                          <div className="lp-book-centre-note lp-book-span-2">
+                            <MapPin size={18} />
+                            <div>
+                              <strong>{LAB_INFO.fullName}</strong>
+                              <span>{LAB_INFO.address} · {LAB_INFO.hoursWeekday}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </section>
+
+                    {/* 3. Health Packages Quick Select */}
+                    {packages.length > 0 && (
+                      <section className="lp-book-card">
+                        <div className="lp-book-section-head">
+                          <h2 className="lp-book-card-title" style={{ margin: 0 }}>Health Packages (optional)</h2>
+                          <span className="lp-pkg-save-pill">
+                            {activePackage ? `${activePackage.name} selected` : "Save up to 64%"}
+                          </span>
+                        </div>
+                        <div className="lp-book-pkg-grid">
+                          {packages.map((pkg) => {
+                            const isSelected = activePackage?.id === pkg.id;
+                            const pkgTestCount = getTestIdsForPackage(pkg, catalogue).length;
+                            return (
+                              <button
+                                key={pkg.id}
+                                type="button"
+                                className={`lp-book-pkg-btn ${isSelected ? "active" : ""}`}
+                                onClick={() => selectPackage(pkg)}
+                              >
+                                <div className="lp-book-pkg-top">
+                                  <span className="lp-book-pkg-name">{pkg.name}</span>
+                                  {isSelected && <Check size={16} />}
+                                </div>
+                                <div className="lp-book-pkg-meta">
+                                  <strong>₹{pkg.price}</strong>
+                                  <span>{pkgTestCount > 0 ? `${pkgTestCount} tests included` : "Full panel"}</span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* 4. Tests Selection Card */}
+                    <section className="lp-book-card">
+                      <div className="lp-book-section-head">
+                        <h2 className="lp-book-card-title" style={{ margin: 0 }}>Select Tests *</h2>
+                        <div className="lp-search-box lp-tests-search-box lp-book-search">
+                          <Search size={16} aria-hidden="true" />
+                          <input
+                            placeholder="Filter tests..."
+                            value={searchFilter}
+                            onChange={(e) => setSearchFilter(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      {loadingCatalogue ? (
+                        <CircularLoader size={24} />
+                      ) : filteredCatalogue.length === 0 ? (
+                        <p className="lp-empty">No matching tests found.</p>
+                      ) : (
+                        <div className="lp-book-test-list">
+                          {filteredCatalogue.map((t) => {
+                            const isChecked = form.testIds.includes(t.id);
+                            const isPartOfActivePackage = activePackage && packageTestSet.has(t.id);
+                            return (
+                              <label
+                                key={t.id}
+                                className={`lp-book-test-row ${isPartOfActivePackage ? "in-pkg" : isChecked ? "checked" : ""}`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => toggleTest(t.id, e.target.checked)}
+                                />
+                                <div className="lp-book-test-info">
+                                  <div className="lp-book-test-name">
+                                    <strong>{t.name}</strong>
+                                    {isPartOfActivePackage && (
+                                      <span className="lp-pkg-save-pill">Included</span>
+                                    )}
+                                  </div>
+                                  <small>{t.category} · {t.sampleType || "Blood"}</small>
+                                </div>
+                                <div className="lp-book-test-price">
+                                  {isPartOfActivePackage ? (
+                                    <>
+                                      <span className="lp-book-free">FREE</span>
+                                      <s>₹{Number(t.price).toFixed(0)}</s>
+                                    </>
+                                  ) : (
+                                    <strong>₹{Number(t.price).toFixed(0)}</strong>
+                                  )}
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
+                  </div>
+
+                  {/* Sticky Summary Sidebar */}
+                  <aside className="lp-book-summary-col">
+                    <div className="lp-book-card lp-book-summary">
+                      <h2 className="lp-book-card-title">Booking Summary</h2>
+
+                      <div className="lp-book-sum-row">
+                        <span>Collection</span>
+                        <strong>{isHome ? "Home Visit" : "Centre Visit"}</strong>
+                      </div>
+                      <div className="lp-book-sum-row">
+                        <span>Selection</span>
+                        <strong>{activePackage ? activePackage.name : `${selectedTests.length} test(s)`}</strong>
+                      </div>
+
+                      {selectedTests.length > 0 && (
+                        <div className="lp-book-sum-chips">
+                          {selectedTests.slice(0, 6).map((t) => (
+                            <span key={t.id} className="lp-book-chip">{t.name}</span>
+                          ))}
+                          {selectedTests.length > 6 && (
+                            <span className="lp-book-chip muted">+{selectedTests.length - 6} more</span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="lp-book-sum-divider" />
+
+                      {activePackage ? (
+                        <>
+                          <div className="lp-book-sum-row muted">
+                            <span>Individual price</span>
+                            <s>₹{rawSubtotal.toFixed(0)}</s>
+                          </div>
+                          <div className="lp-book-sum-row">
+                            <span>Package price</span>
+                            <strong>₹{Number(activePackage.price).toFixed(0)}</strong>
+                          </div>
+                          {extraTests.length > 0 && (
+                            <div className="lp-book-sum-row">
+                              <span>Extra tests ({extraTests.length})</span>
+                              <strong>+₹{extraTestsPrice.toFixed(0)}</strong>
+                            </div>
+                          )}
+                          {totalSavings > 0 && (
+                            <div className="lp-book-saving-banner">
+                              You save ₹{totalSavings.toFixed(0)} ({Math.round((totalSavings / rawSubtotal) * 100)}% off)
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="lp-book-sum-row">
+                          <span>Tests subtotal</span>
+                          <strong>₹{subtotal.toFixed(0)}</strong>
+                        </div>
+                      )}
+
+                      {isHome && (
+                        <div className="lp-book-sum-row">
+                          <span>Home pickup fee</span>
+                          <strong style={{ color: homeFee === 0 ? "#15803d" : "#0b0f14" }}>
+                            {homeFee === 0 ? "FREE" : "₹100"}
+                          </strong>
+                        </div>
+                      )}
+
+                      <div className="lp-book-sum-total">
+                        <span>Total</span>
+                        <strong>₹{total.toFixed(0)}</strong>
+                      </div>
+
+                      <button type="submit" className="lp-btn-primary lp-pkg-btn">
+                        Continue to Payment →
+                      </button>
+
+                      <p className="lp-book-help">
+                        Need help? Call <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+                      </p>
+                    </div>
+                  </aside>
+                </div>
+              ) : (
+                <div className="lp-book-payment-wrap">
+                  <div className="lp-book-card">
+                    <h2 className="lp-book-card-title">Review your booking</h2>
+                    <div className="lp-book-review-grid">
+                      <div><span>Patient</span><strong>{form.fullName}</strong></div>
+                      <div><span>Phone</span><strong>{form.phone}</strong></div>
+                      <div><span>Schedule</span><strong>{new Date(form.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong></div>
+                      <div><span>Service</span><strong>{isHome ? `Home Collection — ${form.address}` : "Centre Visit — Jind"}</strong></div>
+                    </div>
+                    <div className="lp-book-sum-chips" style={{ marginTop: 14 }}>
+                      {selectedTests.map((t) => (
+                        <span key={t.id} className="lp-book-chip">{t.name}</span>
                       ))}
                     </div>
-                  </Field>
+                    <div className="lp-book-sum-total" style={{ marginTop: 18 }}>
+                      <span>Total Payable</span>
+                      <strong>₹{total.toFixed(0)}</strong>
+                    </div>
+                  </div>
 
-                  {form.collectionType === "HOME" && (
-                    <>
-                      <Field label="Home Address (Street, House No, Sector) *">
+                  <div className="lp-book-card">
+                    <h2 className="lp-book-card-title">Choose payment method</h2>
+                    <div className="lp-book-pay-grid">
+                      <label className={`lp-book-pay-option ${paymentMethod === "UPI" ? "active" : ""}`}>
                         <input
-                          required
-                          placeholder="e.g. H.No 45, Model Town, Jind"
-                          value={form.address}
-                          onChange={(e) => setForm({ ...form, address: e.target.value })}
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "UPI"}
+                          onChange={() => setPaymentMethod("UPI")}
                         />
-                      </Field>
-                      <Field label="Nearby Landmark">
+                        <CreditCard size={20} />
+                        <div>
+                          <strong>Online Payment (UPI, Cards, Net Banking)</strong>
+                          <span>Instant confirmation via secure Razorpay checkout</span>
+                        </div>
+                      </label>
+
+                      <label className={`lp-book-pay-option ${paymentMethod === "COD" ? "active" : ""}`}>
                         <input
-                          placeholder="e.g. Near Shiv Mandir / Bal Bhawan"
-                          value={form.landmark}
-                          onChange={(e) => setForm({ ...form, landmark: e.target.value })}
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "COD"}
+                          onChange={() => setPaymentMethod("COD")}
                         />
-                      </Field>
-                    </>
-                  )}
-                </div>
-
-                {/* Popular Packages Quick Select */}
-                {packages.length > 0 && (
-                  <div style={{ marginTop: 24, marginBottom: 16 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                      <b style={{ fontSize: 14, color: "#0f2b46" }}>⚡ Select Health Package (Auto-Selects All Included Tests)</b>
-                      <small style={{ color: "#087f8c", fontWeight: 700 }}>
-                        {activePackage ? `✓ ${activePackage.name} Selected` : "Save up to 64%"}
-                      </small>
-                    </div>
-                    <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 10 }}>
-                      {packages.map((pkg) => {
-                        const isSelected = activePackage?.id === pkg.id;
-                        const pkgTestCount = getTestIdsForPackage(pkg, catalogue).length;
-                        return (
-                          <button
-                            key={pkg.id}
-                            type="button"
-                            onClick={() => selectPackage(pkg)}
-                            style={{
-                              background: isSelected ? "#087f8c" : "#f8fafc",
-                              color: isSelected ? "#ffffff" : "#0f2b46",
-                              border: isSelected ? "2px solid #065f6b" : "1px solid #cbd5e1",
-                              borderRadius: 10,
-                              padding: "10px 14px",
-                              textAlign: "left",
-                              cursor: "pointer",
-                              flexShrink: 0,
-                              transition: "all 0.15s ease",
-                              minWidth: 220,
-                              boxShadow: isSelected ? "0 4px 12px rgba(8, 127, 140, 0.25)" : "none",
-                            }}
-                          >
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                              <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.5, color: isSelected ? "#e6fffa" : "#087f8c" }}>
-                                {pkg.badge || "PACKAGE"}
-                              </span>
-                              {isSelected ? (
-                                <span style={{ fontSize: 11, fontWeight: 800, background: "#ffffff", color: "#087f8c", padding: "1px 6px", borderRadius: 4 }}>
-                                  ✓ ALL SELECTED
-                                </span>
-                              ) : (
-                                <span style={{ fontSize: 11, color: "#64748b" }}>Click to select</span>
-                              )}
-                            </div>
-                            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{pkg.name}</div>
-                            <div style={{ fontSize: 12, color: isSelected ? "#e6fffa" : "#475569" }}>
-                              <strong style={{ fontSize: 14, color: isSelected ? "#ffffff" : "#087f8c" }}>₹{pkg.price}</strong>
-                              {" · "}
-                              <span>{pkgTestCount > 0 ? `${pkgTestCount} Tests Included` : "Full Panel"}</span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Test Selection Catalogue */}
-                <div style={{ marginTop: 20 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <b style={{ fontSize: 14, color: "#0f2b46" }}>Select Tests / Investigations *</b>
-                    <input
-                      placeholder="Filter test list..."
-                      value={searchFilter}
-                      onChange={(e) => setSearchFilter(e.target.value)}
-                      style={{ padding: "4px 10px", fontSize: 12, borderRadius: 6, border: "1px solid #cbd5e1" }}
-                    />
-                  </div>
-
-                  <div className="test-selection" style={{ maxHeight: 270, overflowY: "auto" }}>
-                    {filteredCatalogue.map((t) => {
-                      const isChecked = form.testIds.includes(t.id);
-                      const isPartOfActivePackage = activePackage && packageTestSet.has(t.id);
-                      return (
-                        <label
-                          key={t.id}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 10,
-                            padding: "9px 12px",
-                            borderBottom: "1px solid #f1f5f9",
-                            background: isPartOfActivePackage ? "#f0fdf4" : isChecked ? "#f8fafc" : "#ffffff",
-                            cursor: "pointer",
-                            transition: "background 0.15s",
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => toggleTest(t.id, e.target.checked)}
-                          />
-                          <span className="test-info" style={{ flex: 1 }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <b style={{ color: isPartOfActivePackage ? "#166534" : "#0f2b46" }}>{t.name}</b>
-                              {isPartOfActivePackage && (
-                                <span style={{ fontSize: 10, fontWeight: 800, background: "#dcfce7", color: "#15803d", padding: "1px 6px", borderRadius: 4 }}>
-                                  ✓ INCLUDED IN PACKAGE
-                                </span>
-                              )}
-                            </div>
-                            <small style={{ color: "#64748b" }}>{t.category} · {t.sampleType}</small>
+                        <Clock3 size={20} />
+                        <div>
+                          <strong>{isHome ? "Cash on Sample Collection" : "Pay at Centre Counter"}</strong>
+                          <span>
+                            {isHome ? "Pay directly to our phlebotomist at your doorstep" : "Pay via Cash, UPI, or Card upon arrival"}
                           </span>
-                          <span className="test-price" style={{ textAlign: "right" }}>
-                            {isPartOfActivePackage ? (
-                              <div>
-                                <span style={{ fontWeight: 800, color: "#16a34a", fontSize: 12 }}>FREE IN PKG</span>
-                                <div style={{ fontSize: 11, textDecoration: "line-through", color: "#94a3b8" }}>
-                                  ₹{Number(t.price).toFixed(2)}
-                                </div>
-                              </div>
-                            ) : (
-                              <strong style={{ fontWeight: 700, color: isChecked ? "#087f8c" : "#475569" }}>
-                                ₹{Number(t.price).toFixed(2)}
-                              </strong>
-                            )}
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Selected Summary Pill Bar */}
-                <div style={{ marginTop: 20, background: "#f8fafc", padding: 16, borderRadius: 12, border: "1px solid #e2e8f0" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ fontSize: 13, color: "#475569" }}>Selection Type:</span>
-                    <strong style={{ color: activePackage ? "#087f8c" : "#334155" }}>
-                      {activePackage ? `Health Package (${activePackage.name})` : "Individual Single Test Selection"}
-                    </strong>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                    <span style={{ fontSize: 13, color: "#475569" }}>Tests Selected:</span>
-                    <strong>{selectedTests.length} tests</strong>
-                  </div>
-
-                  {activePackage ? (
-                    <>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 13, color: "#64748b" }}>
-                        <span>If Booked as Single Tests:</span>
-                        <s style={{ color: "#94a3b8" }}>₹{rawSubtotal.toFixed(2)}</s>
-                      </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 13, color: "#087f8c" }}>
-                        <span>Package Offer Price:</span>
-                        <strong>₹{Number(activePackage.price).toFixed(2)}</strong>
-                      </div>
-                      {extraTests.length > 0 && (
-                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, fontSize: 13, color: "#334155" }}>
-                          <span>Add-on Tests ({extraTests.length}):</span>
-                          <strong>+₹{extraTestsPrice.toFixed(2)}</strong>
                         </div>
-                      )}
-                      {totalSavings > 0 && (
-                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "8px 12px", borderRadius: 8, color: "#065f46" }}>
-                          <span style={{ fontWeight: 700 }}>🎉 Package Profit / Savings:</span>
-                          <strong style={{ fontSize: 14 }}>Save ₹{totalSavings.toFixed(2)} ({Math.round((totalSavings / rawSubtotal) * 100)}% Discount)</strong>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                      <span style={{ fontSize: 13, color: "#475569" }}>Single Tests Total:</span>
-                      <strong>₹{subtotal.toFixed(2)}</strong>
+                      </label>
                     </div>
-                  )}
 
-                  {isHome && (
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, color: homeFee === 0 ? "#059669" : "#334155" }}>
-                      <span style={{ fontSize: 13 }}>Home Collection:</span>
-                      <strong>{homeFee === 0 ? "FREE (Orders > ₹500)" : "₹100.00"}</strong>
-                    </div>
-                  )}
-
-                  <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #cbd5e1", paddingTop: 10, marginTop: 6, fontSize: 17 }}>
-                    <b>Final Amount to Pay:</b>
-                    <b style={{ color: "#087f8c", fontSize: 20 }}>₹{total.toFixed(2)}</b>
-                  </div>
-                </div>
-
-                <div className="form-actions" style={{ marginTop: 20 }}>
-                  <button type="submit" className="btn primary full">
-                    Continue to Payment Options →
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div style={{ background: "#f8fafc", padding: 18, borderRadius: 10, marginBottom: 20 }}>
-                  <h3 style={{ margin: "0 0 10px", color: "#0f2b46" }}>Booking Overview</h3>
-                  <div style={{ fontSize: 13, display: "grid", gap: 6 }}>
-                    <div>Patient: <strong>{form.fullName}</strong> ({form.phone})</div>
-                    <div>Schedule: <strong>{new Date(form.scheduledAt).toLocaleString()}</strong></div>
-                    <div>Service: <strong>{isHome ? `Home Sample Collection (${form.address})` : "Lab Visit (Jind)"}</strong></div>
-                    <div>Tests: <strong>{selectedTests.map((t) => t.name).join(", ")}</strong></div>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: "#087f8c", marginTop: 6 }}>
-                      Total Amount Due: ₹{total.toFixed(2)}
+                    <div className="lp-book-pay-actions">
+                      <button type="button" className="lp-btn-outline" onClick={() => setStep("details")}>
+                        ← Back to Details
+                      </button>
+                      <button type="submit" className="lp-btn-primary" disabled={busy}>
+                        {busy
+                          ? "Processing..."
+                          : paymentMethod === "COD"
+                            ? isHome
+                              ? "Confirm Booking (Cash on Pickup)"
+                              : "Confirm Centre Visit"
+                            : "Pay Now with Razorpay"}
+                      </button>
                     </div>
                   </div>
                 </div>
+              )}
+            </form>
+          )}
+        </div>
+      </main>
 
-                <label style={{ display: "block", fontSize: 14, fontWeight: 700, marginBottom: 10 }}>
-                  Choose Payment Method
-                </label>
-                <div style={{ display: "grid", gap: 10, marginBottom: 20 }}>
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: 14,
-                      border: `2px solid ${paymentMethod === "UPI" ? "#087f8c" : "#e2e8f0"}`,
-                      borderRadius: 10,
-                      cursor: "pointer",
-                      background: paymentMethod === "UPI" ? "#f0fdfa" : "#fff",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      checked={paymentMethod === "UPI"}
-                      onChange={() => setPaymentMethod("UPI")}
-                    />
-                    <div>
-                      <b>Online Payment (UPI, Google Pay, Cards, Net Banking)</b>
-                      <div style={{ fontSize: 12, color: "#64748b" }}>Instant verification via secure Razorpay checkout</div>
-                    </div>
-                  </label>
-
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      padding: 14,
-                      border: `2px solid ${paymentMethod === "COD" ? "#087f8c" : "#e2e8f0"}`,
-                      borderRadius: 10,
-                      cursor: "pointer",
-                      background: paymentMethod === "COD" ? "#f0fdfa" : "#fff",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="payment"
-                      checked={paymentMethod === "COD"}
-                      onChange={() => setPaymentMethod("COD")}
-                    />
-                    <div>
-                      <b>{isHome ? "Cash on Sample Collection (COD)" : "Pay at Centre Counter (Cash / UPI / Card)"}</b>
-                      <div style={{ fontSize: 12, color: "#64748b" }}>
-                        {isHome ? "Pay cash directly to our phlebotomist at your doorstep" : "Pay at the reception counter upon arrival for your lab test"}
-                      </div>
-                    </div>
-                  </label>
-                </div>
-
-                <div className="form-actions">
-                  <button type="button" className="btn secondary" onClick={() => setStep("details")}>
-                    ← Back to Details
-                  </button>
-                  <button type="submit" className="btn primary" disabled={busy}>
-                    {busy
-                      ? "Processing..."
-                      : paymentMethod === "COD"
-                        ? isHome
-                          ? "Confirm Booking (Cash on Pickup)"
-                          : "Confirm Lab Visit Appointment"
-                        : "Pay Now with Razorpay"}
-                  </button>
-                </div>
-              </>
-            )}
-          </form>
-        )}
-      </div>
+      <LpFooter />
     </div>
   );
 }
