@@ -85,6 +85,33 @@ const strictPhoneKeyDown = (e) => {
     e.preventDefault();
   }
 };
+const STATUS_LABELS = {
+  REQUESTED: "Booking Received",
+  CONFIRMED: "Confirmed",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  DRAFT: "Preparing",
+  PROCESSING: "In Lab",
+  SUBMITTED: "Under Review",
+  VERIFIED: "Verified",
+  PUBLISHED: "Ready",
+};
+const PAYMENT_LABELS = {
+  PAID: "Paid",
+  PENDING_COLLECTION: "Pay at Pickup",
+  PENDING_PAYMENT: "Payment Pending",
+  COD: "Cash on Pickup",
+  ONLINE: "Online Payment",
+};
+const formatStatus = (s) => STATUS_LABELS[s] || s || "—";
+const formatPayment = (s) => PAYMENT_LABELS[s] || s || "Pending";
+const getQuickSlotValue = (daysAhead, hour, minute = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(hour, minute, 0, 0);
+  const tzOffset = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - tzOffset).toISOString().slice(0, 16);
+};
 const Ctx = createContext(null);
 const useApp = () => useContext(Ctx);
 
@@ -3007,21 +3034,21 @@ function PublicBooking() {
 
   return (
     <div className="public-page" style={{ padding: "40px 16px" }}>
-      {token && user && (
-        <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(user?.role === "PATIENT" ? "/" : "/appointments")}
-            style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            ← Back to {user?.role === "PATIENT" ? "Patient Dashboard" : "Workspace"}
-          </button>
+      <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={() => navigate(token && user ? (user.role === "PATIENT" ? "/" : "/appointments") : "/")}
+          style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
+        >
+          ← Back to {token && user ? (user.role === "PATIENT" ? "My Dashboard" : "Workspace") : "Home"}
+        </button>
+        {token && user && (
           <span style={{ fontSize: 12, color: "#64748b" }}>
-            Logged in as <b>{user?.name}</b>
+            Signed in as <b>{user.name}</b>
           </span>
-        </div>
-      )}
+        )}
+      </div>
       <div className="public-brand">
         <div className="brandmark">
           <Activity />
@@ -3031,29 +3058,49 @@ function PublicBooking() {
       </div>
 
       <div className="login-card booking-card dl-booking-flow" style={{ maxWidth: 860, width: "100%" }}>
-        <div className="eyebrow">
-          SCHEDULE DIAGNOSTIC SERVICE · {step === "details" ? "STEP 1 OF 2" : "STEP 2 OF 2"}
-        </div>
+        {!done && (
+          <div style={{ marginBottom: 18 }}>
+            <div className="onboard-progress" style={{ marginBottom: 10 }}>
+              <span className="active" />
+              <span className={step === "payment" ? "active" : ""} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "#64748b" }}>
+              <span style={{ fontWeight: step === "details" ? 700 : 400, color: step === "details" ? "#087f8c" : "#64748b" }}>
+                1. Your details &amp; tests
+              </span>
+              <span style={{ fontWeight: step === "payment" ? 700 : 400, color: step === "payment" ? "#087f8c" : "#64748b" }}>
+                2. Confirm &amp; pay
+              </span>
+            </div>
+          </div>
+        )}
 
         {done ? (
           <div className="booking-success" style={{ textAlign: "center", padding: "24px 12px" }}>
             <CheckCircle2 size={48} color="#16a34a" style={{ margin: "0 auto 12px" }} />
-            <h2 style={{ margin: "0 0 6px", color: "#0f2b46" }}>Appointment Confirmed!</h2>
+            <h2 style={{ margin: "0 0 6px", color: "#0f2b46" }}>Booking Confirmed!</h2>
             <p style={{ color: "#475569", margin: "0 0 16px" }}>{done.message}</p>
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 16, margin: "16px 0" }}>
-              <div style={{ fontSize: 13, color: "#64748b" }}>BOOKING REFERENCE</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: "#087f8c", letterSpacing: 1 }}>
+            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 18, margin: "16px 0" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: 0.5, color: "#64748b" }}>BOOKING ID</div>
+              <div style={{ fontSize: 26, fontWeight: 800, color: "#087f8c", letterSpacing: 1, marginTop: 2 }}>
                 {done.bookingReference}
               </div>
-              <div style={{ marginTop: 8, fontSize: 13 }}>
-                Payment Method: <strong>{done.paymentMethod}</strong> · Status:{" "}
+              <div style={{ marginTop: 10, fontSize: 13, color: "#334155" }}>
+                Payment: <strong>{formatPayment(done.paymentMethod)}</strong> ·{" "}
                 <strong style={{ color: done.paymentStatus === "PAID" ? "#059669" : "#d97706" }}>
-                  {done.paymentStatus}
+                  {formatPayment(done.paymentStatus)}
                 </strong>
               </div>
             </div>
 
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 20 }}>
+            <div style={{ textAlign: "left", background: "#f0fdfa", border: "1px solid #99f6e4", borderRadius: 12, padding: "14px 18px", margin: "14px 0 20px", fontSize: 13, color: "#0f2b46", display: "grid", gap: 6 }}>
+              <b style={{ color: "#0f766e", marginBottom: 2 }}>What happens next?</b>
+              <span>1. Our team calls you briefly to confirm your slot.</span>
+              <span>2. Sample is collected safely at your chosen time.</span>
+              <span>3. Your PDF report arrives directly in your dashboard &amp; phone.</span>
+            </div>
+
+            <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
               {done.appointmentId && token && (
                 <button
                   type="button"
@@ -3061,11 +3108,11 @@ function PublicBooking() {
                   onClick={() => openAuthenticatedInvoice(`/appointments/${done.appointmentId}/invoice`)}
                   style={{ display: "inline-flex", gap: 6, alignItems: "center" }}
                 >
-                  <Printer size={15} /> Download Tax Invoice
+                  <Printer size={15} /> Download Invoice
                 </button>
               )}
               <button className="btn primary" onClick={() => navigate("/")}>
-                Return to Home
+                Back to {token ? "Dashboard" : "Home"}
               </button>
             </div>
           </div>
@@ -3159,6 +3206,32 @@ function PublicBooking() {
                       value={form.scheduledAt}
                       onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
                     />
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                      {[
+                        { label: "Tomorrow 7:00 AM", val: getQuickSlotValue(1, 7, 0) },
+                        { label: "Tomorrow 9:00 AM", val: getQuickSlotValue(1, 9, 0) },
+                        { label: "Tomorrow 11:00 AM", val: getQuickSlotValue(1, 11, 0) },
+                        { label: "Tomorrow 4:00 PM", val: getQuickSlotValue(1, 16, 0) },
+                      ].map((slot) => (
+                        <button
+                          key={slot.label}
+                          type="button"
+                          onClick={() => setForm({ ...form, scheduledAt: slot.val })}
+                          style={{
+                            border: form.scheduledAt === slot.val ? "1px solid #087f8c" : "1px solid #cbd5e1",
+                            background: form.scheduledAt === slot.val ? "#f0fdfa" : "#f8fafc",
+                            color: form.scheduledAt === slot.val ? "#0f766e" : "#475569",
+                            borderRadius: 999,
+                            padding: "4px 10px",
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                          }}
+                        >
+                          {slot.label}
+                        </button>
+                      ))}
+                    </div>
                   </Field>
 
                   {form.collectionType === "HOME" && (
@@ -3532,21 +3605,21 @@ function PublicReport() {
 
   return (
     <div className="public-page" style={{ padding: "40px 16px" }}>
-      {authToken && user && (
-        <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => navigate(user?.role === "PATIENT" ? "/" : "/appointments")}
-            style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            ← Back to {user?.role === "PATIENT" ? "Patient Dashboard" : "Workspace"}
-          </button>
+      <div style={{ maxWidth: 860, width: "100%", margin: "0 auto 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <button
+          type="button"
+          className="btn secondary"
+          onClick={() => navigate(authToken && user ? (user.role === "PATIENT" ? "/" : "/appointments") : "/")}
+          style={{ fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
+        >
+          ← Back to {authToken && user ? (user.role === "PATIENT" ? "My Dashboard" : "Workspace") : "Home"}
+        </button>
+        {authToken && user && (
           <span style={{ fontSize: 12, color: "#64748b" }}>
-            Logged in as <b>{user?.name}</b>
+            Signed in as <b>{user.name}</b>
           </span>
-        </div>
-      )}
+        )}
+      </div>
       <div className="public-brand">
         <div className="brandmark">
           <Activity />
@@ -4165,7 +4238,7 @@ function PatientPortal() {
                           {isHomeAppt(nextAppointment) ? "🏠 Home Sample Pickup" : "🏥 Centre Walk-In"}
                         </span>
                         <span className={`status-pill ${nextAppointment.status.toLowerCase()}`} style={{ marginLeft: 8 }}>
-                          {nextAppointment.status}
+                          {formatStatus(nextAppointment.status)}
                         </span>
                       </div>
                       <strong className="pd-price-tag">
@@ -4206,7 +4279,7 @@ function PatientPortal() {
                         <Printer size={13} /> Tax Invoice
                       </button>
                       <span className={`status-pill ${nextAppointment.paymentStatus === "PAID" ? "good" : "warning"}`}>
-                        {nextAppointment.paymentStatus === "PAID" ? "PAID" : "PAYMENT PENDING"}
+                        {formatPayment(nextAppointment.paymentStatus)}
                       </span>
                     </div>
                   </div>
@@ -4547,7 +4620,7 @@ function PatientPortal() {
                         </div>
                       </td>
                       <td>
-                        <span className={`status-pill ${a.status.toLowerCase()}`}>{a.status}</span>
+                        <span className={`status-pill ${a.status.toLowerCase()}`}>{formatStatus(a.status)}</span>
                       </td>
                       <td style={{ maxWidth: 260, whiteSpace: "normal" }}>
                         <div style={{ fontWeight: 600, color: "#0f2b46", fontSize: 13 }}>
@@ -4566,7 +4639,7 @@ function PatientPortal() {
                           ₹{((a.paymentAmountPaise || 0) / 100).toFixed(2)}
                         </div>
                         <span className={`status-pill ${a.paymentStatus === "PAID" ? "good" : "warning"}`} style={{ marginTop: 4 }}>
-                          {a.paymentStatus === "PAID" ? "PAID" : "PENDING"}
+                          {formatPayment(a.paymentStatus)}
                         </span>
                       </td>
                       <td style={{ textAlign: "right" }}>
@@ -8128,7 +8201,7 @@ function Login({ onLogin, token }) {
                   padding: "10px 12px",
                 }}
               >
-                Google Sign-In is ready — add <code>GOOGLE_CLIENT_ID</code> in <code>server/.env</code> (or Vercel Environment Variables) and restart to activate it.
+                Google Sign-In is temporarily unavailable. Please continue with your email below.
               </div>
             )}
             <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "14px 0 12px", color: "#94a3b8", fontSize: 11.5, fontWeight: 600 }}>
@@ -8355,7 +8428,13 @@ function Login({ onLogin, token }) {
         </div>
 
         <div style={{ marginTop: 20, paddingTop: 14, borderTop: "1px solid #edf2f7", fontSize: 12, color: "#94a3b8", textAlign: "center" }}>
-          Authorized patients and laboratory staff only. Contact the lab desk for account access.
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            style={{ background: "none", border: 0, color: "#64748b", fontWeight: 500, cursor: "pointer", fontSize: 12.5 }}
+          >
+            ← Back to Home
+          </button>
         </div>
       </div>
     </div>
