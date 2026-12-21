@@ -5,6 +5,11 @@ import prisma from "../config/db.js";
 import { auth } from "../middleware/auth.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
 import { upload, validateFileMagicBytes } from "../middleware/upload.js";
+import {
+  publicBookingRateLimiter,
+  uploadRateLimiter,
+  aiRateLimiter,
+} from "../middleware/security.js";
 import { communicationService } from "../services/communicationService.js";
 import { pdfService } from "../services/pdfService.js";
 import { pickLeastLoadedTechnician } from "../services/dispatchService.js";
@@ -170,6 +175,7 @@ router.get(
 
 router.post(
   "/appointments",
+  publicBookingRateLimiter,
   asyncRoute(async (req, res) => {
     const patient = await prisma.patient.findUnique({
       where: { userId: req.user.id },
@@ -311,6 +317,7 @@ router.get(
 // ----------------------------------------------------
 router.post(
   "/prescriptions",
+  uploadRateLimiter,
   upload.single("prescription"),
   asyncRoute(async (req, res) => {
     if (!req.file) {
@@ -394,6 +401,7 @@ router.get(
 // ----------------------------------------------------
 router.post(
   "/ai-chat",
+  aiRateLimiter,
   asyncRoute(async (req, res) => {
     const { message } = req.body;
     if (!message?.trim()) return res.status(400).json({ error: "Message cannot be empty" });

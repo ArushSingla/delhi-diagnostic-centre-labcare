@@ -14,7 +14,7 @@ import {
   verifyGoogleSignupTicket,
   REFRESH_COOKIE_NAME,
 } from "../middleware/auth.js";
-import { authRateLimiter } from "../middleware/security.js";
+import { authRateLimiter, passwordResetRateLimiter } from "../middleware/security.js";
 import { asyncRoute } from "../middleware/errorHandler.js";
 import { audit } from "../services/auditService.js";
 import { communicationService } from "../services/communicationService.js";
@@ -458,6 +458,7 @@ router.post(
 // ----------------------------------------------------
 router.post(
   "/refresh",
+  authRateLimiter,
   asyncRoute(async (req, res) => {
     if (!verifyCsrfForCookie(req, res)) return;
 
@@ -598,6 +599,7 @@ router.delete(
 router.post(
   "/resend-verification",
   auth,
+  passwordResetRateLimiter,
   authRateLimiter,
   asyncRoute(async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
@@ -613,6 +615,7 @@ router.post(
 router.post(
   "/verify-email",
   auth,
+  authRateLimiter,
   authRateLimiter,
   asyncRoute(async (req, res) => {
     const { code } = req.body;
@@ -634,7 +637,7 @@ router.post(
 // ----------------------------------------------------
 router.post(
   "/forgot-password",
-  authRateLimiter,
+  passwordResetRateLimiter,
   asyncRoute(async (req, res) => {
     const { email } = req.body;
     if (!email) {
@@ -661,7 +664,7 @@ router.post(
 
 router.post(
   "/reset-password",
-  authRateLimiter,
+  passwordResetRateLimiter,
   asyncRoute(async (req, res) => {
     const { email, code, newPassword } = req.body;
     if (!email || !code || !newPassword) {

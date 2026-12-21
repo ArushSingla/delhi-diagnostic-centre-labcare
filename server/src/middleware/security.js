@@ -129,12 +129,13 @@ export function compressResponse(req, res, next) {
   next();
 }
 
-// General API rate limiter
+// General API rate limiter (excludes lightweight liveness probe)
 export const apiRateLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
   max: config.isProd ? 300 : 1500,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === "/health",
   message: { error: "Too many requests. Please wait a few moments before trying again." },
 });
 
@@ -147,6 +148,15 @@ export const authRateLimiter = rateLimit({
   message: { error: "Too many login attempts. Please wait 15 minutes before trying again." },
 });
 
+// Extra-strict rate limiter for Password Reset endpoints (prevents email/code abuse)
+export const passwordResetRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.isProd ? 10 : 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many password reset requests. Please wait 15 minutes before trying again." },
+});
+
 // Rate limiter for unauthenticated public booking / payment endpoints
 export const publicBookingRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -154,6 +164,15 @@ export const publicBookingRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many booking requests. Please wait a few minutes and try again." },
+});
+
+// Rate limiter for file uploads (prevents storage abuse)
+export const uploadRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.isProd ? 15 : 80,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many file uploads. Please wait 15 minutes before uploading again." },
 });
 
 // Rate limiter for public report PIN / verification attempts (prevents PIN brute force)
@@ -165,11 +184,11 @@ export const publicReportRateLimiter = rateLimit({
   message: { error: "Too many verification attempts. Please try again later." },
 });
 
-// Rate limiter for AI explanation endpoint
+// Rate limiter for AI explanation / assistant endpoints
 export const aiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: config.isProd ? 15 : 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "AI explanation rate limit reached. Please wait before trying again." },
+  message: { error: "AI assistant rate limit reached. Please wait before trying again." },
 });
