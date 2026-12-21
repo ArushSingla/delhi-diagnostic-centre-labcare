@@ -5377,8 +5377,8 @@ tbody tr:last-child td {
   gap: 8px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1.5px solid #cbd5e1;
-  background: #ffffff;
+  border: 0;
+  background: #f1f5f9;
   color: #64748b;
   font-size: 13.5px;
   font-weight: 600;
@@ -5427,19 +5427,36 @@ tbody tr:last-child td {
 .lp-book-main-col {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
   min-width: 0;
+  background: #ffffff;
+  border: 0;
+  border-radius: 16px;
+  padding: 6px 28px;
+  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.1);
 }
 .lp-book-summary-col {
   position: sticky;
   top: 86px;
 }
 .lp-book-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 24px 0;
+  box-shadow: none;
+  border-bottom: 1px solid #eef2f6;
+}
+.lp-book-card:last-child {
+  border-bottom: 0;
+}
+.lp-book-summary,
+.lp-book-done {
   background: #ffffff;
-  border: 1.5px solid #111827;
-  border-radius: 14px;
-  padding: 22px 24px;
-  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.16);
+  border: 0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.1);
 }
 .lp-book-card-title {
   margin: 0 0 16px;
@@ -5464,22 +5481,20 @@ tbody tr:last-child td {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 15px 16px;
   border-radius: 12px;
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
+  border: 0;
+  background: #f4f7f9;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 .lp-book-mode-btn:hover {
-  border-color: #111827;
-  background: #ffffff;
+  background: #e9eff3;
 }
 .lp-book-mode-btn.active {
-  border-color: #111827;
-  background: #f0fdfa;
-  box-shadow: 0 6px 18px -12px rgba(15, 92, 99, 0.35);
+  background: #e6f4f4;
+  box-shadow: none;
 }
 .lp-book-mode-icon {
   width: 40px;
@@ -5535,19 +5550,19 @@ tbody tr:last-child td {
 }
 .lp-book-field input {
   width: 100%;
-  border: 1.5px solid #94a3b8;
-  border-radius: 10px;
-  padding: 11px 13px;
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 12px;
   font-size: 14px;
   color: #0b0f14;
   background: #ffffff;
+  box-shadow: inset 0 -1.5px 0 #cbd5e1;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: box-shadow 0.15s ease, background 0.15s ease;
 }
 .lp-book-field input:focus {
-  border-color: #475569;
-  background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.16);
+  background: #f8fafc;
+  box-shadow: inset 0 -2px 0 #0f5c63;
 }
 .lp-book-slot-pills {
   display: flex;
@@ -5559,7 +5574,7 @@ tbody tr:last-child td {
   align-items: flex-start;
   gap: 10px;
   background: #f0fdfa;
-  border: 1px solid #99f6e4;
+  border: 0;
   border-radius: 10px;
   padding: 12px 14px;
   color: #0f5c63;
@@ -5583,23 +5598,21 @@ tbody tr:last-child td {
   gap: 12px;
 }
 .lp-book-pkg-btn {
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
+  border: 0;
+  background: #f4f7f9;
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease;
 }
 .lp-book-pkg-btn:hover {
-  border-color: #111827;
-  background: #ffffff;
+  background: #e9eff3;
 }
 .lp-book-pkg-btn.active {
-  border-color: #111827;
   background: #111827;
   color: #ffffff;
 }
@@ -5633,20 +5646,23 @@ tbody tr:last-child td {
 .lp-book-search {
   max-width: 240px;
   padding: 0 12px;
-  background: #ffffff;
-  border-color: #94a3b8;
+  background: #f4f7f9;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
 }
 .lp-book-search:focus-within {
-  background: #ffffff;
-  border-color: #475569;
+  background: #eef2f6;
+  box-shadow: none;
 }
 .lp-book-search input {
   padding: 8px 0;
   font-size: 13.5px;
 }
 .lp-book-test-list {
-  border: 1.5px solid #111827;
+  border: 0;
   border-radius: 12px;
+  background: #f8fafc;
   max-height: 300px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -5656,7 +5672,7 @@ tbody tr:last-child td {
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #eef2f6;
   cursor: pointer;
   background: #ffffff;
 }
@@ -5738,9 +5754,9 @@ tbody tr:last-child td {
   font-weight: 600;
   background: #f1f5f9;
   color: #0f2b46;
-  border: 1px solid #cbd5e1;
+  border: 0;
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: 4px 10px;
 }
 .lp-book-chip.muted {
   background: #e2e8f0;
@@ -5748,11 +5764,11 @@ tbody tr:last-child td {
 }
 .lp-book-sum-divider {
   height: 1px;
-  background: #cbd5e1;
+  background: #eef2f6;
 }
 .lp-book-saving-banner {
   background: #ecfdf5;
-  border: 1px solid #86efac;
+  border: 0;
   color: #065f46;
   border-radius: 10px;
   padding: 8px 12px;
@@ -5764,8 +5780,8 @@ tbody tr:last-child td {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-top: 2px solid #111827;
-  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 14px;
   font-size: 16px;
   font-weight: 700;
   color: #0b0f14;
@@ -5789,7 +5805,12 @@ tbody tr:last-child td {
   max-width: 720px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
+  background: #ffffff;
+  border: 0;
+  border-radius: 16px;
+  padding: 6px 28px;
+  box-shadow: 0 8px 28px -14px rgba(15, 23, 42, 0.1);
 }
 .lp-book-review-grid {
   display: grid;
@@ -5798,9 +5819,9 @@ tbody tr:last-child td {
 }
 .lp-book-review-grid div {
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 0;
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -5827,13 +5848,12 @@ tbody tr:last-child td {
   gap: 12px;
   padding: 16px;
   border-radius: 12px;
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
+  border: 0;
+  background: #f4f7f9;
   cursor: pointer;
 }
 .lp-book-pay-option.active {
-  border-color: #111827;
-  background: #f0fdfa;
+  background: #e6f4f4;
 }
 .lp-book-pay-option div {
   display: flex;
@@ -5876,7 +5896,7 @@ tbody tr:last-child td {
 .lp-book-ref-box {
   width: 100%;
   background: #f8fafc;
-  border: 1.5px solid #111827;
+  border: 0;
   border-radius: 12px;
   padding: 18px;
   margin-top: 6px;
@@ -5902,7 +5922,7 @@ tbody tr:last-child td {
   width: 100%;
   text-align: left;
   background: #f0fdfa;
-  border: 1px solid #99f6e4;
+  border: 0;
   border-radius: 12px;
   padding: 14px 18px;
   display: grid;
@@ -5931,8 +5951,16 @@ tbody tr:last-child td {
   .lp-book-review-grid {
     grid-template-columns: 1fr;
   }
+  .lp-book-main-col,
+  .lp-book-payment-wrap {
+    padding: 4px 18px;
+  }
   .lp-book-card {
-    padding: 18px 16px;
+    padding: 18px 0;
+  }
+  .lp-book-summary,
+  .lp-book-done {
+    padding: 20px 18px;
   }
   .lp-book-search {
     max-width: 100%;
