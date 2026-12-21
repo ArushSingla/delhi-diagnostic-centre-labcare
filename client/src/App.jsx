@@ -2619,7 +2619,7 @@ function PublicInfoPage({ page }) {
       const allReviews = [...userFeedbacks, ...VERIFIED_REVIEWS];
       return (
         <>
-          <div className="lp-pkg-grid">
+          <div className="lp-why-list">
             {[
               ["NABL Calibrated Instrumentation", "All automated biochemistry, cell counting, and immunoassay machines are calibrated daily using certified multi-level controls."],
               ["Zero-Error Barcode Tracking", "Every blood tube is labeled with a patient barcode sticker at the bedside, eliminating sample misidentification."],
@@ -2628,17 +2628,19 @@ function PublicInfoPage({ page }) {
               ["AI-Assisted Clinical Insights", "Plain-English explanations help patients understand their findings and prepare informed questions for their doctor."],
               ["Transparent Honest Pricing", "No hidden phlebotomy fees or surprise charges. Free home pickup on all orders above ₹500."],
             ].map(([head, p]) => (
-              <article className="lp-pkg-card" key={head}>
-                <CheckCircle2 size={22} color="#0f5c63" />
-                <h3 style={{ margin: 0, fontSize: 17, color: "#17232b" }}>{head}</h3>
-                <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>{p}</p>
-              </article>
+              <div className="lp-why-item" key={head}>
+                <CheckCircle2 size={20} color="#0f5c63" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div>
+                  <h3>{head}</h3>
+                  <p>{p}</p>
+                </div>
+              </div>
             ))}
           </div>
 
           <section className="lp-fb-section" id="feedback">
             <div className="lp-fb-grid">
-              <div className="lp-info-card-clean">
+              <div className="lp-fb-form-wrap">
                 <h2 className="lp-section-heading" style={{ marginBottom: 6 }}>Share Your Feedback</h2>
                 <p style={{ margin: "0 0 18px", fontSize: 14, color: "#475569" }}>
                   Visited us or booked a home sample collection? Let us know how your experience was.
