@@ -2770,6 +2770,8 @@ function PublicBooking() {
   const [paymentMethod, setPaymentMethod] = useState("UPI");
   const [done, setDone] = useState(null);
   const [copiedId, setCopiedId] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locMsg, setLocMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
@@ -2982,6 +2984,65 @@ function PublicBooking() {
       setError(e.message);
       setBusy(false);
     }
+  }
+
+  function handleUseCurrentLocation() {
+    setLocMsg("");
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setLocMsg("Location not supported on this browser. Please type your address.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const r = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=en`,
+          );
+          if (!r.ok) throw new Error("lookup failed");
+          const data = await r.json();
+          const a = data?.address || {};
+          const parts = [
+            a.house_number,
+            a.road || a.street,
+            a.neighbourhood || a.suburb || a.residential,
+            a.city || a.town || a.village || a.county,
+            a.state,
+            a.postcode,
+          ].filter(Boolean);
+          const resolved = parts.length ? parts.join(", ") : data?.display_name || "";
+          const near = a.amenity || a.suburb || a.neighbourhood || "";
+          if (resolved) {
+            setForm((prev) => ({
+              ...prev,
+              address: resolved,
+              landmark: prev.landmark || (near && !resolved.startsWith(near) ? near : prev.landmark),
+            }));
+            setLocMsg("Location added. Please add house/flat number if needed.");
+          } else {
+            throw new Error("empty address");
+          }
+        } catch {
+          setForm((prev) => ({
+            ...prev,
+            address: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`,
+          }));
+          setLocMsg("Coordinates added. Please type your house number & street.");
+        } finally {
+          setLocating(false);
+        }
+      },
+      (geoErr) => {
+        setLocating(false);
+        if (geoErr?.code === 1) {
+          setLocMsg("Location permission denied. Please type your address.");
+        } else {
+          setLocMsg("Could not detect location. Please type your address.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
   }
 
   const filteredCatalogue = catalogue.filter((t) =>
@@ -3259,16 +3320,45 @@ function PublicBooking() {
 
                         {isHome ? (
                           <>
-                            <label className="lp-book-field">
-                              <span>Home Address *</span>
+                            <div className="lp-book-field lp-book-span-2">
+                              <div className="lp-addr-label-row">
+                                <span>Home Address *</span>
+                                <div className="lp-addr-actions">
+                                  {user?.address && (
+                                    <button
+                                      type="button"
+                                      className="lp-loc-btn"
+                                      onClick={() => {
+                                        setForm((prev) => ({ ...prev, address: user.address }));
+                                        setLocMsg("Saved address filled.");
+                                      }}
+                                    >
+                                      Use saved address
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="lp-loc-btn is-primary"
+                                    onClick={handleUseCurrentLocation}
+                                    disabled={locating}
+                                  >
+                                    <MapPin size={13} />
+                                    {locating ? "Detecting..." : "Use current location"}
+                                  </button>
+                                </div>
+                              </div>
                               <input
                                 required
                                 placeholder="House No, Street, Sector"
                                 value={form.address}
-                                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                                onChange={(e) => {
+                                  setForm({ ...form, address: e.target.value });
+                                  if (locMsg) setLocMsg("");
+                                }}
                               />
-                            </label>
-                            <label className="lp-book-field">
+                              {locMsg && <small className="lp-loc-msg">{locMsg}</small>}
+                            </div>
+                            <label className="lp-book-field lp-book-span-2">
                               <span>Nearby Landmark</span>
                               <input
                                 placeholder="e.g. Near Bal Bhawan"
