@@ -4102,6 +4102,63 @@ function PublicReport() {
 }
 
 // ----------------------------------------------------
+function CompactTestList({ requestedTests = [], notes = "" }) {
+  const [expanded, setExpanded] = useState(false);
+  const rawNotes = String(notes || "");
+  const pkgMatch = rawNotes.match(/\[Package:\s*([^\]]+)\]/i);
+  const pkgName = pkgMatch ? pkgMatch[1].trim() : "";
+  const cleanNote = rawNotes
+    .replace(/\[(?:CENTRE VISIT|HOME PICKUP|Home Sample Pickup)\]/gi, "")
+    .replace(/\[Home Collection at:[^\]]*\]/gi, "")
+    .replace(/\[Package:[^\]]*\]/gi, "")
+    .replace(/\[BARCODE:[^\]]*\]/gi, "")
+    .replace(/\[SPECIMEN_STATUS:[^\]]*\]/gi, "")
+    .trim();
+
+  const names = (requestedTests || [])
+    .map((i) => i?.test?.name)
+    .filter(Boolean);
+
+  if (!names.length) {
+    return (
+      <div className="ctl-wrap">
+        {pkgName && <span className="ctl-pkg-tag">{pkgName}</span>}
+        <span className="ctl-empty">Diagnostic consultation</span>
+        {cleanNote && <div className="ctl-note">{cleanNote}</div>}
+      </div>
+    );
+  }
+
+  const LIMIT = 2;
+  const hiddenCount = Math.max(0, names.length - LIMIT);
+  const shown = expanded ? names : names.slice(0, LIMIT);
+
+  return (
+    <div className="ctl-wrap">
+      {pkgName && <span className="ctl-pkg-tag">{pkgName}</span>}
+      <div className={`ctl-list ${expanded ? "is-expanded" : ""}`}>
+        {shown.map((name, idx) => (
+          <div key={idx} className="ctl-item">
+            {name}
+          </div>
+        ))}
+      </div>
+      {hiddenCount > 0 && (
+        <div className="ctl-actions">
+          <button
+            type="button"
+            className="ctl-toggle"
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded ? "Show less" : `+${hiddenCount} more (${names.length} tests)`}
+          </button>
+        </div>
+      )}
+      {cleanNote && <div className="ctl-note">{cleanNote}</div>}
+    </div>
+  );
+}
+
 // Patient Portal Component (Trends & Invoices)
 // ----------------------------------------------------
 function PatientPortal() {
@@ -4983,17 +5040,8 @@ function PatientPortal() {
                       <td>
                         <span className={`status-pill ${a.status.toLowerCase()}`}>{formatStatus(a.status)}</span>
                       </td>
-                      <td style={{ maxWidth: 260, whiteSpace: "normal" }}>
-                        <div style={{ fontWeight: 600, color: "#0f2b46", fontSize: 13 }}>
-                          {a.requestedTests?.length
-                            ? a.requestedTests.map((i) => i.test?.name).join(", ")
-                            : "Diagnostic Consultation"}
-                        </div>
-                        {a.notes ? (
-                          <div style={{ color: "#64748b", fontSize: 11.5, marginTop: 3 }}>
-                            {a.notes}
-                          </div>
-                        ) : null}
+                      <td style={{ maxWidth: 280, whiteSpace: "normal" }}>
+                        <CompactTestList requestedTests={a.requestedTests} notes={a.notes} />
                       </td>
                       <td>
                         <div style={{ fontWeight: 800, color: "#0f2b46", fontSize: 13.5 }}>
@@ -7115,9 +7163,9 @@ function Appointments() {
               <tr>
                 <th style={{ width: "20%" }}>PATIENT</th>
                 <th style={{ width: "18%" }}>SCHEDULE &amp; TYPE</th>
-                <th style={{ width: "22%" }}>TESTS / REMARKS</th>
+                <th style={{ width: "24%" }}>TESTS / REMARKS</th>
                 <th style={{ width: "14%" }}>PAYMENT</th>
-                <th style={{ width: "14%" }}>ASSIGNED TECH</th>
+                <th style={{ width: "14%" }}>ASSIGNED MEMBER</th>
                 <th style={{ width: "12%" }}>STATUS &amp; ACTIONS</th>
               </tr>
             </thead>
@@ -7148,17 +7196,8 @@ function Appointments() {
                       </div>
                     )}
                   </td>
-                  <td style={{ maxWidth: 220, whiteSpace: "normal" }}>
-                    <div style={{ fontWeight: 600, color: "#0f2b46", fontSize: 12.5, lineHeight: 1.4 }}>
-                      {a.requestedTests?.length
-                        ? a.requestedTests.map((i) => i.test.name).join(", ")
-                        : "Diagnostic consultation"}
-                    </div>
-                    {a.notes ? (
-                      <div style={{ fontStyle: "italic", color: "#64748b", fontSize: 11.5, marginTop: 4 }}>
-                        "{a.notes}"
-                      </div>
-                    ) : null}
+                  <td style={{ maxWidth: 280, whiteSpace: "normal" }}>
+                    <CompactTestList requestedTests={a.requestedTests} notes={a.notes} />
                   </td>
                   <td>
                     <div style={{ fontWeight: 800, color: "#0f2b46", fontSize: 14 }}>
