@@ -2814,3 +2814,222 @@ footer span {
     margin-left: 0;
   }
 }
+
+/* ============================================================
+   Google New-Patient 3-Step Onboarding Wizard (.onboard-*)
+   ============================================================ */
+.onboard-card {
+  max-width: 500px !important;
+  width: 100%;
+  padding: 28px 30px !important;
+  text-align: left !important;
+}
+.onboard-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.onboard-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: #087f8c;
+  margin-bottom: 2px;
+}
+.onboard-top h1 {
+  margin: 0 !important;
+  font-size: 21px !important;
+  font-weight: 800;
+  color: #0f2b46;
+  text-align: left !important;
+}
+.onboard-google-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 18px;
+}
+.onboard-google-chip img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.onboard-google-chip small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #047857;
+}
+.onboard-google-chip b {
+  display: block;
+  font-size: 13px;
+  color: #065f46;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.onboard-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.onboard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.onboard-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1.5px solid #cbd5e1;
+}
+.onboard-step.active {
+  color: #087f8c;
+}
+.onboard-step.active .onboard-step-dot {
+  background: #087f8c;
+  color: #ffffff;
+  border-color: #087f8c;
+  box-shadow: 0 0 0 4px rgba(8, 127, 140, 0.14);
+}
+.onboard-step.done {
+  color: #059669;
+}
+.onboard-step.done .onboard-step-dot {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+}
+.onboard-step-line {
+  flex: 1;
+  height: 2px;
+  background: #e2e8f0;
+  border-radius: 2px;
+}
+.onboard-step-line.done {
+  background: #059669;
+}
+.onboard-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.onboard-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.onboard-gender-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.onboard-gender-btn {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.onboard-gender-btn:hover {
+  border-color: #087f8c;
+  color: #087f8c;
+}
+.onboard-gender-btn.active {
+  background: #f0fdfa;
+  border-color: #087f8c;
+  color: #087f8c;
+  box-shadow: 0 2px 8px rgba(8, 127, 140, 0.16);
+}
+.onboard-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.onboard-review-block {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.onboard-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.onboard-review-head b {
+  font-size: 12.5px;
+  color: #0f2b46;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.onboard-review-head button {
+  background: none;
+  border: none;
+  color: #087f8c;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.onboard-review-head button:hover {
+  text-decoration: underline;
+}
+.onboard-review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+.onboard-review-grid small {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+.onboard-review-grid span {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  color: #0f2b46;
+  word-break: break-word;
+}
+.onboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+@media (max-width: 520px) {
+  .onboard-card {
+    padding: 22px 18px !important;
+  }
+  .onboard-row-2,
+  .onboard-review-grid {
+    grid-template-columns: 1fr;
+  }
+}

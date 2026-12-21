@@ -7505,7 +7505,11 @@ function Login({ onLogin, token }) {
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState("Male");
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [age, setAge] = useState("");
   const [address, setAddress] = useState("");
+  const [city, setCity] = useState("Jind");
+  const [landmark, setLandmark] = useState("");
+  const [onboardStep, setOnboardStep] = useState(1); // 1: Personal | 2: Contact | 3: Review
   const [googleSignupTicket, setGoogleSignupTicket] = useState("");
   const [googleProfile, setGoogleProfile] = useState(null);
   const [mfaTicket, setMfaTicket] = useState("");
@@ -7559,7 +7563,9 @@ function Login({ onLogin, token }) {
               setGoogleProfile(data.profile || null);
               setEmail(data.profile?.email || "");
               setName(data.profile?.name || "");
-              setInfo(data.message || "Please complete your patient details to finish signing in.");
+              setOnboardStep(1);
+              setInfo("");
+              setError("");
               setMode("google_register");
               return;
             }
@@ -7616,8 +7622,67 @@ function Login({ onLogin, token }) {
     document.head.appendChild(script);
   }, [googleConfig, mode, isRegister, onLogin]);
 
+  function handleDobChange(value) {
+    setDateOfBirth(value);
+    if (!value) {
+      setAge("");
+      return;
+    }
+    const dob = new Date(value);
+    if (Number.isNaN(dob.getTime())) return;
+    const today = new Date();
+    let years = today.getFullYear() - dob.getFullYear();
+    const m = today.getMonth() - dob.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) years -= 1;
+    setAge(years >= 0 && years <= 125 ? String(years) : "");
+  }
+
+  function advanceOnboardStep() {
+    setError("");
+    if (onboardStep === 1) {
+      if (name.trim().length < 2) {
+        setError("Please enter your full name.");
+        return;
+      }
+      if (!dateOfBirth && !String(age).trim()) {
+        setError("Please enter your Date of Birth or Age.");
+        return;
+      }
+      if (age !== "" && (Number.isNaN(Number(age)) || Number(age) < 0 || Number(age) > 125)) {
+        setError("Please enter a valid age between 0 and 125.");
+        return;
+      }
+      setOnboardStep(2);
+      return;
+    }
+    if (onboardStep === 2) {
+      const digits = phone.replace(/\D/g, "");
+      if (digits.length < 10) {
+        setError("Please enter a valid 10-digit mobile number.");
+        return;
+      }
+      if (address.trim().length < 3) {
+        setError("Please enter your address for sample collection.");
+        return;
+      }
+      setOnboardStep(3);
+    }
+  }
+
+  const fullFormattedAddress = [
+    address.trim(),
+    landmark.trim() ? `Near ${landmark.trim()}` : "",
+    city.trim(),
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   async function submit(e) {
     e.preventDefault();
+    if (mode === "google_register" && onboardStep < 3) {
+      advanceOnboardStep();
+      return;
+    }
     setBusy(true);
     setError("");
     setInfo("");
@@ -7627,15 +7692,17 @@ function Login({ onLogin, token }) {
           method: "POST",
           body: JSON.stringify({
             googleSignupTicket,
-            fullName: name,
-            phone,
+            fullName: name.trim(),
+            phone: phone.trim(),
             gender,
             dateOfBirth: dateOfBirth || null,
-            address,
+            age: !dateOfBirth && age !== "" ? Number(age) : null,
+            address: fullFormattedAddress,
           }),
         });
         setGoogleSignupTicket("");
         setGoogleProfile(null);
+        setOnboardStep(1);
         onLogin(data);
         return;
       }
@@ -7685,6 +7752,238 @@ function Login({ onLogin, token }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (isGoogleRegister) {
+    const steps = [
+      { num: 1, label: "Personal" },
+      { num: 2, label: "Contact" },
+      { num: 3, label: "Review" },
+    ];
+    return (
+      <div className="login-screen" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20 }}>
+        <div className="login-card onboard-card">
+          <div className="onboard-top">
+            <div className="brandmark" style={{ width: 42, height: 42, borderRadius: 11, flexShrink: 0 }}>
+              <Activity size={20} />
+            </div>
+            <div>
+              <div className="onboard-eyebrow">NEW PATIENT SETUP · STEP {onboardStep} OF 3</div>
+              <h1>
+                {onboardStep === 1
+                  ? "Tell us about yourself"
+                  : onboardStep === 2
+                    ? "Contact & pickup address"
+                    : "Review & confirm"}
+              </h1>
+            </div>
+          </div>
+
+          <div className="onboard-google-chip">
+            {googleProfile?.picture ? (
+              <img src={googleProfile.picture} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <CheckCircle2 size={20} color="#059669" />
+            )}
+            <div style={{ minWidth: 0 }}>
+              <small>Verified Google Account</small>
+              <b>{googleProfile?.email || email}</b>
+            </div>
+          </div>
+
+          <div className="onboard-steps" aria-label="Registration steps">
+            {steps.map((s, idx) => {
+              const done = onboardStep > s.num;
+              const active = onboardStep === s.num;
+              return (
+                <React.Fragment key={s.num}>
+                  <div className={`onboard-step ${active ? "active" : ""} ${done ? "done" : ""}`}>
+                    <span className="onboard-step-dot">{done ? <Check size={13} /> : s.num}</span>
+                    <span>{s.label}</span>
+                  </div>
+                  {idx < steps.length - 1 && (
+                    <div className={`onboard-step-line ${onboardStep > s.num ? "done" : ""}`} />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          <form onSubmit={submit}>
+            {onboardStep === 1 && (
+              <div className="onboard-fields">
+                <Field label="Full Name *">
+                  <input
+                    required
+                    placeholder="e.g. Ramesh Kumar"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </Field>
+
+                <div className="onboard-row-2">
+                  <Field label="Date of Birth *">
+                    <input
+                      type="date"
+                      max={new Date().toISOString().split("T")[0]}
+                      value={dateOfBirth}
+                      onChange={(e) => handleDobChange(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Age (Years) *">
+                    <input
+                      type="number"
+                      min={0}
+                      max={125}
+                      placeholder="Auto from DOB"
+                      value={age}
+                      onChange={(e) => setAge(e.target.value)}
+                    />
+                  </Field>
+                </div>
+
+                <div className="field">
+                  <span>Gender *</span>
+                  <div className="onboard-gender-grid">
+                    {["Male", "Female", "Other"].map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={`onboard-gender-btn ${gender === g ? "active" : ""}`}
+                        onClick={() => setGender(g)}
+                      >
+                        {g}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {onboardStep === 2 && (
+              <div className="onboard-fields">
+                <Field label="Mobile Number * (For Reports & Updates)">
+                  <input
+                    required
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="e.g. 9876543210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </Field>
+
+                <Field label="House No / Street / Colony *">
+                  <input
+                    required
+                    placeholder="e.g. H.No 45, Model Town"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                </Field>
+
+                <div className="onboard-row-2">
+                  <Field label="City *">
+                    <input
+                      placeholder="e.g. Jind"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Nearby Landmark">
+                    <input
+                      placeholder="e.g. Near Bal Bhawan"
+                      value={landmark}
+                      onChange={(e) => setLandmark(e.target.value)}
+                    />
+                  </Field>
+                </div>
+              </div>
+            )}
+
+            {onboardStep === 3 && (
+              <div className="onboard-review">
+                <div className="onboard-review-block">
+                  <div className="onboard-review-head">
+                    <b>Personal Details</b>
+                    <button type="button" onClick={() => { setError(""); setOnboardStep(1); }}>
+                      Edit
+                    </button>
+                  </div>
+                  <div className="onboard-review-grid">
+                    <div><small>Full Name</small><span>{name}</span></div>
+                    <div><small>Gender</small><span>{gender}</span></div>
+                    <div>
+                      <small>Date of Birth</small>
+                      <span>{dateOfBirth ? new Date(dateOfBirth).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "—"}</span>
+                    </div>
+                    <div><small>Age</small><span>{age !== "" ? `${age} yrs` : "—"}</span></div>
+                  </div>
+                </div>
+
+                <div className="onboard-review-block">
+                  <div className="onboard-review-head">
+                    <b>Contact &amp; Pickup Address</b>
+                    <button type="button" onClick={() => { setError(""); setOnboardStep(2); }}>
+                      Edit
+                    </button>
+                  </div>
+                  <div className="onboard-review-grid">
+                    <div><small>Mobile Number</small><span>{phone}</span></div>
+                    <div><small>Email</small><span>{googleProfile?.email || email}</span></div>
+                    <div style={{ gridColumn: "1 / -1" }}>
+                      <small>Home Address</small>
+                      <span>{fullFormattedAddress || "—"}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {error && <div className="error" style={{ marginTop: 12 }}>{error}</div>}
+
+            <div className="onboard-actions">
+              {onboardStep > 1 ? (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => { setError(""); setOnboardStep((s) => Math.max(1, s - 1)); }}
+                  disabled={busy}
+                >
+                  ← Back
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => {
+                    setError("");
+                    setInfo("");
+                    setGoogleSignupTicket("");
+                    setGoogleProfile(null);
+                    setOnboardStep(1);
+                    setMode("login");
+                  }}
+                  disabled={busy}
+                >
+                  Cancel
+                </button>
+              )}
+
+              <button type="submit" className="btn primary" disabled={busy} style={{ flex: 1 }}>
+                {busy
+                  ? "Saving account..."
+                  : onboardStep === 1
+                    ? "Next: Contact & Address →"
+                    : onboardStep === 2
+                      ? "Next: Review Details →"
+                      : "Submit & Open Dashboard →"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
   }
 
   return (

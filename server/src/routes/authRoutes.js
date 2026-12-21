@@ -165,6 +165,7 @@ router.post(
       phone,
       gender,
       dateOfBirth,
+      age,
       address,
     } = req.body;
 
@@ -202,6 +203,13 @@ router.post(
         return res.status(400).json({ error: "Please enter a valid date of birth." });
       }
       parsedDob = d;
+    } else if (age !== undefined && age !== null && String(age).trim() !== "") {
+      const numAge = Number(age);
+      if (!Number.isFinite(numAge) || numAge < 0 || numAge > 125) {
+        return res.status(400).json({ error: "Please enter a valid age between 0 and 125." });
+      }
+      const birthYear = new Date().getFullYear() - Math.floor(numAge);
+      parsedDob = new Date(`${birthYear}-01-01T00:00:00.000Z`);
     }
 
     const existing = await prisma.user.findUnique({ where: { email: identity.email } });
