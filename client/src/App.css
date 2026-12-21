@@ -4315,18 +4315,19 @@ tbody tr:last-child td {
 }
 .lp-hero h1,
 .lp-hero-title {
-  font-family: "Plus Jakarta Sans", "IBM Plex Sans", sans-serif;
-  font-size: clamp(32px, 3.8vw, 44px);
-  font-weight: 800;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(32px, 3.8vw, 46px);
+  font-weight: 600;
   color: #0b0f14;
-  line-height: 1.12;
-  letter-spacing: -1.1px;
-  margin: 0 0 22px;
+  line-height: 1.14;
+  letter-spacing: -0.8px;
+  margin: 0 0 20px;
   max-width: 540px;
 }
 .lp-hero-title span {
   color: #0f5c63;
-  font-weight: 700;
+  font-weight: 500;
+  font-style: italic;
 }
 .lp-hero-sub {
   font-size: 15.5px;
@@ -4445,11 +4446,12 @@ tbody tr:last-child td {
   max-width: 720px;
 }
 .lp-section-heading {
-  font-size: 26px;
-  font-weight: 700;
-  color: #17232b;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: #0b0f14;
   margin: 0 0 8px;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.4px;
 }
 .lp-section-sub {
   font-size: 16px;
@@ -4494,13 +4496,13 @@ tbody tr:last-child td {
   margin-bottom: 0;
 }
 .lp-pkg-heading {
-  font-family: "Plus Jakarta Sans", "IBM Plex Sans", sans-serif;
-  font-size: 30px;
-  font-weight: 700;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 32px;
+  font-weight: 600;
   color: #0b0f14;
-  letter-spacing: -0.7px;
-  line-height: 1.2;
-  margin: 0 0 12px;
+  letter-spacing: -0.5px;
+  line-height: 1.18;
+  margin: 0 0 10px;
   display: inline-block;
   position: relative;
   padding-bottom: 0;
@@ -6794,12 +6796,12 @@ tbody tr:last-child td {
 }
 .page-title h1,
 .page-title h2 {
-  font-family: "Plus Jakarta Sans", "IBM Plex Sans", sans-serif;
-  font-size: 28px;
-  font-weight: 700;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 30px;
+  font-weight: 600;
   color: #0b0f14;
-  letter-spacing: -0.6px;
-  line-height: 1.2;
+  letter-spacing: -0.4px;
+  line-height: 1.18;
   margin: 0;
   display: inline-block;
   position: relative;
@@ -6915,10 +6917,10 @@ tbody tr:last-child td {
 }
 .patient-welcome-banner.pd-hero h1,
 .patient-welcome-banner.pd-hero h2 {
-  font-family: "Plus Jakarta Sans", "IBM Plex Sans", sans-serif;
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.7px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
   color: #0b0f14;
   line-height: 1.18;
   margin: 0 0 10px;
