@@ -1254,75 +1254,81 @@ function HomePage() {
         {/* ── Test search ── */}
         <section className="lp-section lp-section-alt" id="tests">
           <div className="lp-container">
-            <h2 className="lp-section-heading">Find a test</h2>
-            <p className="lp-section-sub">Search by test name. Prices shown are per test. Home collection is available for most tests.</p>
-            <div className="lp-search-wrap">
-              <label htmlFor="test-search" className="lp-search-label">Search tests</label>
-              <div className="lp-search-box">
-                <Search size={18} aria-hidden="true" />
-                <input
-                  id="test-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
-                  autoComplete="off"
-                />
+            <div className="lp-pkg-inner lp-tests-inner">
+              <div className="lp-pkg-inner-head">
+                <h2 className="lp-section-heading lp-pkg-heading lp-tests-heading">Find a Test</h2>
+                <p className="lp-section-sub">Search by test name. Prices shown are per test. Home collection is available for most tests.</p>
               </div>
-            </div>
+              <div className="lp-search-wrap">
+                <label htmlFor="test-search" className="lp-search-label">Search tests</label>
+                <div className="lp-search-box lp-tests-search-box">
+                  <Search size={18} aria-hidden="true" />
+                  <input
+                    id="test-search"
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
+                    autoComplete="off"
+                  />
+                </div>
+              </div>
 
-            {loadingTests ? (
-              <CircularLoader size={26} />
-            ) : filteredTests.length === 0 ? (
-              <p className="lp-empty">
-                {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
-              </p>
-            ) : (
-              <>
-                <table className="lp-test-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Test name</th>
-                      <th scope="col">Sample</th>
-                      <th scope="col">Fasting</th>
-                      <th scope="col">Report time</th>
-                      <th scope="col">Price</th>
-                      <th scope="col"><span className="lp-sr-only">Book</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleTests.map((test) => (
-                      <tr key={test.id}>
-                        <td>
-                          <strong>{test.name}</strong>
-                          {test.category && <span className="lp-test-cat">{test.category}</span>}
-                        </td>
-                        <td>{test.sampleType || "Blood"}</td>
-                        <td>{test.preparation || "—"}</td>
-                        <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
-                        <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
-                        <td>
-                          <button
-                            className="lp-btn-table"
-                            onClick={() => navigate("/book")}
-                          >
-                            Book
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {filteredTests.length > 6 && (
-                  <button
-                    className="lp-btn-outline lp-show-more"
-                    onClick={() => setShowAllTests((v) => !v)}
-                  >
-                    {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
-                  </button>
-                )}
-              </>
-            )}
+              {loadingTests ? (
+                <CircularLoader size={26} />
+              ) : filteredTests.length === 0 ? (
+                <p className="lp-empty">
+                  {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
+                </p>
+              ) : (
+                <>
+                  <div className="lp-tests-table-card">
+                    <table className="lp-test-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Test name</th>
+                          <th scope="col">Sample</th>
+                          <th scope="col">Fasting</th>
+                          <th scope="col">Report time</th>
+                          <th scope="col">Price</th>
+                          <th scope="col"><span className="lp-sr-only">Book</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleTests.map((test) => (
+                          <tr key={test.id}>
+                            <td>
+                              <strong>{test.name}</strong>
+                              {test.category && <span className="lp-test-cat">{test.category}</span>}
+                            </td>
+                            <td>{test.sampleType || "Blood"}</td>
+                            <td>{test.preparation || "—"}</td>
+                            <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
+                            <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
+                            <td>
+                              <button
+                                className="lp-btn-table"
+                                onClick={() => navigate("/book")}
+                              >
+                                Book
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {filteredTests.length > 6 && (
+                    <button
+                      className="lp-btn-outline lp-show-more"
+                      onClick={() => setShowAllTests((v) => !v)}
+                    >
+                      {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </section>
 
