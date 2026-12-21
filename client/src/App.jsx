@@ -3,6 +3,7 @@ import React, { useEffect, useState, useMemo, useCallback, createContext, useCon
 import {
   Routes,
   Route,
+  Link,
   NavLink,
   useNavigate,
   useParams,
@@ -1105,20 +1106,20 @@ function LpHeader({ active = "" }) {
   return (
     <header className="lp-header">
       <div className="lp-container lp-header-inner">
-        <a href={token ? "/home" : "/"} className="lp-logo">
+        <Link to={token ? "/home" : "/"} className="lp-logo">
           <span className="lp-logo-mark"><Activity size={20} /></span>
           <span className="lp-logo-name">{LAB_INFO.name}</span>
-        </a>
+        </Link>
 
         <nav className="lp-nav" aria-label="Main navigation">
           {navItems.map(([label, href, key]) => (
-            <a
+            <Link
               key={href}
-              href={href}
+              to={href}
               className={active === key || (active === "map" && key === "contact") ? "active" : ""}
             >
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -1141,7 +1142,7 @@ function LpHeader({ active = "" }) {
       {mobileNavOpen && (
         <div className="lp-mobile-nav">
           {navItems.map(([label, href]) => (
-            <a key={href} href={href} onClick={() => setMobileNavOpen(false)}>{label}</a>
+            <Link key={href} to={href} onClick={() => setMobileNavOpen(false)}>{label}</Link>
           ))}
           <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
           <button className="lp-btn-primary" onClick={() => { navigate("/book"); setMobileNavOpen(false); }}>
@@ -1159,10 +1160,10 @@ function LpFooter() {
       <div className="lp-container">
         <div className="lp-footer-grid">
           <div className="lp-footer-col lp-footer-brand-col">
-            <a href="/" className="lp-footer-brand">
+            <Link to="/home" className="lp-footer-brand">
               <span className="lp-logo-mark lp-logo-mark-sm"><Activity size={16} /></span>
               <span className="lp-footer-brand-title">{LAB_INFO.name}</span>
-            </a>
+            </Link>
             <p className="lp-footer-desc">
               NABL ISO 15189 compliant diagnostic laboratory in Jind offering doorstep sample collection and QR-verified digital reports.
             </p>
@@ -1180,19 +1181,19 @@ function LpFooter() {
 
           <div className="lp-footer-col">
             <h4>Patient Services</h4>
-            <a href="/home">Home</a>
-            <a href="/tests-packages">Tests Menu</a>
-            <a href="/offers">Health Packages</a>
-            <a href="/book">Book Home Collection</a>
-            <a href="/login">Download Reports</a>
+            <Link to="/home">Home</Link>
+            <Link to="/tests-packages">Tests Menu</Link>
+            <Link to="/offers">Health Packages</Link>
+            <Link to="/book">Book Home Collection</Link>
+            <Link to="/login">Download Reports</Link>
           </div>
 
           <div className="lp-footer-col">
             <h4>Information</h4>
-            <a href="/about">About Us</a>
-            <a href="/why-us">Why Choose Us</a>
-            <a href="/hours">Timings &amp; Hours</a>
-            <a href="/faq">FAQs</a>
+            <Link to="/about">About Us</Link>
+            <Link to="/why-us">Why Choose Us</Link>
+            <Link to="/hours">Timings &amp; Hours</Link>
+            <Link to="/faq">FAQs</Link>
           </div>
 
           <div className="lp-footer-col">
@@ -1215,8 +1216,8 @@ function LpFooter() {
         <div className="lp-footer-bottom">
           <span>© {new Date().getFullYear()} {LAB_INFO.fullName}. All rights reserved.</span>
           <div className="lp-footer-legal">
-            <a href="/contact">Privacy</a>
-            <a href="/contact">Terms</a>
+            <Link to="/contact">Privacy</Link>
+            <Link to="/contact">Terms</Link>
             <span>Reg. {LAB_INFO.regNo} · GSTIN {LAB_INFO.gstin}</span>
           </div>
         </div>
@@ -2714,7 +2715,7 @@ function PublicInfoPage({ page }) {
       <main className="lp-page-main">
         <div className="lp-container">
           <nav className="lp-breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Home</a>
+            <Link to="/home">Home</Link>
             <span>›</span>
             <span>{title}</span>
           </nav>
@@ -3115,7 +3116,7 @@ function PublicBooking() {
         <div className="lp-container">
           <div className="lp-book-top-row">
             <nav className="lp-breadcrumb" aria-label="Breadcrumb" style={{ marginBottom: 0 }}>
-              <a href="/">Home</a>
+              <Link to={token ? "/home" : "/"}>Home</Link>
               <span>›</span>
               <span>Book a Test</span>
             </nav>
