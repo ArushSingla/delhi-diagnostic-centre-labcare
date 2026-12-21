@@ -263,31 +263,17 @@ function App() {
   const [notifications, setNotifications] = useState([]);
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
-  // Only block with full-screen loader for returning logged-in users
-  const [authChecking, setAuthChecking] = useState(() => {
-    try {
-      return localStorage.getItem("labcare_has_session") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const [authChecking, setAuthChecking] = useState(true);
   const [menu, setMenu] = useState(false);
   const [saasModalOpen, setSaasModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  // Restore & verify session token on startup (instant for logged-out visitors)
+  // Restore & verify session token on startup (tries refresh if access expired)
   useEffect(() => {
     localStorage.removeItem("labcare_token");
     localStorage.removeItem("labcare_user");
     let active = true;
-    let hasSessionHint = false;
-    try {
-      hasSessionHint = localStorage.getItem("labcare_has_session") === "1";
-    } catch {
-      hasSessionHint = false;
-    }
-
     const protectedOnlyPaths = new Set([
       "/dashboard",
       "/patients",
@@ -296,34 +282,18 @@ function App() {
       "/reports",
     ]);
 
-    // If no session hint and on a public route, skip blocking network round-trip
-    if (!hasSessionHint) {
-      setAuthChecking(false);
-      if (protectedOnlyPaths.has(location.pathname)) {
-        navigate("/", { replace: true });
-      }
-      return;
-    }
-
-    // Never hang startup screen longer than 2.5s
-    const safetyTimer = window.setTimeout(() => {
-      if (active) setAuthChecking(false);
-    }, 2500);
-
     request("/auth/me")
       .then((me) => {
         if (!active) return;
         if (me?.id) {
           setUser(me);
           setToken("cookie-session");
-          try { localStorage.setItem("labcare_has_session", "1"); } catch { }
           if (location.pathname === "/login" || location.pathname === "/dashboard") {
             navigate("/", { replace: true });
           }
         } else {
           setUser(null);
           setToken(null);
-          try { localStorage.removeItem("labcare_has_session"); } catch { }
           if (protectedOnlyPaths.has(location.pathname)) {
             navigate("/", { replace: true });
           }
@@ -333,18 +303,15 @@ function App() {
         if (!active) return;
         setUser(null);
         setToken(null);
-        try { localStorage.removeItem("labcare_has_session"); } catch { }
         if (protectedOnlyPaths.has(location.pathname)) {
           navigate("/", { replace: true });
         }
       })
       .finally(() => {
-        window.clearTimeout(safetyTimer);
         if (active) setAuthChecking(false);
       });
     return () => {
       active = false;
-      window.clearTimeout(safetyTimer);
     };
   }, []);
 
@@ -353,14 +320,12 @@ function App() {
   }, []);
 
   const login = useCallback((data) => {
-    try { localStorage.setItem("labcare_has_session", "1"); } catch { }
     setToken("cookie-session");
     setUser(data.user);
     navigate("/");
   }, [navigate]);
 
   const logout = useCallback(() => {
-    try { localStorage.removeItem("labcare_has_session"); } catch { }
     fetch(API + "/auth/logout", {
       method: "POST",
       credentials: "include",
@@ -3947,6 +3912,10 @@ function PatientPortal() {
   const isHomeAppt = (a) =>
     a?.collectionType === "HOME" || /home/i.test(a?.notes || "");
 
+  if (portalLoading) {
+    return <CircularLoader fullScreen />;
+  }
+
   return (
     <div className="patient-portal-page">
       {/* Sticky Top Patient Header Bar */}
@@ -4168,12 +4137,7 @@ function PatientPortal() {
         </nav>
 
         {/* ================= OVERVIEW TAB ================= */}
-        {activeTab === "overview" && portalLoading && (
-          <div className="pd-card">
-            <CircularLoader size={28} />
-          </div>
-        )}
-        {activeTab === "overview" && !portalLoading && (
+        {activeTab === "overview" && (
           <div className="pd-overview-grid">
             {/* Left Main Column */}
             <div className="pd-col-main">
