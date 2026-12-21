@@ -963,7 +963,7 @@ function SiteFooter() {
             <a href="/offers">Health Packages &amp; Offers</a>
             <a href="/about">About Our Centre</a>
             <a href="/why-us">Why Doctors Trust Us</a>
-            <a href="/reviews">Patient Reviews (4.9★)</a>
+            <a href="/reviews">Patient Reviews</a>
           </div>
 
           <div className="footer-column">
@@ -2258,7 +2258,7 @@ function PublicInfoPage({ page }) {
     map: ["Visit & Contact", `Conveniently located at ${LAB_INFO.address}. Open 7 days a week with easy access.`, "lp-contact-inner", "lp-contact-heading"],
     contact: ["Visit & Contact", "Need help booking a test, fasting instructions, or accessing a report? Reach our desk anytime.", "lp-contact-inner", "lp-contact-heading"],
     faq: ["Patient FAQs", "Quick answers on fasting rules, home collection, report turnaround time, and QR verification.", "lp-info-inner", "lp-info-heading"],
-    reviews: ["Patient Reviews", "Rated 4.9 out of 5.0 stars by 1,480+ patients across Jind, Rohtak, and Delhi-NCR.", "lp-info-inner", "lp-info-heading"],
+    reviews: ["Patient Reviews", "Read verified patient feedback or share your experience with our lab.", "lp-info-inner", "lp-info-heading"],
     hours: ["Timings & Hours", `${LAB_INFO.hoursWeekday}. Doorstep home collection starts 6:30 AM every morning.`, "lp-info-inner", "lp-info-heading"],
     payments: ["Payments & GST Bills", "Cash, UPI, Cards, and Net Banking. Official invoices qualify for Section 80D deduction.", "lp-info-inner", "lp-info-heading"],
     pricing: ["LabCare LIS", "Turnkey pathology management software to operate and scale your diagnostic centre.", "lp-info-inner", "lp-info-heading"],
@@ -2380,21 +2380,11 @@ function PublicInfoPage({ page }) {
     if (page === "offers") {
       return (
         <>
-          <div className="lp-promo-grid">
+          <div className="lp-promo-grid" style={{ gridTemplateColumns: "minmax(0, 360px)" }}>
             <div className="lp-promo-card is-mint">
-              <span className="lp-promo-kicker">COUPON CODE</span>
-              <strong>HEALTH20</strong>
-              <p>Flat 20% off on routine biochemical profiles above ₹500.</p>
-            </div>
-            <div className="lp-promo-card is-blue">
-              <span className="lp-promo-kicker">SUNDAY SPECIAL</span>
-              <strong>SENIOR50</strong>
-              <p>50% discount on Senior Citizen Wellness packages every Sunday.</p>
-            </div>
-            <div className="lp-promo-card is-amber">
               <span className="lp-promo-kicker">FREE HOME PICKUP</span>
-              <strong>₹0 DELIVERY</strong>
-              <p>Home sample collection fee waived on all orders above ₹500.</p>
+              <strong>₹0 Collection Fee</strong>
+              <p>Home sample collection fee is waived on all orders of ₹500 or above (₹100 for smaller orders).</p>
             </div>
           </div>
 
@@ -2478,56 +2468,41 @@ function PublicInfoPage({ page }) {
     }
 
     if (page === "reviews") {
+      const allReviews = [...userFeedbacks, ...VERIFIED_REVIEWS];
       return (
         <div>
-          <div className="lp-info-card-clean lp-review-summary">
-            <div className="lp-review-score">
-              <div className="lp-review-num">4.9</div>
-              <div className="lp-review-stars">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} size={18} fill="#f59e0b" color="#f59e0b" />
-                ))}
-              </div>
-              <small>1,480+ Google &amp; Practo Ratings</small>
+          {allReviews.length === 0 ? (
+            <div className="lp-info-card-clean" style={{ textAlign: "center", padding: "36px 24px" }}>
+              <p style={{ margin: "0 0 14px", color: "#475569", fontSize: 15 }}>
+                No patient reviews yet. Be the first to share your experience with us.
+              </p>
+              <Link to="/why-us" className="lp-btn-primary">
+                Share Feedback
+              </Link>
             </div>
-            <div className="lp-review-bars">
-              {[
-                ["5 Star", "94%"],
-                ["4 Star", "5%"],
-                ["3 Star", "1%"],
-              ].map(([star, pct]) => (
-                <div key={star} className="lp-review-bar-row">
-                  <span>{star}</span>
-                  <div className="lp-review-track">
-                    <div className="lp-review-fill" style={{ width: pct }} />
+          ) : (
+            <div className="lp-pkg-grid">
+              {allReviews.map((rev) => (
+                <article key={rev.id} className="lp-pkg-card">
+                  <div className="lp-pkg-top">
+                    <div>
+                      <h3 style={{ fontSize: 15 }}>{rev.name}</h3>
+                      <span className="lp-test-cat">{rev.location} · {rev.date}</span>
+                    </div>
+                    <div style={{ display: "flex", color: "#f59e0b" }}>
+                      {[...Array(rev.rating)].map((_, i) => (
+                        <Star key={i} size={14} fill="#f59e0b" color="#f59e0b" />
+                      ))}
+                    </div>
                   </div>
-                  <span className="lp-review-pct">{pct}</span>
-                </div>
+                  <span className="lp-pkg-save-pill" style={{ alignSelf: "flex-start" }}>{rev.test}</span>
+                  <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>
+                    "{rev.comment}"
+                  </p>
+                </article>
               ))}
             </div>
-          </div>
-
-          <div className="lp-pkg-grid">
-            {VERIFIED_REVIEWS.map((rev) => (
-              <article key={rev.id} className="lp-pkg-card">
-                <div className="lp-pkg-top">
-                  <div>
-                    <h3 style={{ fontSize: 15 }}>{rev.name}</h3>
-                    <span className="lp-test-cat">{rev.location} · {rev.date}</span>
-                  </div>
-                  <div style={{ display: "flex", color: "#f59e0b" }}>
-                    {[...Array(rev.rating)].map((_, i) => (
-                      <Star key={i} size={14} fill="#f59e0b" color="#f59e0b" />
-                    ))}
-                  </div>
-                </div>
-                <span className="lp-pkg-save-pill" style={{ alignSelf: "flex-start" }}>✓ {rev.test}</span>
-                <p className="lp-pkg-meta" style={{ fontSize: 13.5, lineHeight: 1.55, color: "#334155" }}>
-                  "{rev.comment}"
-                </p>
-              </article>
-            ))}
-          </div>
+          )}
         </div>
       );
     }
@@ -2715,27 +2690,37 @@ function PublicInfoPage({ page }) {
               <div className="lp-fb-reviews-col">
                 <div className="lp-fb-reviews-head">
                   <h2 className="lp-section-heading" style={{ margin: 0 }}>Patient Reviews</h2>
-                  <span className="lp-fb-avg">4.9 ★ · 1,480+ ratings</span>
+                  {allReviews.length > 0 && (
+                    <span className="lp-fb-avg">
+                      {allReviews.length} review{allReviews.length > 1 ? "s" : ""}
+                    </span>
+                  )}
                 </div>
-                <div className="lp-fb-list">
-                  {allReviews.slice(0, 6).map((rev) => (
-                    <article key={rev.id} className="lp-fb-review-item">
-                      <div className="lp-fb-review-top">
-                        <div>
-                          <strong>{rev.name}</strong>
-                          <span>{rev.location} · {rev.date}</span>
+                {allReviews.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 14, color: "#64748b", padding: "18px 0", borderTop: "1px solid #e5e7eb" }}>
+                    No reviews yet. Submit the form to share your experience.
+                  </p>
+                ) : (
+                  <div className="lp-fb-list">
+                    {allReviews.slice(0, 6).map((rev) => (
+                      <article key={rev.id} className="lp-fb-review-item">
+                        <div className="lp-fb-review-top">
+                          <div>
+                            <strong>{rev.name}</strong>
+                            <span>{rev.location} · {rev.date}</span>
+                          </div>
+                          <div className="lp-fb-review-stars">
+                            {[...Array(rev.rating)].map((_, i) => (
+                              <Star key={i} size={13} fill="#f59e0b" color="#f59e0b" />
+                            ))}
+                          </div>
                         </div>
-                        <div className="lp-fb-review-stars">
-                          {[...Array(rev.rating)].map((_, i) => (
-                            <Star key={i} size={13} fill="#f59e0b" color="#f59e0b" />
-                          ))}
-                        </div>
-                      </div>
-                      <small>{rev.test}</small>
-                      <p>"{rev.comment}"</p>
-                    </article>
-                  ))}
-                </div>
+                        <small>{rev.test}</small>
+                        <p>"{rev.comment}"</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -2806,20 +2791,9 @@ function PublicInfoPage({ page }) {
     if (page === "timeline") {
       return (
         <div className="lp-info-card-clean">
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            {[
-              ["November 2026", "Digital Health Portal 2.0 Launch", "Added instant QR-code report authentication, patient health trends, and online Razorpay/UPI gateway."],
-              ["October 2026", "Bio-Rad EQAS Gold Certification", "Successfully achieved >99% proficiency score in clinical chemistry and hematology quality trials."],
-              ["August 2026", "High-Throughput Sysmex Analyzer", "Upgraded 5-part laser cell counter reducing routine CBC turnaround time to under 4 hours."],
-              ["March 2026", "Cold-Chain Fleet Expansion", "Equipped all home phlebotomists with digital temperature loggers preserving sample integrity."],
-            ].map(([date, heading, desc]) => (
-              <div key={heading} style={{ borderLeft: "3px solid #0f5c63", paddingLeft: 16 }}>
-                <small style={{ color: "#0f5c63", fontWeight: 700 }}>{date}</small>
-                <h4 style={{ margin: "4px 0", color: "#0f2b46" }}>{heading}</h4>
-                <p style={{ margin: 0, fontSize: 13.5, color: "#475569" }}>{desc}</p>
-              </div>
-            ))}
-          </div>
+          <p style={{ margin: 0, color: "#64748b", fontSize: 14.5 }}>
+            Lab milestones and quality updates will be published here.
+          </p>
         </div>
       );
     }
@@ -2828,23 +2802,19 @@ function PublicInfoPage({ page }) {
       <div className="lp-info-card-clean">
         <h3 style={{ color: "#0f2b46", marginTop: 0 }}>Mission &amp; Clinical Values</h3>
         <p style={{ color: "#475569", lineHeight: 1.65 }}>
-          Founded in Jind, Haryana, {LAB_INFO.fullName} is dedicated to making ethical, highly accurate, and accessible diagnostic healthcare available to every family.
+          Founded in Jind, Haryana, {LAB_INFO.fullName} is dedicated to making ethical, accurate, and accessible diagnostic healthcare available to every family.
         </p>
         <p style={{ color: "#475569", lineHeight: 1.65 }}>
           Led by Senior Consultant Pathologist {LAB_INFO.pathologist} ({LAB_INFO.pathologistReg}), our centre integrates automated clinical biochemistry, digital hematology, and patient-first phlebotomy services.
         </p>
         <div className="lp-about-stats">
           <div className="lp-about-stat">
-            <b>45,000+</b>
-            <span>Patients Served</span>
+            <b>{tests.length}</b>
+            <span>Available Tests</span>
           </div>
           <div className="lp-about-stat">
-            <b>75+</b>
-            <span>Automated Tests</span>
-          </div>
-          <div className="lp-about-stat">
-            <b>4.9★</b>
-            <span>Google Review Score</span>
+            <b>{packages.length}</b>
+            <span>Health Packages</span>
           </div>
         </div>
       </div>

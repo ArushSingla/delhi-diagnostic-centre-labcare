@@ -50,53 +50,7 @@ export const TEST_DEFAULTS = {
   PT001: { unit: "INR", range: "0.8 - 1.2", normalLow: 0.8, normalHigh: 1.2 },
 };
 
-export const VERIFIED_REVIEWS = [
-  {
-    id: 1,
-    name: "Rajeshwar Sharma",
-    location: "Urban Estate, Jind",
-    rating: 5,
-    test: "Full Body Executive Checkup",
-    date: "November 2026",
-    comment: "Extremely impressed with their home sample collection. The phlebotomist reached at 6:45 AM sharp with sterile vacuum tubes. Received digital reports on WhatsApp by 5:30 PM with clear doctor-verified ranges. Truly hospital quality at half the price.",
-  },
-  {
-    id: 2,
-    name: "Dr. Meenakshi Gupta",
-    location: "Consultant Physician, Jind",
-    rating: 5,
-    test: "Clinical Pathology Partner",
-    date: "October 2026",
-    comment: "As a practicing clinician, accuracy is paramount. Delhi Lab's automated biochemistry and hematology analyzers match AIIMS and CMC Vellore reference standards. The QR-code authenticated PDF report prevents tampering. Highly recommended.",
-  },
-  {
-    id: 3,
-    name: "Vikas Dhillon",
-    location: "Gohana Road, Jind",
-    rating: 5,
-    test: "Diabetes Care & HbA1c Package",
-    date: "November 2026",
-    comment: "I get my elderly father's blood tests done every 3 months. Booking home sample collection through their website was so convenient—the phlebotomist arrived right on time at 7 AM with sterile vacutainers and painless sampling. Excellent patient support.",
-  },
-  {
-    id: 4,
-    name: "Sunita Rani",
-    location: "Model Town, Jind",
-    rating: 5,
-    test: "Thyroid & Vitamin D Profile",
-    date: "October 2026",
-    comment: "Painless blood draw! I am usually very anxious about needles, but the technician was gentle and used ultra-fine pediatric needles. The AI explanation on the patient portal helped me understand what Vitamin D deficiency meant before seeing my doctor.",
-  },
-  {
-    id: 5,
-    name: "Amit Singhal",
-    location: "Rani Talab, Jind",
-    rating: 5,
-    test: "Fever & Dengue Duo Panel",
-    date: "September 2026",
-    comment: "When my son had high fever, Delhi Lab gave CBC platelet count and Dengue NS1 report in under 3 hours. Rapid turnaround time literally saved us from hospital admission panic. Grateful for their 24x7 helpline.",
-  },
-];
+export const VERIFIED_REVIEWS = [];
 
 export const GALLERY_DATA = [
   {
