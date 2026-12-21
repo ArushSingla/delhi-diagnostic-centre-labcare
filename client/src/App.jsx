@@ -1023,329 +1023,222 @@ function SiteFooter() {
 }
 
 // ----------------------------------------------------
-// Public Home Page (High-Converting & Commercial Grade)
+// ----------------------------------------------------
+// Hero Photo Slider (5-second auto-advance)
+// ----------------------------------------------------
+// Hero Photo Slider
+// ----------------------------------------------------
+const LP_SLIDES = [
+  { src: 'https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=800&q=80', alt: 'Blood sample collection' },
+  { src: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80', alt: 'Laboratory testing' },
+  { src: 'https://images.unsplash.com/photo-1530026186672-2cd00ffc50fe?w=800&q=80', alt: 'Medical lab equipment' },
+  { src: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=800&q=80', alt: 'Doctor reviewing report' },
+];
+
+function HeroPhotoSlider() {
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setIdx((c) => (c + 1) % LP_SLIDES.length), 5000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="lp-photo-slider">
+      {LP_SLIDES.map((s, i) => (
+        <img key={i} src={s.src} alt={s.alt} className={i === idx ? 'lp-slide active' : 'lp-slide'} />
+      ))}
+      <div className="lp-slide-dots">
+        {LP_SLIDES.map((_, i) => (
+          <button key={i} className={i === idx ? 'lp-dot active' : 'lp-dot'} onClick={() => setIdx(i)} aria-label={`Slide ${i + 1}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ----------------------------------------------------
+// Public Home Page
 // ----------------------------------------------------
 function HomePage() {
   const navigate = useNavigate();
-  const { user, token, openSaasModal } = useApp() || {};
+  const { user, token } = useApp() || {};
   const [tests, setTests] = useState([]);
   const [packages, setPackages] = useState([]);
   const [query, setQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
   const [loadingTests, setLoadingTests] = useState(true);
   const [loadingPackages, setLoadingPackages] = useState(true);
   const [showAllTests, setShowAllTests] = useState(false);
-
-  const categories = [
-    "All",
-    "Hematology",
-    "Biochemistry",
-    "Diabetes",
-    "Endocrinology",
-    "Serology",
-    "Clinical Pathology",
-  ];
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    // Load tests (cached)
-    fetchPublicTests()
-      .then((items) => setTests(items))
-      .finally(() => setLoadingTests(false));
-
-    // Load curated packages (cached)
-    fetchPublicPackages()
-      .then((pkgs) => setPackages(pkgs))
-      .finally(() => setLoadingPackages(false));
+    fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
+    fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
   }, []);
 
-  const filteredTests = tests.filter((test) => {
-    const matchesQuery = `${test.name || ""} ${test.category || ""} ${test.code || ""}`
-      .toLowerCase()
-      .includes(query.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "All" ||
-      (test.category || "").toLowerCase() === selectedCategory.toLowerCase();
-    return matchesQuery && matchesCategory;
-  });
+  const filteredTests = tests.filter((t) =>
+    `${t.name || ""} ${t.category || ""} ${t.code || ""}`.toLowerCase().includes(query.toLowerCase())
+  );
+
+  const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
 
   return (
-    <div className="public-home">
-      {/* Top Trust Ribbon */}
-      <div className="home-trust-ribbon">
-        <div className="home-container home-trust-ribbon-inner">
-          <div className="trust-badges-inline">
-            <span className="trust-badge-item">
-              <Award size={14} color="#38bdf8" /> NABL ISO 15189:2012 Standards
-            </span>
-            <span className="trust-badge-item">
-              <ShieldCheck size={14} color="#4ade80" /> ICMR Approved
-            </span>
-            <span className="trust-badge-item">
-              <Clock3 size={14} color="#facc15" /> Home Sample Collection from 6:30 AM
-            </span>
-          </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-            <a href={`tel:${LAB_INFO.phoneClean}`} style={{ color: "#fff", fontWeight: 700 }}>
-              📞 Helpline: {LAB_INFO.phone}
-            </a>
-            <button
-              onClick={openSaasModal}
-              style={{
-                background: "transparent",
-                border: "1px solid #38bdf8",
-                color: "#38bdf8",
-                borderRadius: 4,
-                padding: "2px 8px",
-                fontSize: 11,
-                cursor: "pointer",
-                fontWeight: 700,
-              }}
-            >
-              Software for Labs ↗
-            </button>
-          </div>
-        </div>
-      </div>
+    <div className="lp-root">
 
-      {/* Main Navigation */}
-      <header className="home-header">
-        <div className="home-container home-nav">
-          <a className="home-logo" href="/">
-            <span className="home-logo-icon">
-              <Activity size={25} />
-            </span>
-            <span>
-              <strong>{LAB_INFO.name}</strong>
-              <small>DIAGNOSTIC &amp; RESEARCH CENTRE</small>
-            </span>
+      {/* ── Header ── */}
+      <header className="lp-header">
+        <div className="lp-container lp-header-inner">
+          <a href="/" className="lp-logo">
+            <span className="lp-logo-mark"><Activity size={20} /></span>
+            <span className="lp-logo-name">{LAB_INFO.name}</span>
           </a>
 
-          <nav className="home-links">
-            <a href="/" className="active">Home</a>
-            <a href="/tests-packages">Tests Menu</a>
-            <a href="/offers">Health Packages</a>
-            <a href="/why-us">Why Choose Us</a>
-            <a href="/about">About Us</a>
-            <a href="/hours">Timings</a>
-            <a href="/contact">Contact</a>
+          <nav className="lp-nav" aria-label="Main navigation">
+            <a href="/tests-packages">Tests</a>
+            <a href="/offers">Packages</a>
+            <a href="/login">Reports</a>
+            <a href="/contact">Visit us</a>
           </nav>
 
-          <div className="home-nav-actions">
-            {token && user?.role !== "PATIENT" ? (
-              <button className="home-login" onClick={() => navigate("/")}>
-                Staff Dashboard →
-              </button>
-            ) : token && user?.role === "PATIENT" ? (
-              <button className="home-login" onClick={() => navigate("/")}>
-                My Portal →
-              </button>
-            ) : (
-              <button className="home-login" onClick={() => navigate("/login")}>
-                Sign In
-              </button>
-            )}
+          <div className="lp-header-actions">
+            <button className="lp-btn-primary" onClick={() => navigate("/book")}>Book a test</button>
+            <button className="lp-btn-ghost" onClick={() => navigate("/login")}>
+              {token ? "My portal" : "Sign in"}
+            </button>
           </div>
+
+          <button
+            className="lp-mobile-menu-btn"
+            onClick={() => setMobileNavOpen((v) => !v)}
+            aria-label="Open menu"
+          >
+            <Menu size={22} />
+          </button>
         </div>
+
+        {mobileNavOpen && (
+          <div className="lp-mobile-nav">
+            <a href="/tests-packages" onClick={() => setMobileNavOpen(false)}>Tests</a>
+            <a href="/offers" onClick={() => setMobileNavOpen(false)}>Packages</a>
+            <a href="/login" onClick={() => setMobileNavOpen(false)}>Reports</a>
+            <a href="/contact" onClick={() => setMobileNavOpen(false)}>Visit us</a>
+            <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+            <button className="lp-btn-primary" onClick={() => { navigate("/book"); setMobileNavOpen(false); }}>
+              Book a test
+            </button>
+          </div>
+        )}
       </header>
 
       <main>
-        {/* Hero Section */}
-        <section className="home-hero" id="home">
-          <div className="home-container home-hero-grid">
-            <div className="home-hero-copy">
-              <div className="home-kicker">
-                <span /> TRUSTED MEDICAL DIAGNOSTICS IN JIND
-              </div>
-              <h1>
-                Accurate Healthcare Begins With <em>The Right Diagnosis.</em>
-              </h1>
-              <p>
-                Experience hospital-grade pathology with certified home sample collection,
-                fully automated Sysmex &amp; Beckman analyzers, and instant QR-verified reports
-                delivered right to your WhatsApp.
+
+        {/* ── Hero ── */}
+        <section className="lp-hero">
+          <div className="lp-container lp-hero-inner">
+            <div className="lp-hero-text">
+              <p className="lp-hero-location">Jind, Haryana</p>
+              <h1>Blood tests in Jind, with home sample collection.</h1>
+              <p className="lp-hero-sub">
+                Book online or by phone. A trained phlebotomist collects your sample at home. Results are shared on WhatsApp and available to download after secure login.
               </p>
-
-              <div className="home-hero-actions">
-                <button className="home-primary" onClick={() => navigate("/book")}>
-                  Book Home Collection <span>→</span>
+              <p className="lp-hero-note">
+                All results should be reviewed with your doctor before making any health decisions.
+              </p>
+              <div className="lp-hero-actions">
+                <button className="lp-btn-primary lp-btn-lg" onClick={() => navigate("/book")}>
+                  Book a test
                 </button>
-                <button className="home-outline" onClick={() => navigate("/tests-packages")}>
-                  Explore Tests &amp; Packages <span>→</span>
+                <button className="lp-btn-outline lp-btn-lg" onClick={() => navigate("/login")}>
+                  Download report
                 </button>
               </div>
-
-              <div className="home-trust-row">
-                <span>
-                  <CheckCircle2 size={16} /> Free Home Pickup
-                </span>
-                <span>
-                  <CheckCircle2 size={16} /> Same-Day Evening Reports
-                </span>
-                <span>
-                  <CheckCircle2 size={16} /> Dr. Verified Accuracy
-                </span>
-              </div>
+              <p className="lp-hero-phone">
+                Or call us: <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+              </p>
             </div>
-
-            {/* Visual Diagnostics Art */}
-            <div className="home-hero-art" aria-label="Diagnostic illustration">
-              <div className="hero-orbit orbit-one" />
-              <div className="hero-orbit orbit-two" />
-              <div className="hero-cross cross-one">+</div>
-              <div className="hero-cross cross-two">+</div>
-
-              <div className="hero-med-card">
-                <div className="hero-med-top">
-                  <span className="hero-med-icon">
-                    <FlaskConical size={23} />
-                  </span>
-                  <span className="hero-live-dot">● NABL CALIBRATED</span>
+            <div className="lp-hero-right">
+              <HeroPhotoSlider />
+              <div className="lp-info-strip">
+                <div className="lp-info-strip-item">
+                  <Clock3 size={15} />
+                  <div>
+                    <strong>Mon–Sat</strong>
+                    <span>6:30 AM – 8:30 PM</span>
+                  </div>
                 </div>
-                <div className="hero-report-title">Precision Clinical Testing</div>
-                <div className="hero-report-sub">
-                  Internal Quality Controls validated daily against CMC Vellore standards.
+                <div className="lp-info-strip-divider" />
+                <div className="lp-info-strip-item">
+                  <MapPin size={15} />
+                  <div>
+                    <strong>Gohana Road</strong>
+                    <span>Jind, Haryana</span>
+                  </div>
                 </div>
-                <div className="hero-chart">
-                  <span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span /><span />
+                <div className="lp-info-strip-divider" />
+                <div className="lp-info-strip-item">
+                  <Phone size={15} />
+                  <div>
+                    <strong>Call us</strong>
+                    <a href={`tel:${LAB_INFO.phoneClean}`} style={{ color: "#0f5c63", fontWeight: 600, textDecoration: "none", fontSize: 13 }}>{LAB_INFO.phone}</a>
+                  </div>
                 </div>
-                <div className="hero-med-footer">
-                  <span>CONSULTANT PATHOLOGIST</span>
-                  <strong>{LAB_INFO.pathologist}</strong>
-                </div>
-              </div>
-
-              <div className="hero-float-card">
-                <span>
-                  <FileText size={18} />
-                </span>
-                <div>
-                  <b>WhatsApp &amp; PDF Reports</b>
-                  <small>QR Verified · PIN Protected</small>
-                </div>
-              </div>
-              <div className="hero-float-badge">
-                <Activity size={18} />
               </div>
             </div>
           </div>
-          <div className="home-hero-wave" />
         </section>
 
-        {/* Quick Service Strip */}
-        <section className="home-quick-strip">
-          <div className="home-container home-quick-grid">
-            <button onClick={() => navigate("/book")}>
-              <span>
-                <CalendarDays />
-              </span>
-              <div>
-                <b>Book Home Collection</b>
-                <small>6:30 AM to 8:30 PM doorstep service</small>
-              </div>
-              <i>→</i>
+        {/* ── Quick links ── */}
+        <section className="lp-quicklinks">
+          <div className="lp-container lp-quicklinks-grid">
+            <button className="lp-ql" onClick={() => navigate("/book")}>
+              <CalendarDays size={20} />
+              <span>Book home collection</span>
             </button>
-            <button onClick={() => navigate("/tests-packages")}>
-              <span>
-                <FlaskConical />
-              </span>
-              <div>
-                <b>Test Directory</b>
-                <small>75+ accredited blood &amp; urine tests</small>
-              </div>
-              <i>→</i>
+            <button className="lp-ql" onClick={() => navigate("/tests-packages")}>
+              <FlaskConical size={20} />
+              <span>Browse tests</span>
             </button>
-            <button onClick={() => navigate("/offers")}>
-              <span>
-                <HeartPulse />
-              </span>
-              <div>
-                <b>Full Body Checkups</b>
-                <small>Curated packages save up to 64%</small>
-              </div>
-              <i>→</i>
+            <button className="lp-ql" onClick={() => navigate("/offers")}>
+              <HeartPulse size={20} />
+              <span>Health packages</span>
             </button>
-            <button onClick={() => navigate("/login")}>
-              <span>
-                <FileCheck />
-              </span>
-              <div>
-                <b>Download Reports</b>
-                <small>Sign in to view &amp; print PDF</small>
-              </div>
-              <i>→</i>
+            <button className="lp-ql" onClick={() => navigate("/login")}>
+              <FileText size={20} />
+              <span>Download report</span>
             </button>
           </div>
         </section>
 
-
-        {/* Popular Health Checkup Packages Section */}
-        <section className="packages-section" id="packages">
-          <div className="home-container">
-            <div className="home-section-heading centered">
-              <div>
-                <div className="home-kicker">CURATED HEALTH PACKAGES</div>
-                <h2>Preventive Health Checkups</h2>
-                <p>
-                  Comprehensive screening packages designed for every age group and lifestyle, offering maximum diagnostic value and massive savings.
-                </p>
-              </div>
-            </div>
-
+        {/* ── Health packages ── */}
+        <section className="lp-section" id="packages">
+          <div className="lp-container">
+            <h2 className="lp-section-heading">Health packages</h2>
+            <p className="lp-section-sub">Each package includes a fixed set of tests. Ask our staff if you are unsure which one is right for you.</p>
             {loadingPackages ? (
-              <CircularLoader size={28} />
+              <CircularLoader size={26} />
+            ) : packages.length === 0 ? (
+              <p className="lp-empty">Packages will be listed here once added by the lab.</p>
             ) : (
-              <div className="packages-grid">
-                {packages.map((pkg, idx) => (
-                  <article
-                    key={pkg.id}
-                    className={`package-card ${idx === 3 || pkg.badge === "MOST POPULAR" ? "highlight" : ""}`}
-                  >
-                    <span className="package-badge">{pkg.badge || "RECOMMENDED"}</span>
-                    <div className="package-header">
+              <div className="lp-pkg-grid">
+                {packages.map((pkg) => (
+                  <article key={pkg.id} className="lp-pkg-card">
+                    <div className="lp-pkg-top">
                       <h3>{pkg.name}</h3>
-                      <p className="package-tagline">{pkg.tagline}</p>
+                      <span className="lp-pkg-price">₹{pkg.price}</span>
                     </div>
-
-                    <div className="package-price-row">
-                      <span className="package-price-current">₹{pkg.price}</span>
-                      {pkg.originalPrice && (
-                        <span className="package-price-orig">₹{pkg.originalPrice}</span>
-                      )}
-                      {pkg.savingPercent && (
-                        <span className="package-save-pill">Save {pkg.savingPercent}%</span>
-                      )}
-                    </div>
-
-                    <div className="package-meta-row">
-                      <span className="package-meta-item">
-                        <Clock3 size={13} /> {pkg.turnaroundHours}h Report
-                      </span>
-                      <span className="package-meta-item">
-                        <FlaskConical size={13} /> {pkg.sampleType}
-                      </span>
-                    </div>
-
-                    <div className="package-tests-list">
-                      <div className="package-tests-title">Includes Essential Tests:</div>
-                      <div className="package-tests-tags">
-                        {(pkg.testsIncluded || []).slice(0, 5).map((t, i) => (
-                          <span key={i} className="package-test-pill">
-                            ✓ {t}
-                          </span>
+                    {(pkg.testsIncluded || []).length > 0 && (
+                      <ul className="lp-pkg-tests">
+                        {(pkg.testsIncluded || []).map((t, i) => (
+                          <li key={i}>{t}</li>
                         ))}
-                        {(pkg.testsIncluded || []).length > 5 && (
-                          <span className="package-test-pill" style={{ color: "#087f8c", fontWeight: 700 }}>
-                            +{(pkg.testsIncluded || []).length - 5} more parameters
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
+                      </ul>
+                    )}
+                    {pkg.turnaroundHours && (
+                      <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
+                    )}
                     <button
-                      className="package-book-btn"
+                      className="lp-btn-primary lp-pkg-btn"
                       onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
                     >
-                      Book This Package <span>→</span>
+                      Book this package
                     </button>
                   </article>
                 ))}
@@ -1354,348 +1247,185 @@ function HomePage() {
           </div>
         </section>
 
-        {/* Test Catalogue & Live Explorer */}
-        <section className="home-section home-tests" id="tests">
-          <div className="home-container">
-            <div className="home-section-heading">
-              <div>
-                <div className="home-kicker">DIAGNOSTIC TEST CATALOGUE</div>
-                <h2>Explore 75+ Laboratory Tests</h2>
-                <p>Search any blood test or profile with transparent, standardized rates.</p>
+        {/* ── Test search ── */}
+        <section className="lp-section lp-section-alt" id="tests">
+          <div className="lp-container">
+            <h2 className="lp-section-heading">Find a test</h2>
+            <p className="lp-section-sub">Search by test name. Prices shown are per test. Home collection is available for most tests.</p>
+            <div className="lp-search-wrap">
+              <label htmlFor="test-search" className="lp-search-label">Search tests</label>
+              <div className="lp-search-box">
+                <Search size={18} aria-hidden="true" />
+                <input
+                  id="test-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
+                  autoComplete="off"
+                />
               </div>
-              <button className="home-text-link" onClick={() => navigate("/book")}>
-                Book a test online <span>→</span>
-              </button>
-            </div>
-
-            {/* Search Input */}
-            <div className="home-test-search">
-              <Search size={18} />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search by test name (e.g. CBC, Sugar, Thyroid, LFT, Vitamin D)..."
-              />
-              <span>{filteredTests.length} tests found</span>
-            </div>
-
-            {/* Category Filter Bar */}
-            <div className="category-filter-bar">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  className={`category-filter-btn ${selectedCategory === cat ? "active" : ""}`}
-                  onClick={() => setSelectedCategory(cat)}
-                >
-                  {cat === "All" ? "All Categories" : cat}
-                </button>
-              ))}
             </div>
 
             {loadingTests ? (
-              <CircularLoader size={28} />
-            ) : filteredTests.length ? (
-              <div className="home-test-grid">
-                {filteredTests
-                  .slice(0, showAllTests ? filteredTests.length : 6)
-                  .map((test) => (
-                    <article className="home-test-card" key={test.id}>
-                      <div className="home-test-icon">
-                        <FlaskConical size={21} />
-                      </div>
-                      <div className="home-test-category">
-                        {test.category || "LABORATORY TEST"} · {test.code}
-                      </div>
-                      <h3>{test.name}</h3>
-                      <p>
-                        {test.sampleType ? `Sample: ${test.sampleType}` : "Blood test"}
-                        {test.turnaroundHours ? ` · ${test.turnaroundHours}h TAT` : ""}
-                        {test.preparation ? ` · ${test.preparation}` : ""}
-                      </p>
-                      <div className="home-test-bottom">
-                        <strong>₹{Number(test.price || 0).toFixed(2)}</strong>
-                        <button onClick={() => navigate("/book")}>
-                          Book now →
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-              </div>
+              <CircularLoader size={26} />
+            ) : filteredTests.length === 0 ? (
+              <p className="lp-empty">
+                {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
+              </p>
             ) : (
-              <div className="home-empty">
-                {query
-                  ? `No tests match "${query}". Try searching for CBC, Sugar, Thyroid, or Vitamin.`
-                  : "Tests are being updated by laboratory administration."}
-              </div>
-            )}
-
-            {filteredTests.length > 6 && (
-              <div className="home-centered">
-                <button
-                  className="home-outline"
-                  type="button"
-                  onClick={() => setShowAllTests((c) => !c)}
-                >
-                  {showAllTests ? "Show fewer tests" : `View all ${filteredTests.length} tests & book`}
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* How It Works Section */}
-        <section className="home-section" style={{ background: "#ffffff" }}>
-          <div className="home-container">
-            <div className="home-section-heading centered">
-              <div>
-                <div className="home-kicker">SIMPLE &amp; CONVENIENT</div>
-                <h2>How Diagnostic Care Works</h2>
-                <p>From sample collection to verified digital report in 4 straightforward steps.</p>
-              </div>
-            </div>
-
-            <div className="home-benefit-grid">
-              <article>
-                <span style={{ background: "#e0f2fe", color: "#0284c7" }}>
-                  <CalendarDays />
-                </span>
-                <h3>1. Book in 60 Seconds</h3>
-                <p>
-                  Select your required tests or health packages online. Choose free home collection or a centre visit.
-                </p>
-              </article>
-              <article>
-                <span style={{ background: "#fef3c7", color: "#d97706" }}>
-                  <Stethoscope />
-                </span>
-                <h3>2. Certified Phlebotomy</h3>
-                <p>
-                  A trained technician arrives at your doorstep on time, using sterile, single-use vacuum collection tubes for a painless draw.
-                </p>
-              </article>
-              <article>
-                <span style={{ background: "#dcfce7", color: "#16a34a" }}>
-                  <Activity />
-                </span>
-                <h3>3. Automated Testing</h3>
-                <p>
-                  Samples are processed on calibrated Sysmex and Beckman analyzers with dual-level internal quality control checks.
-                </p>
-              </article>
-              <article>
-                <span style={{ background: "#f3e8ff", color: "#9333ea" }}>
-                  <FileText />
-                </span>
-                <h3>4. WhatsApp &amp; PDF Report</h3>
-                <p>
-                  Receive your verified digital PDF report directly on WhatsApp and in your Patient Portal, authenticated by our Consultant Pathologist.
-                </p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* Consultant Pathologist & Quality Assurance */}
-        <section className="home-about-section" id="about">
-          <div className="home-container home-about-grid">
-            <div className="home-about-visual">
-              <div className="about-visual-main">
-                <div className="about-big-icon">
-                  <Activity size={48} />
-                </div>
-                <div className="about-visual-caption">
-                  <b>{LAB_INFO.pathologist}</b>
-                  <span>{LAB_INFO.pathologistReg}</span>
-                </div>
-              </div>
-              <div className="about-stamp">
-                <ShieldCheck size={25} />
-                <b>
-                  NABL
-                  <br />
-                  Quality
-                </b>
-              </div>
-            </div>
-            <div className="home-about-copy">
-              <div className="home-kicker">EXPERT CLINICAL SUPERVISION</div>
-              <h2>Doctor-verified results you can rely on.</h2>
-              <p>
-                At {LAB_INFO.fullName}, every test result is scrutinized by qualified medical pathologists before sign-off. We participate in the External Quality Assessment Scheme (EQAS) through CMC Vellore to guarantee that our reference intervals and test findings meet international standards.
-              </p>
-              <p>
-                Whether you need routine blood sugar monitoring or advanced hormonal panels, we combine state-of-the-art laboratory automation with human care and clinical precision.
-              </p>
-              <div style={{ display: "flex", gap: 14, marginTop: 18 }}>
-                <button className="home-primary" onClick={() => navigate("/book")}>
-                  Book Your Test <span>→</span>
-                </button>
-                <button className="home-outline" onClick={() => navigate("/why-us")}>
-                  Learn More
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Verified Patient Reviews */}
-        <section className="home-section" style={{ background: "#f8fafc" }}>
-          <div className="home-container">
-            <div className="home-section-heading centered">
-              <div>
-                <div className="home-kicker">PATIENT TRUST &amp; REPUTATION</div>
-                <h2>Rated 4.9 / 5.0 By Over 1,480+ Patients</h2>
-                <p>Read real, unfiltered experiences from residents across Jind and Haryana.</p>
-              </div>
-            </div>
-
-            <div className="packages-grid">
-              {VERIFIED_REVIEWS.map((rev) => (
-                <article key={rev.id} className="package-card" style={{ padding: 22 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-                    <div>
-                      <b style={{ fontSize: 15, color: "#0f2b46" }}>{rev.name}</b>
-                      <div style={{ fontSize: 12, color: "#64748b" }}>{rev.location}</div>
-                    </div>
-                    <div style={{ display: "flex", color: "#f59e0b" }}>
-                      {[...Array(rev.rating)].map((_, i) => (
-                        <Star key={i} size={15} fill="#f59e0b" />
-                      ))}
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      background: "#f1f5f9",
-                      padding: "4px 8px",
-                      borderRadius: 4,
-                      fontSize: 11,
-                      color: "#334155",
-                      fontWeight: 600,
-                      marginBottom: 12,
-                      display: "inline-block",
-                    }}
+              <>
+                <table className="lp-test-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Test name</th>
+                      <th scope="col">Sample</th>
+                      <th scope="col">Fasting</th>
+                      <th scope="col">Report time</th>
+                      <th scope="col">Price</th>
+                      <th scope="col"><span className="lp-sr-only">Book</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleTests.map((test) => (
+                      <tr key={test.id}>
+                        <td>
+                          <strong>{test.name}</strong>
+                          {test.category && <span className="lp-test-cat">{test.category}</span>}
+                        </td>
+                        <td>{test.sampleType || "Blood"}</td>
+                        <td>{test.preparation || "—"}</td>
+                        <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
+                        <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
+                        <td>
+                          <button
+                            className="lp-btn-table"
+                            onClick={() => navigate("/book")}
+                          >
+                            Book
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredTests.length > 6 && (
+                  <button
+                    className="lp-btn-outline lp-show-more"
+                    onClick={() => setShowAllTests((v) => !v)}
                   >
-                    ✓ Verified Test: {rev.test}
-                  </div>
-                  <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5, margin: 0 }}>
-                    "{rev.comment}"
-                  </p>
-                </article>
-              ))}
+                    {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* ── Before your test ── */}
+        <section className="lp-section" id="before-test">
+          <div className="lp-container lp-narrow">
+            <h2 className="lp-section-heading">Before your test</h2>
+            <div className="lp-prepare-grid">
+              <div className="lp-prepare-card">
+                <h3>Fasting</h3>
+                <p>Some tests such as fasting blood sugar and lipid profile require 8–12 hours without food. You may drink plain water. Check the specific test instructions or ask our staff when you book.</p>
+              </div>
+              <div className="lp-prepare-card">
+                <h3>Water</h3>
+                <p>Drinking water before your test is generally fine and helps with sample collection. Avoid tea, coffee, juice, or milk unless your doctor has told you otherwise.</p>
+              </div>
+              <div className="lp-prepare-card">
+                <h3>Medicines</h3>
+                <p>Do not stop any prescribed medication before a test without speaking to your doctor first. Tell the phlebotomist about any medicines you are taking.</p>
+              </div>
+              <div className="lp-prepare-card">
+                <h3>Home collection</h3>
+                <p>Book a time slot online or by phone. A trained phlebotomist will come to your home with sterile, single-use equipment. The visit takes about 10–15 minutes.</p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Laboratory Centre & Directions */}
-        <section className="dl-home-details">
-          <div className="home-container">
-            <div className="home-section-heading centered">
-              <div>
-                <div className="home-kicker">CENTRE &amp; TIMINGS</div>
-                <h2>Visit Our Diagnostic Facility</h2>
-                <p>Conveniently located in the heart of Jind with ample parking and wheelchair access.</p>
+        {/* ── Our pathologist ── */}
+        <section className="lp-section lp-section-alt" id="pathologist">
+          <div className="lp-container lp-narrow">
+            <h2 className="lp-section-heading">Our pathologist</h2>
+            <div className="lp-path-card">
+              <div className="lp-path-avatar" aria-hidden="true">
+                <Stethoscope size={32} />
+              </div>
+              <div className="lp-path-info">
+                <strong>{LAB_INFO.pathologist}</strong>
+                <span>{LAB_INFO.pathologistReg}</span>
+                <p>All reports are reviewed and authorised by our consultant pathologist before they are released to patients.</p>
               </div>
             </div>
-            <div className="dl-home-detail-grid">
-              <article className="dl-info-card">
-                <h3>
-                  <Clock3 /> Operating Hours
-                </h3>
-                <p>
-                  <strong>{LAB_INFO.hoursWeekday}</strong>
-                  <br />
-                  {LAB_INFO.hoursSunday}
-                  <br />
-                  <span style={{ fontSize: 12, color: "#64748b" }}>
-                    Emergency &amp; Stat sample pickup available 24x7.
-                  </span>
-                </p>
-                <button className="dl-inline-link" onClick={() => navigate("/hours")}>
-                  Full timing schedule →
-                </button>
-              </article>
+          </div>
+        </section>
 
-              <article className="dl-info-card">
-                <h3>
-                  <MapPin /> Centre Address
-                </h3>
-                <p>
+        {/* ── Visit and contact ── */}
+        <section className="lp-section" id="visit">
+          <div className="lp-container">
+            <h2 className="lp-section-heading">Visit and contact</h2>
+            <div className="lp-contact-grid">
+              <div className="lp-contact-block">
+                <h3>Address</h3>
+                <address>
                   {LAB_INFO.address}
-                  <br />
-                  <span style={{ fontSize: 12, color: "#64748b" }}>
-                    Landmark: Near Bal Bhawan, Rani Talab.
-                  </span>
-                </p>
+                </address>
                 <a
-                  className="dl-inline-link"
-                  href="https://www.google.com/maps/search/?api=1&query=Delhi+Laboratory+Shop+No+25+Gohana+Road+Jind+Haryana+126102"
+                  className="lp-link"
+                  href="https://www.google.com/maps/search/?api=1&query=Delhi+Diagnostic+Centre+Gohana+Road+Jind+Haryana"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   Open in Google Maps →
                 </a>
-              </article>
-
-              <article className="dl-info-card">
-                <h3>
-                  <CreditCard /> Payment &amp; Bills
-                </h3>
-                <p>
-                  Cash on collection, UPI (Google Pay / PhonePe / Paytm), and Cards.
-                  <br />
-                  <span style={{ fontSize: 12, color: "#059669", fontWeight: 700 }}>
-                    GST Tax Invoices provided for Insurance / 80D tax claims.
-                  </span>
-                </p>
-                <button className="dl-inline-link" onClick={() => navigate("/payments")}>
-                  View payment options →
-                </button>
-              </article>
-
-              <article className="dl-info-card">
-                <h3>
-                  <Phone /> Direct Support
-                </h3>
-                <p>
-                  Call: <strong>{LAB_INFO.phone}</strong>
-                  <br />
-                  WhatsApp: <strong>+91 93068 48671</strong>
-                  <br />
-                  Email: {LAB_INFO.reportsEmail}
-                </p>
-                <button className="dl-inline-link" onClick={() => navigate("/contact")}>
-                  Contact details →
-                </button>
-              </article>
+              </div>
+              <div className="lp-contact-block">
+                <h3>Hours</h3>
+                <p>{LAB_INFO.hoursWeekday}</p>
+                <p>{LAB_INFO.hoursSunday}</p>
+              </div>
+              <div className="lp-contact-block">
+                <h3>Phone and WhatsApp</h3>
+                <p><a href={`tel:${LAB_INFO.phoneClean}`} className="lp-contact-phone">{LAB_INFO.phone}</a></p>
+                <a
+                  className="lp-link"
+                  href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%2C%20I%20want%20to%20book%20a%20test.`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Chat on WhatsApp →
+                </a>
+              </div>
+              <div className="lp-contact-block">
+                <h3>Payment</h3>
+                <p>Cash, UPI (Google Pay, PhonePe, Paytm), debit and credit cards accepted. GST invoice provided on request.</p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* CTA Bottom Band */}
-        <section className="home-cta-band">
-          <div className="home-container home-cta-inner">
-            <div>
-              <div className="home-kicker">DON'T DELAY YOUR HEALTH</div>
-              <h2>Take Control of Your Health Today.</h2>
-              <p>Book a home sample collection or select tests in 60 seconds.</p>
-            </div>
-            <div style={{ display: "flex", gap: 14 }}>
-              <button className="home-primary light" onClick={() => navigate("/book")}>
-                Book a Test Now <span>→</span>
-              </button>
-              <button
-                className="home-outline light"
-                style={{ borderColor: "#fff", color: "#fff" }}
-                onClick={() => navigate("/offers")}
-              >
-                View Packages &amp; Offers ↗
-              </button>
-            </div>
-          </div>
-        </section>
       </main>
 
-      <SiteFooter />
+      {/* ── Footer ── */}
+      <footer className="lp-footer">
+        <div className="lp-container lp-footer-inner">
+          <div className="lp-footer-brand">
+            <span className="lp-logo-mark lp-logo-mark-sm"><Activity size={16} /></span>
+            <span>{LAB_INFO.fullName}</span>
+          </div>
+          <nav className="lp-footer-links" aria-label="Footer links">
+            <a href="/contact">Privacy policy</a>
+            <a href="/contact">Terms of use</a>
+            <a href="/contact">Complaints</a>
+          </nav>
+          <p className="lp-footer-reg">Reg. {LAB_INFO.regNo} · GSTIN {LAB_INFO.gstin}</p>
+        </div>
+      </footer>
+
     </div>
   );
 }
@@ -8521,3 +8251,5 @@ export default function AppWithBoundary() {
     </ErrorBoundary>
   );
 }
+
+// HeroPhotoSlider — appended
