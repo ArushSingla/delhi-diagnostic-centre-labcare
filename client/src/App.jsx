@@ -7755,95 +7755,61 @@ function Login({ onLogin, token }) {
   }
 
   if (isGoogleRegister) {
-    const steps = [
-      { num: 1, label: "Personal" },
-      { num: 2, label: "Contact" },
-      { num: 3, label: "Review" },
-    ];
     return (
       <div className="login-screen" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 20 }}>
         <div className="login-card onboard-card">
-          <div className="onboard-top">
-            <div className="brandmark" style={{ width: 42, height: 42, borderRadius: 11, flexShrink: 0 }}>
-              <Activity size={20} />
-            </div>
-            <div>
-              <div className="onboard-eyebrow">NEW PATIENT SETUP · STEP {onboardStep} OF 3</div>
-              <h1>
-                {onboardStep === 1
-                  ? "Tell us about yourself"
-                  : onboardStep === 2
-                    ? "Contact & pickup address"
-                    : "Review & confirm"}
-              </h1>
-            </div>
+          <div className="onboard-progress" aria-label={`Step ${onboardStep} of 3`}>
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={onboardStep >= n ? "active" : ""} />
+            ))}
           </div>
 
-          <div className="onboard-google-chip">
-            {googleProfile?.picture ? (
-              <img src={googleProfile.picture} alt="" referrerPolicy="no-referrer" />
-            ) : (
-              <CheckCircle2 size={20} color="#059669" />
-            )}
-            <div style={{ minWidth: 0 }}>
-              <small>Verified Google Account</small>
-              <b>{googleProfile?.email || email}</b>
-            </div>
-          </div>
-
-          <div className="onboard-steps" aria-label="Registration steps">
-            {steps.map((s, idx) => {
-              const done = onboardStep > s.num;
-              const active = onboardStep === s.num;
-              return (
-                <React.Fragment key={s.num}>
-                  <div className={`onboard-step ${active ? "active" : ""} ${done ? "done" : ""}`}>
-                    <span className="onboard-step-dot">{done ? <Check size={13} /> : s.num}</span>
-                    <span>{s.label}</span>
-                  </div>
-                  {idx < steps.length - 1 && (
-                    <div className={`onboard-step-line ${onboardStep > s.num ? "done" : ""}`} />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
+          <h1 className="onboard-title">
+            {onboardStep === 1
+              ? "Your details"
+              : onboardStep === 2
+                ? "Contact & address"
+                : "Confirm"}
+          </h1>
 
           <form onSubmit={submit}>
             {onboardStep === 1 && (
               <div className="onboard-fields">
-                <Field label="Full Name *">
+                <label className="onboard-field">
+                  <span>Full name</span>
                   <input
                     required
-                    placeholder="e.g. Ramesh Kumar"
+                    placeholder="Your name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
-                </Field>
+                </label>
 
                 <div className="onboard-row-2">
-                  <Field label="Date of Birth *">
+                  <label className="onboard-field">
+                    <span>Date of birth</span>
                     <input
                       type="date"
                       max={new Date().toISOString().split("T")[0]}
                       value={dateOfBirth}
                       onChange={(e) => handleDobChange(e.target.value)}
                     />
-                  </Field>
-                  <Field label="Age (Years) *">
+                  </label>
+                  <label className="onboard-field">
+                    <span>Age</span>
                     <input
                       type="number"
                       min={0}
                       max={125}
-                      placeholder="Auto from DOB"
+                      placeholder="Years"
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                     />
-                  </Field>
+                  </label>
                 </div>
 
-                <div className="field">
-                  <span>Gender *</span>
+                <div className="onboard-field">
+                  <span>Gender</span>
                   <div className="onboard-gender-grid">
                     {["Male", "Female", "Other"].map((g) => (
                       <button
@@ -7862,100 +7828,104 @@ function Login({ onLogin, token }) {
 
             {onboardStep === 2 && (
               <div className="onboard-fields">
-                <Field label="Mobile Number * (For Reports & Updates)">
+                <label className="onboard-field">
+                  <span>Phone</span>
                   <input
                     required
                     type="tel"
                     inputMode="tel"
-                    placeholder="e.g. 9876543210"
+                    placeholder="10-digit number"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />
-                </Field>
+                </label>
 
-                <Field label="House No / Street / Colony *">
+                <label className="onboard-field">
+                  <span>Address</span>
                   <input
                     required
-                    placeholder="e.g. H.No 45, Model Town"
+                    placeholder="House no, street"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                   />
-                </Field>
+                </label>
 
                 <div className="onboard-row-2">
-                  <Field label="City *">
+                  <label className="onboard-field">
+                    <span>City</span>
                     <input
-                      placeholder="e.g. Jind"
+                      placeholder="City"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                     />
-                  </Field>
-                  <Field label="Nearby Landmark">
+                  </label>
+                  <label className="onboard-field">
+                    <span>Landmark</span>
                     <input
-                      placeholder="e.g. Near Bal Bhawan"
+                      placeholder="Optional"
                       value={landmark}
                       onChange={(e) => setLandmark(e.target.value)}
                     />
-                  </Field>
+                  </label>
                 </div>
               </div>
             )}
 
             {onboardStep === 3 && (
               <div className="onboard-review">
-                <div className="onboard-review-block">
-                  <div className="onboard-review-head">
-                    <b>Personal Details</b>
-                    <button type="button" onClick={() => { setError(""); setOnboardStep(1); }}>
-                      Edit
-                    </button>
-                  </div>
-                  <div className="onboard-review-grid">
-                    <div><small>Full Name</small><span>{name}</span></div>
-                    <div><small>Gender</small><span>{gender}</span></div>
-                    <div>
-                      <small>Date of Birth</small>
-                      <span>{dateOfBirth ? new Date(dateOfBirth).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "—"}</span>
-                    </div>
-                    <div><small>Age</small><span>{age !== "" ? `${age} yrs` : "—"}</span></div>
-                  </div>
+                <div className="onboard-review-row">
+                  <span>Name</span>
+                  <strong>{name}</strong>
                 </div>
-
-                <div className="onboard-review-block">
-                  <div className="onboard-review-head">
-                    <b>Contact &amp; Pickup Address</b>
-                    <button type="button" onClick={() => { setError(""); setOnboardStep(2); }}>
-                      Edit
-                    </button>
+                <div className="onboard-review-row">
+                  <span>Age / Gender</span>
+                  <strong>
+                    {age !== "" ? `${age} yrs` : "—"} · {gender}
+                  </strong>
+                </div>
+                {dateOfBirth && (
+                  <div className="onboard-review-row">
+                    <span>DOB</span>
+                    <strong>
+                      {new Date(dateOfBirth).toLocaleDateString("en-IN", { dateStyle: "medium" })}
+                    </strong>
                   </div>
-                  <div className="onboard-review-grid">
-                    <div><small>Mobile Number</small><span>{phone}</span></div>
-                    <div><small>Email</small><span>{googleProfile?.email || email}</span></div>
-                    <div style={{ gridColumn: "1 / -1" }}>
-                      <small>Home Address</small>
-                      <span>{fullFormattedAddress || "—"}</span>
-                    </div>
-                  </div>
+                )}
+                <div className="onboard-review-row">
+                  <span>Phone</span>
+                  <strong>{phone}</strong>
+                </div>
+                <div className="onboard-review-row">
+                  <span>Address</span>
+                  <strong>{fullFormattedAddress || "—"}</strong>
+                </div>
+                <div className="onboard-review-edits">
+                  <button type="button" onClick={() => { setError(""); setOnboardStep(1); }}>
+                    Edit details
+                  </button>
+                  <button type="button" onClick={() => { setError(""); setOnboardStep(2); }}>
+                    Edit contact
+                  </button>
                 </div>
               </div>
             )}
 
-            {error && <div className="error" style={{ marginTop: 12 }}>{error}</div>}
+            {error && <div className="error" style={{ marginTop: 14 }}>{error}</div>}
 
             <div className="onboard-actions">
               {onboardStep > 1 ? (
                 <button
                   type="button"
-                  className="btn secondary"
+                  className="onboard-btn-back"
                   onClick={() => { setError(""); setOnboardStep((s) => Math.max(1, s - 1)); }}
                   disabled={busy}
                 >
-                  ← Back
+                  Back
                 </button>
               ) : (
                 <button
                   type="button"
-                  className="btn secondary"
+                  className="onboard-btn-back"
                   onClick={() => {
                     setError("");
                     setInfo("");
@@ -7970,14 +7940,8 @@ function Login({ onLogin, token }) {
                 </button>
               )}
 
-              <button type="submit" className="btn primary" disabled={busy} style={{ flex: 1 }}>
-                {busy
-                  ? "Saving account..."
-                  : onboardStep === 1
-                    ? "Next: Contact & Address →"
-                    : onboardStep === 2
-                      ? "Next: Review Details →"
-                      : "Submit & Open Dashboard →"}
+              <button type="submit" className="onboard-btn-next" disabled={busy}>
+                {busy ? "Saving..." : onboardStep < 3 ? "Next" : "Continue"}
               </button>
             </div>
           </form>
