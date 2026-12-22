@@ -2152,7 +2152,7 @@ function OffersPackageDeck({ packages, navigate }) {
 
   return (
     <div className="opd-wrap">
-      <div className="opd-grid" style={{ gridTemplateColumns: `repeat(${perPage}, 1fr)` }}>
+      <div className="opd-grid">
         {slice.map((p) => (
           <article key={p.id} className="opd-card">
             <div className="opd-top">
