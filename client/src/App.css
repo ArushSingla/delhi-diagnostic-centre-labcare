@@ -4033,8 +4033,7 @@ tbody tr:last-child td {
     padding: 24px;
   }
   .rx-btn { width: 100%; justify-content: center; }
-  .floating-whatsapp-btn span { display: none; }
-  .floating-whatsapp-btn { padding: 14px; border-radius: 50%; }
+  .floating-whatsapp-btn { display: none; }
 }
 
 /* Admin Operations Action Buttons */
