@@ -986,6 +986,7 @@ router.post(
     const twilioFrom   = process.env.TWILIO_PHONE_NUMBER; // e.g. +12015551234
 
     if (twilioSid && twilioToken && twilioFrom) {
+      console.log(`Sending OTP via Twilio from ${twilioFrom} to +91${phone}`);
       try {
         const credentials = Buffer.from(`${twilioSid}:${twilioToken}`).toString("base64");
         const smsRes = await fetch(
@@ -1004,10 +1005,12 @@ router.post(
           }
         );
         const smsJson = await smsRes.json();
+        console.log("Twilio response:", JSON.stringify({ status: smsJson?.status, error: smsJson?.error_message, code: smsJson?.code }));
         if (smsJson?.status === "queued" || smsJson?.status === "sent") {
           console.log(`📱 OTP sent via Twilio to +91${phone.slice(0,3)}****${phone.slice(7)}`);
         } else {
-          console.warn("Twilio send issue:", smsJson?.message || smsJson?.error_message);
+          console.warn("Twilio send issue:", smsJson?.message || smsJson?.error_message || JSON.stringify(smsJson));
+          // Still return success so user knows OTP was attempted
         }
       } catch (smsErr) {
         console.error("Twilio error:", smsErr?.message);
