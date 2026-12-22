@@ -2124,48 +2124,65 @@ function SaasPricingPage() {
 // ----------------------------------------------------
 // Offers page — stacked card deck with Prev / Next only
 // ----------------------------------------------------
+function usePerPage() {
+  const [n, setN] = useState(4);
+  useEffect(() => {
+    const update = () => {
+      const w = window.innerWidth;
+      setN(w <= 600 ? 1 : w <= 900 ? 2 : w <= 1200 ? 3 : 4);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return n;
+}
+
 function OffersPackageDeck({ packages, navigate }) {
-  const [idx, setIdx] = useState(0);
-  const safeIdx = Math.min(idx, Math.max(0, packages.length - 1));
+  const perPage = usePerPage();
+  const [page, setPage] = useState(0);
+
+  useEffect(() => { setPage(0); }, [perPage]);
+
   if (!packages.length) return null;
-  const p = packages[safeIdx];
+
+  const totalPages = Math.ceil(packages.length / perPage);
+  const safePage = Math.min(page, totalPages - 1);
+  const slice = packages.slice(safePage * perPage, safePage * perPage + perPage);
+
   return (
     <div className="opd-wrap">
-      <article key={p.id} className="opd-card">
-        <div className="opd-top">
-          <h3>{p.name}</h3>
-          <span className="opd-price">₹{p.price}</span>
-        </div>
-        {(p.testsIncluded || []).length > 0 && (
-          <ul className="opd-tests">
-            {(p.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
-          </ul>
-        )}
-        {p.turnaroundHours && (
-          <p className="opd-meta">Report in approx. {p.turnaroundHours}h · {p.sampleType || "Blood"}</p>
-        )}
-        <button
-          className="lp-btn-primary opd-book-btn"
-          onClick={() => navigate("/book", { state: { packageId: p.id } })}
-        >
-          Book this package
-        </button>
-      </article>
-      {packages.length > 1 && (
+      <div className="opd-grid" style={{ gridTemplateColumns: `repeat(${perPage}, 1fr)` }}>
+        {slice.map((p) => (
+          <article key={p.id} className="opd-card">
+            <div className="opd-top">
+              <h3>{p.name}</h3>
+              <span className="opd-price">₹{p.price}</span>
+            </div>
+            {(p.testsIncluded || []).length > 0 && (
+              <ul className="opd-tests">
+                {(p.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
+              </ul>
+            )}
+            {p.turnaroundHours && (
+              <p className="opd-meta">Report in approx. {p.turnaroundHours}h · {p.sampleType || "Blood"}</p>
+            )}
+            <button
+              className="lp-btn-primary opd-book-btn"
+              onClick={() => navigate("/book", { state: { packageId: p.id } })}
+            >
+              Book this package
+            </button>
+          </article>
+        ))}
+      </div>
+      {totalPages > 1 && (
         <div className="opd-nav">
-          <button
-            className="opd-btn"
-            onClick={() => setIdx((i) => Math.max(0, i - 1))}
-            disabled={safeIdx === 0}
-          >
+          <button className="opd-btn" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0}>
             ← Prev
           </button>
-          <span className="opd-count">{safeIdx + 1} / {packages.length}</span>
-          <button
-            className="opd-btn"
-            onClick={() => setIdx((i) => Math.min(packages.length - 1, i + 1))}
-            disabled={safeIdx >= packages.length - 1}
-          >
+          <span className="opd-count">{safePage + 1} / {totalPages}</span>
+          <button className="opd-btn" onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={safePage >= totalPages - 1}>
             Next →
           </button>
         </div>

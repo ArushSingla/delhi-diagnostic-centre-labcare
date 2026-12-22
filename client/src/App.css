@@ -8351,3 +8351,10 @@ video {
   .lp-ql span { font-size: 12px; }
   .opd-nav { flex-wrap: wrap; justify-content: center; }
 }
+
+/* opd-grid — responsive package row */
+.opd-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
