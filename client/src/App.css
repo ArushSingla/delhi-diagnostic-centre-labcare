@@ -10432,3 +10432,13 @@ video {
   /* Extra padding so content clears the mobile bottom nav */
   .pd3-content { padding-bottom: 90px !important; }
 }
+
+/* Package section — full width, no gaps */
+.opd-wrap {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.opd-grid {
+  width: 100% !important;
+}
