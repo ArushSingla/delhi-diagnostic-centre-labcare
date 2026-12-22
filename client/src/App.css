@@ -10491,3 +10491,33 @@ video {
 @media (max-width: 540px) {
   .opd-grid { grid-template-columns: 1fr !important; }
 }
+
+/* Pathologist — restore larger photo placeholder with label */
+.lp-path-photo {
+  width: 120px !important;
+  height: 120px !important;
+  border-radius: 10px !important;
+  background: #e8f4f4 !important;
+  color: #0f5c63 !important;
+  display: grid !important;
+  place-items: center !important;
+  flex-shrink: 0 !important;
+  border: 1px solid #c8e6e6 !important;
+}
+.lp-path-photo-placeholder {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.lp-path-photo-placeholder span {
+  display: block !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.8px !important;
+  color: #5a6e76 !important;
+  text-transform: uppercase !important;
+}
