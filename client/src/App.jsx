@@ -2162,7 +2162,7 @@ function OffersPackageDeck({ packages, navigate }) {
       <div className="opd-grid">
         {slice.map((p) => (
           <article key={p.id} className="opd-card">
-            <div className="opd-top">
+            <div className="opd-header">
               <h3>{p.name}</h3>
               <span className="opd-price">₹{p.price}</span>
             </div>

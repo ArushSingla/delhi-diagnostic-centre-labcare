@@ -8452,3 +8452,60 @@ video {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
+
+/* Fix package card alignment — name on top, price separate, button always at bottom */
+.opd-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.opd-top h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #17232b;
+  margin: 0;
+  line-height: 1.35;
+  flex: 1;
+  min-width: 0;
+}
+.opd-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f5c63;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.opd-tests {
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: #3a4f58;
+  font-size: 13.5px;
+  line-height: 1.75;
+  flex: 1;
+}
+.opd-meta {
+  font-size: 12px;
+  color: #5a6e76;
+  margin: 0;
+}
+
+/* Package card header — name on its own line, price below */
+.opd-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.opd-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #17232b;
+  margin: 0;
+  line-height: 1.35;
+}
+.opd-header .opd-price {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f5c63;
+  white-space: nowrap;
+}
