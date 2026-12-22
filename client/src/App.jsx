@@ -2128,56 +2128,29 @@ function OffersPackageDeck({ packages, navigate }) {
   const [idx, setIdx] = useState(0);
   const safeIdx = Math.min(idx, Math.max(0, packages.length - 1));
   if (!packages.length) return null;
-  const pkg = packages[safeIdx];
+  const p = packages[safeIdx];
   return (
     <div className="opd-wrap">
-      <div className="opd-stack">
-        {packages.map((p, i) => {
-          const diff = i - safeIdx;
-          const isActive = i === safeIdx;
-          const isBehind1 = diff === -1;
-          const isBehind2 = diff <= -2;
-          const isAhead = diff > 0;
-          return (
-            <article
-              key={p.id}
-              className="opd-card"
-              aria-hidden={!isActive}
-              style={{
-                transform: isActive
-                  ? "translateY(0) scale(1)"
-                  : isBehind1
-                  ? "translateY(8px) scale(0.97)"
-                  : isBehind2
-                  ? "translateY(14px) scale(0.94)"
-                  : "translateY(-8px) scale(0.97)",
-                opacity: isActive ? 1 : isAhead ? 0 : 0.7,
-                zIndex: isActive ? 10 : isBehind1 ? 8 : 6,
-                pointerEvents: isActive ? "auto" : "none",
-              }}
-            >
-              <div className="opd-top">
-                <h3>{p.name}</h3>
-                <span className="opd-price">₹{p.price}</span>
-              </div>
-              {(p.testsIncluded || []).length > 0 && (
-                <ul className="opd-tests">
-                  {(p.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
-                </ul>
-              )}
-              {p.turnaroundHours && (
-                <p className="opd-meta">Report in approx. {p.turnaroundHours}h · {p.sampleType || "Blood"}</p>
-              )}
-              <button
-                className="lp-btn-primary opd-book-btn"
-                onClick={() => navigate("/book", { state: { packageId: p.id } })}
-              >
-                Book this package
-              </button>
-            </article>
-          );
-        })}
-      </div>
+      <article key={p.id} className="opd-card">
+        <div className="opd-top">
+          <h3>{p.name}</h3>
+          <span className="opd-price">₹{p.price}</span>
+        </div>
+        {(p.testsIncluded || []).length > 0 && (
+          <ul className="opd-tests">
+            {(p.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
+          </ul>
+        )}
+        {p.turnaroundHours && (
+          <p className="opd-meta">Report in approx. {p.turnaroundHours}h · {p.sampleType || "Blood"}</p>
+        )}
+        <button
+          className="lp-btn-primary opd-book-btn"
+          onClick={() => navigate("/book", { state: { packageId: p.id } })}
+        >
+          Book this package
+        </button>
+      </article>
       {packages.length > 1 && (
         <div className="opd-nav">
           <button
