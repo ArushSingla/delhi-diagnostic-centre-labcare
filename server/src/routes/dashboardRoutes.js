@@ -45,14 +45,15 @@ router.get(
         },
       }),
       prisma.appointment.aggregate({
-        where: { createdAt: { gte: todayStart } },
+        where: { createdAt: { gte: todayStart }, paymentStatus: "PAID" },
         _sum: { paymentAmountPaise: true },
       }),
       prisma.appointment.aggregate({
-        where: { createdAt: { gte: monthStart } },
+        where: { createdAt: { gte: monthStart }, paymentStatus: "PAID" },
         _sum: { paymentAmountPaise: true },
       }),
       prisma.appointment.aggregate({
+        where: { paymentStatus: "PAID" },
         _sum: { paymentAmountPaise: true },
       }),
       prisma.$queryRaw`

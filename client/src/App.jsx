@@ -7053,7 +7053,6 @@ function Appointments() {
                 <th style={{ width: "18%" }}>SCHEDULE &amp; TYPE</th>
                 <th style={{ width: "24%" }}>TESTS / REMARKS</th>
                 <th style={{ width: "14%" }}>PAYMENT</th>
-                <th style={{ width: "14%" }}>ASSIGNED MEMBER</th>
                 <th style={{ width: "12%" }}>STATUS &amp; ACTIONS</th>
               </tr>
             </thead>
@@ -7106,27 +7105,7 @@ function Appointments() {
                       </button>
                     )}
                   </td>
-                  <td>
-                    {isAdmin ? (
-                      <select
-                        className="custom-select"
-                        value={a.assignedTechnicianId || ""}
-                        onChange={(e) => update(a.id, { assignedTechnicianId: e.target.value || null })}
-                        style={{ width: "100%", maxWidth: 140 }}
-                      >
-                        <option value="">Unassigned</option>
-                        {technicians.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span style={{ fontSize: 12, fontWeight: 600, color: "#334155" }}>
-                        {a.assignedTechnician?.name || user?.name}
-                      </span>
-                    )}
-                  </td>
+
                   <td>
                     <div className="table-actions" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
                       <select
