@@ -176,8 +176,8 @@ export const pdfService = {
     doc.fontSize(8).fillColor("#0f2b46").text(report.assignedTechnician?.name || "Senior Medical Technologist", 275, bottomY + 22);
     doc.fontSize(6.8).fillColor("#64748b").text("Senior Medical Technologist", 275, bottomY + 33);
 
-    doc.fontSize(8).fillColor("#0f2b46").text("Dr. S. K. Sharma, MD (Path)", 415, bottomY + 22);
-    doc.fontSize(6.8).fillColor("#64748b").text("Consultant Pathologist (MCI-49210)", 415, bottomY + 33);
+    doc.fontSize(8).fillColor("#0f2b46").text("Dr. Amit Singla", 415, bottomY + 22);
+    doc.fontSize(6.8).fillColor("#64748b").text("Consultant Pathologist", 415, bottomY + 33);
 
     doc.roundedRect(415, bottomY - 3, 130, 18, 2).fill("#ecfdf5");
     doc.roundedRect(415, bottomY - 3, 130, 18, 2).strokeColor("#10b981").stroke();

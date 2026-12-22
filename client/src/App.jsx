@@ -1359,7 +1359,7 @@ function HomePage() {
               </div>
               <div className="lp-path-info">
                 <strong>{LAB_INFO.pathologist}</strong>
-                <span>{LAB_INFO.pathologistReg}</span>
+                {LAB_INFO.pathologistReg && <span>{LAB_INFO.pathologistReg}</span>}
                 <p>All reports are reviewed and authorised by our consultant pathologist before they are released to patients.</p>
               </div>
             </div>
@@ -2797,7 +2797,7 @@ function PublicInfoPage({ page }) {
           Founded in Jind, Haryana, {LAB_INFO.fullName} is dedicated to making ethical, accurate, and accessible diagnostic healthcare available to every family.
         </p>
         <p style={{ color: "#475569", lineHeight: 1.65 }}>
-          Led by Senior Consultant Pathologist {LAB_INFO.pathologist} ({LAB_INFO.pathologistReg}), our centre integrates automated clinical biochemistry, digital hematology, and patient-first phlebotomy services.
+          Led by {LAB_INFO.pathologist}{LAB_INFO.pathologistReg ? ` (${LAB_INFO.pathologistReg})` : ""}, our centre integrates automated clinical biochemistry, digital hematology, and patient-first phlebotomy services.
         </p>
         <div className="lp-about-stats">
           <div className="lp-about-stat">

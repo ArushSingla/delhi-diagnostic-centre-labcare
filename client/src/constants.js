@@ -14,8 +14,8 @@ export const LAB_INFO = {
   accreditation: "NABL ISO 15189:2012 Compliant · ICMR Approved Lab",
   hoursWeekday: "Monday – Saturday: 6:30 AM – 8:30 PM",
   hoursSunday: "Sunday: 7:00 AM – 2:00 PM (Home Collection Active)",
-  pathologist: "Dr. S. K. Sharma, MBBS, MD (Pathology)",
-  pathologistReg: "MCI-49210 (Consultant Pathologist, Ex-AIIMS)",
+  pathologist: "Dr. Amit Singla",
+  pathologistReg: "",
   pathologistPhoto: "", // Save photo as public/pathologist.jpg and set "/pathologist.jpg"
   technologist: "Pooja Verma, M.Sc (MLT)",
 };
