@@ -10344,3 +10344,91 @@ video {
   font-weight: 800 !important;
   color: #0f5c63 !important;
 }
+
+/* ── Fix 1: Package cards right gap — container full width ── */
+.lp-section .lp-container,
+.lp-section-alt .lp-container {
+  max-width: 100%;
+}
+
+/* ── Fix 2: Footer — compact on mobile ── */
+@media (max-width: 600px) {
+  /* Hide middle columns, keep brand + visit us only */
+  .lp-footer-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+  .lp-footer-col:nth-child(2),
+  .lp-footer-col:nth-child(3) {
+    display: none !important;
+  }
+  .lp-footer-brand-col {
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 14px;
+  }
+  .lp-footer-desc { display: none !important; }
+  .lp-footer-col { padding: 0 0 14px !important; gap: 6px !important; }
+  .lp-footer-col h4 { margin-bottom: 8px !important; }
+  .lp-footer-col a, .lp-footer-col p {
+    font-size: 13px !important;
+    margin: 0 !important;
+  }
+  /* Compact hours in visit us */
+  .lp-footer-hours:last-of-type { display: none !important; }
+  .lp-footer { padding: 24px 0 16px !important; }
+  .lp-footer-bottom {
+    flex-direction: column !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+    padding-top: 14px !important;
+  }
+  .lp-footer-contact-pills {
+    gap: 8px !important;
+  }
+  .lp-footer-contact-pills a {
+    padding: 8px 14px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* ── Fix 3: Patient portal mobile — show sign out + home in header ── */
+@media (max-width: 640px) {
+  /* Show a bottom nav bar for mobile patient portal */
+  .pd3-mobile-bar {
+    display: flex !important;
+  }
+}
+.pd3-mobile-bar {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  padding: 10px 16px 20px;
+  gap: 8px;
+  z-index: 50;
+  justify-content: space-between;
+  align-items: center;
+}
+.pd3-mobile-bar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: none;
+  background: none;
+  font-size: 10px;
+  color: #64748b;
+  cursor: pointer;
+  flex: 1;
+  padding: 4px 0;
+  text-decoration: none;
+}
+.pd3-mobile-bar-btn.active { color: #0f5c63; }
+.pd3-mobile-bar-btn svg { flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  /* Extra padding so content clears the mobile bottom nav */
+  .pd3-content { padding-bottom: 90px !important; }
+}

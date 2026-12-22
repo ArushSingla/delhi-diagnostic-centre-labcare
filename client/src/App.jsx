@@ -4674,6 +4674,37 @@ function PatientPortal() {
 
         </div>
       </main>
+
+      {/* Mobile bottom nav bar */}
+      <nav className="pd3-mobile-bar" aria-label="Mobile navigation">
+        {[
+          { id: "overview",     icon: LayoutDashboard, label: "Home" },
+          { id: "reports",      icon: FileText,        label: "Reports" },
+          { id: "appointments", icon: CalendarDays,    label: "Visits" },
+          { id: "packages",     icon: HeartPulse,      label: "Packages" },
+          { id: "assistant",    icon: Sparkles,        label: "Ask AI" },
+        ].map(({ id, icon: Icon, label }) => (
+          <button
+            key={id}
+            type="button"
+            className={`pd3-mobile-bar-btn${activeTab === id ? " active" : ""}`}
+            onClick={() => setActiveTab(id)}
+          >
+            <Icon size={20} />
+            <span>{label}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="pd3-mobile-bar-btn"
+          onClick={logout}
+          style={{ color: "#ef4444" }}
+        >
+          <LogOut size={20} />
+          <span>Sign out</span>
+        </button>
+      </nav>
+
     </div>
   );
 }
