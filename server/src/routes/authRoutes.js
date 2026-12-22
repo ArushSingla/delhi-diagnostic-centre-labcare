@@ -980,17 +980,16 @@ router.post(
 
     await prisma.phoneOtp.create({ data: { phone, codeHash, expiresAt } });
 
-    // --- Send OTP via Twilio (or fall back to console for dev) ---
-    const twilioSid    = process.env.TWILIO_ACCOUNT_SID;
-    const twilioToken  = process.env.TWILIO_AUTH_TOKEN;
-    const twilioFrom   = process.env.TWILIO_PHONE_NUMBER; // e.g. +12015551234
+    // --- Send OTP via Twilio Verify Service ---
+    const twilioSid     = process.env.TWILIO_ACCOUNT_SID;
+    const twilioToken   = process.env.TWILIO_AUTH_TOKEN;
+    const twilioVerifySid = process.env.TWILIO_VERIFY_SID; // e.g. VAxxxxxxxxxxxxxxxx
 
-    if (twilioSid && twilioToken && twilioFrom) {
-      console.log(`Sending OTP via Twilio from ${twilioFrom} to +91${phone}`);
+    if (twilioSid && twilioToken && twilioVerifySid) {
       try {
         const credentials = Buffer.from(`${twilioSid}:${twilioToken}`).toString("base64");
-        const smsRes = await fetch(
-          `https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`,
+        const verifyRes = await fetch(
+          `https://verify.twilio.com/v2/Services/${twilioVerifySid}/Verifications`,
           {
             method: "POST",
             headers: {
@@ -998,25 +997,23 @@ router.post(
               "Content-Type": "application/x-www-form-urlencoded",
             },
             body: new URLSearchParams({
-              From: twilioFrom,
               To: `+91${phone}`,
-              Body: `Your Delhi Diagnostic Centre OTP is: ${code}. Valid for 10 minutes. Do not share this code.`,
+              Channel: "sms",
             }).toString(),
           }
         );
-        const smsJson = await smsRes.json();
-        console.log("Twilio response:", JSON.stringify({ status: smsJson?.status, error: smsJson?.error_message, code: smsJson?.code }));
-        if (smsJson?.status === "queued" || smsJson?.status === "sent") {
-          console.log(`📱 OTP sent via Twilio to +91${phone.slice(0,3)}****${phone.slice(7)}`);
+        const verifyJson = await verifyRes.json();
+        console.log("Twilio Verify response:", JSON.stringify({ status: verifyJson?.status, sid: verifyJson?.sid }));
+        if (verifyJson?.status === "pending") {
+          console.log(`📱 OTP dispatched via Twilio Verify to +91${phone.slice(0,3)}****${phone.slice(7)}`);
         } else {
-          console.warn("Twilio send issue:", smsJson?.message || smsJson?.error_message || JSON.stringify(smsJson));
-          // Still return success so user knows OTP was attempted
+          console.warn("Twilio Verify issue:", verifyJson?.message || JSON.stringify(verifyJson));
         }
       } catch (smsErr) {
-        console.error("Twilio error:", smsErr?.message);
+        console.error("Twilio Verify error:", smsErr?.message);
       }
     } else {
-      // No SMS provider configured — log to console for local dev/testing
+      // No SMS provider — log OTP to console for local dev
       console.log(`📱 [PHONE OTP] +91${phone} → Code: ${code} (expires in 10 min)`);
     }
 
@@ -1043,25 +1040,64 @@ router.post(
       return res.status(400).json({ error: "OTP must be exactly 6 digits." });
     }
 
-    const record = await prisma.phoneOtp.findFirst({
-      where: {
-        phone,
-        codeHash: hashToken(code),
-        verifiedAt: null,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    // Try Twilio Verify first, then fall back to local DB OTP
+    const twilioSid2     = process.env.TWILIO_ACCOUNT_SID;
+    const twilioToken2   = process.env.TWILIO_AUTH_TOKEN;
+    const twilioVerifySid2 = process.env.TWILIO_VERIFY_SID;
 
-    if (!record) {
-      return res.status(400).json({ error: "Incorrect or expired OTP. Please request a new one." });
+    let otpVerified = false;
+
+    if (twilioSid2 && twilioToken2 && twilioVerifySid2) {
+      try {
+        const credentials2 = Buffer.from(`${twilioSid2}:${twilioToken2}`).toString("base64");
+        const checkRes = await fetch(
+          `https://verify.twilio.com/v2/Services/${twilioVerifySid2}/VerificationCheck`,
+          {
+            method: "POST",
+            headers: {
+              "Authorization": `Basic ${credentials2}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+              To: `+91${phone}`,
+              Code: code,
+            }).toString(),
+          }
+        );
+        const checkJson = await checkRes.json();
+        console.log("Twilio Verify check:", JSON.stringify({ status: checkJson?.status }));
+        if (checkJson?.status === "approved") {
+          otpVerified = true;
+        } else {
+          return res.status(400).json({ error: "Incorrect or expired OTP. Please request a new one." });
+        }
+      } catch (e) {
+        console.error("Twilio Verify check error:", e?.message);
+        // Fall through to local DB check
+      }
     }
 
-    // Mark as verified
-    await prisma.phoneOtp.update({
-      where: { id: record.id },
-      data: { verifiedAt: new Date() },
-    });
+    if (!otpVerified) {
+      // Fall back to local DB OTP (dev mode)
+      const record = await prisma.phoneOtp.findFirst({
+        where: {
+          phone,
+          codeHash: hashToken(code),
+          verifiedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (!record) {
+        return res.status(400).json({ error: "Incorrect or expired OTP. Please request a new one." });
+      }
+
+      await prisma.phoneOtp.update({
+        where: { id: record.id },
+        data: { verifiedAt: new Date() },
+      });
+    }
 
     // Issue a short-lived phone-verified token so the registration form can prove verification
     const import_jwt = (await import("jsonwebtoken")).default;
