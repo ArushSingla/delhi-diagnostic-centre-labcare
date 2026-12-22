@@ -5552,68 +5552,63 @@ function AccountPage() {
 function Dashboard() {
   const { user } = useApp();
   const [d, setD] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    request("/dashboard").then(setD).catch((e) => setErr(e.message));
+    request("/dashboard")
+      .then(setD)
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+
+  const glanceCards = [
+    { key: "appointmentsToday", label: "Appointments today", icon: CalendarDays, cls: "dash-glance-appointments", to: "/appointments" },
+    { key: "reportsPending",    label: "Reports pending sign-off", icon: FileText, cls: "dash-glance-reports", to: "/reports" },
+    { key: "patients",          label: "Registered patients", icon: Users, cls: "dash-glance-patients", to: "/patients" },
+    { key: "tests",             label: "Active tests", icon: FlaskConical, cls: "dash-glance-tests", to: "/tests" },
+  ];
 
   return (
     <>
       <PageTitle
         eyebrow="DASHBOARD"
-        title={`Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${user?.name?.split(" ")[0] || "Doctor"}`}
+        title={`${greeting}, ${user?.name?.split(" ")[0] || "Doctor"}`}
         desc={`${today} · Delhi Diagnostic Centre`}
         action={
           <div style={{ display: "flex", gap: 10 }}>
-            <NavLink className="btn primary" to="/appointments">
-              <CalendarDays size={16} /> New Appointment
-            </NavLink>
-            <NavLink className="btn secondary" to="/reports">
-              <Plus size={16} /> New Report
-            </NavLink>
+            <NavLink className="btn primary" to="/appointments"><CalendarDays size={16} /> New Appointment</NavLink>
+            <NavLink className="btn secondary" to="/reports"><Plus size={16} /> New Report</NavLink>
           </div>
         }
       />
 
-      {err && <div className="error">{err}</div>}
+      {err && (
+        <div className="notice" style={{ marginBottom: 16 }}>
+          <Clock3 size={16} />
+          Could not load live data. The database may be starting up — please wait a moment and refresh.
+        </div>
+      )}
 
-      {/* Today at a glance */}
+      {/* Glance cards */}
       <div className="dash-glance-grid">
-        <div className="dash-glance-card dash-glance-appointments">
-          <div className="dash-glance-icon"><CalendarDays size={22} /></div>
-          <div className="dash-glance-body">
-            <span className="dash-glance-num">{d?.appointmentsToday ?? "—"}</span>
-            <span className="dash-glance-label">Appointments today</span>
+        {glanceCards.map(({ key, label, icon: Icon, cls, to }) => (
+          <div key={key} className={`dash-glance-card ${cls}`}>
+            <div className="dash-glance-icon"><Icon size={22} /></div>
+            <div className="dash-glance-body">
+              {loading
+                ? <span className="dash-glance-skeleton" />
+                : <span className="dash-glance-num">{d?.[key] ?? 0}</span>
+              }
+              <span className="dash-glance-label">{label}</span>
+            </div>
+            <NavLink to={to} className="dash-glance-link">View →</NavLink>
           </div>
-          <NavLink to="/appointments" className="dash-glance-link">View →</NavLink>
-        </div>
-        <div className="dash-glance-card dash-glance-reports">
-          <div className="dash-glance-icon"><FileText size={22} /></div>
-          <div className="dash-glance-body">
-            <span className="dash-glance-num">{d?.reportsPending ?? "—"}</span>
-            <span className="dash-glance-label">Reports pending sign-off</span>
-          </div>
-          <NavLink to="/reports" className="dash-glance-link">View →</NavLink>
-        </div>
-        <div className="dash-glance-card dash-glance-patients">
-          <div className="dash-glance-icon"><Users size={22} /></div>
-          <div className="dash-glance-body">
-            <span className="dash-glance-num">{d?.patients ?? "—"}</span>
-            <span className="dash-glance-label">Registered patients</span>
-          </div>
-          <NavLink to="/patients" className="dash-glance-link">View →</NavLink>
-        </div>
-        <div className="dash-glance-card dash-glance-tests">
-          <div className="dash-glance-icon"><FlaskConical size={22} /></div>
-          <div className="dash-glance-body">
-            <span className="dash-glance-num">{d?.tests ?? "—"}</span>
-            <span className="dash-glance-label">Active tests in catalogue</span>
-          </div>
-          <NavLink to="/tests" className="dash-glance-link">View →</NavLink>
-        </div>
+        ))}
       </div>
 
       {/* Quick actions */}
@@ -5641,7 +5636,10 @@ function Dashboard() {
         <NavLink to="/patients" className="link">View all →</NavLink>
       </div>
       <div className="panel">
-        <PatientTable rows={d?.recentPatients || []} compact />
+        {loading
+          ? <div className="empty">Loading patient records…</div>
+          : <PatientTable rows={d?.recentPatients || []} compact />
+        }
       </div>
     </>
   );
