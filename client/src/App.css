@@ -8887,3 +8887,253 @@ video {
   .pp-header { padding: 0 14px; }
   .pp-logo-name { display: none; }
 }
+
+/* ============================================================
+   Patient Portal — visual upgrade (keeps structure, improves polish)
+   ============================================================ */
+
+/* Root — slightly off-white background */
+.pp-root {
+  background: #f0f4f8;
+}
+
+/* Header — dark teal strip */
+.pp-header {
+  background: #0f3d44;
+  border-bottom: none;
+}
+.pp-logo { color: #fff; }
+.pp-logo-mark { background: rgba(255,255,255,0.15); color: #fff; }
+.pp-logo-name { color: #fff; }
+
+/* Greeting section — full-width teal hero banner */
+.pp-greeting {
+  background: linear-gradient(135deg, #0f3d44 0%, #0f5c63 100%);
+  margin: 0 -16px;
+  padding: 28px 24px 36px;
+  border-radius: 0 0 20px 20px;
+  margin-bottom: -20px;
+}
+.pp-greeting h1 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0 0 6px;
+}
+.pp-uhid {
+  background: rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.9);
+  border: 1px solid rgba(255,255,255,0.25);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+/* Stats — elevated cards floating over the banner */
+.pp-stats {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 0 0 20px;
+  background: transparent;
+}
+.pp-stat {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(15,61,68,0.1);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.pp-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(15,61,68,0.14);
+}
+.pp-stat-num {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f5c63;
+  line-height: 1;
+}
+.pp-stat-label {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 0.3px;
+}
+.pp-stat-warn .pp-stat-num { color: #d97706; }
+
+/* Tab bar — pill-style on white card */
+.pp-tabs {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 6px;
+  gap: 2px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: none;
+}
+.pp-tabs::-webkit-scrollbar { display: none; }
+.pp-tab {
+  flex-shrink: 0;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+  border-bottom: none;
+}
+.pp-tab:hover { background: #f1f5f9; color: #0f5c63; }
+.pp-tab.active {
+  background: #0f5c63;
+  color: #fff;
+  border-bottom: none;
+}
+.pp-tab-badge {
+  background: rgba(255,255,255,0.3);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+.pp-tab:not(.active) .pp-tab-badge {
+  background: #0f5c63;
+  color: #fff;
+}
+
+/* Cards */
+.pp-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+}
+.pp-card-head h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f2b40;
+}
+.pp-card-cta {
+  text-align: center;
+  padding: 32px 20px;
+  background: linear-gradient(135deg, #f0fdf8, #e8f4f4);
+  border: 1px dashed #a7f3d0;
+  border-radius: 14px;
+  color: #374151;
+  font-size: 15px;
+}
+
+/* Filter pills */
+.pp-filter-btn {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.pp-filter-btn:hover { border-color: #0f5c63; color: #0f5c63; }
+.pp-filter-btn.active {
+  background: #0f5c63;
+  color: #fff;
+  border-color: #0f5c63;
+}
+
+/* Empty state */
+.pp-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: #64748b;
+  font-size: 15px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  margin-top: 4px;
+}
+
+/* Package cards */
+.pp-pkg-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.05);
+  transition: box-shadow 0.15s;
+}
+.pp-pkg-card:hover { box-shadow: 0 6px 20px rgba(15,61,68,0.1); }
+.pp-pkg-top strong { font-size: 16px; font-weight: 700; color: #0f2b40; }
+.pp-pkg-price { font-size: 20px; font-weight: 800; color: #0f5c63; }
+.pp-pkg-list {
+  font-size: 13.5px;
+  color: #374151;
+  line-height: 1.9;
+  margin: 8px 0;
+}
+
+/* Success toast */
+.pp-success {
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid #86efac;
+  color: #15803d;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+/* Chat bubbles */
+.pp-msg.user .pp-msg-bubble {
+  background: linear-gradient(135deg, #0f5c63, #0f3d44);
+  color: #fff;
+}
+.pp-msg.assistant .pp-msg-bubble {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  color: #17232b;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Search box */
+.pp-search-row .lp-search-box {
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+/* Mobile adjustments */
+@media (max-width: 540px) {
+  .pp-greeting { padding: 22px 16px 32px; margin: 0 -12px; }
+  .pp-greeting h1 { font-size: 20px; }
+  .pp-stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .pp-stat { padding: 14px 10px; }
+  .pp-stat-num { font-size: 22px; }
+  .pp-tab { padding: 8px 12px; font-size: 12px; }
+}
