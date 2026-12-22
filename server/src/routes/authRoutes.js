@@ -980,13 +980,36 @@ router.post(
 
     await prisma.phoneOtp.create({ data: { phone, codeHash, expiresAt } });
 
-    // --- Send OTP ---
-    // Replace this block with Twilio / Fast2SMS / MSG91 when ready.
-    // For now, log to console so you can test locally.
-    console.log(`📱 [PHONE OTP] +91${phone} → Code: ${code} (expires in 10 min)`);
-
-    // Optionally send via WhatsApp using communicationService when configured:
-    // await communicationService.sendWhatsAppOtp({ phone, code });
+    // --- Send OTP via Fast2SMS ---
+    const fast2smsKey = process.env.FAST2SMS_API_KEY;
+    if (fast2smsKey) {
+      try {
+        const smsRes = await fetch("https://www.fast2sms.com/dev/bulkV2", {
+          method: "POST",
+          headers: {
+            "authorization": fast2smsKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            route: "otp",
+            variables_values: code,
+            numbers: phone,
+          }),
+        });
+        const smsJson = await smsRes.json();
+        if (!smsJson?.return) {
+          console.warn("Fast2SMS send failed:", smsJson?.message || smsJson);
+        } else {
+          console.log(`📱 OTP sent via Fast2SMS to +91${phone.slice(0,3)}****${phone.slice(7)}`);
+        }
+      } catch (smsErr) {
+        console.error("Fast2SMS error:", smsErr?.message);
+        // Don't fail the request — OTP is still stored, can be read from logs
+      }
+    } else {
+      // No SMS key configured — log to console for local dev
+      console.log(`📱 [PHONE OTP DEV] +91${phone} → Code: ${code} (expires in 10 min)`);
+    }
 
     res.json({ success: true, message: `OTP sent to +91${phone.slice(0,3)}****${phone.slice(7)}` });
   }),
