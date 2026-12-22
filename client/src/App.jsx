@@ -4307,95 +4307,36 @@ function PatientPortal() {
   if (portalLoading) {
     return <CircularLoader fullScreen />;
   }
-
   return (
-    <div className="patient-portal-page">
-      {/* Sticky Top Patient Header Bar */}
-      <header className="patient-nav-header">
-        <div className="pd-brand" onClick={() => setActiveTab("overview")}>
-          <div className="brandmark" style={{ width: 38, height: 38, borderRadius: 11 }}>
-            <Activity size={20} />
-          </div>
-          <div>
-            <b>{LAB_INFO.name}</b>
-            <span>Patient Health Portal</span>
-          </div>
-        </div>
+    <div className="pp-root">
 
-        <div className="pd-header-actions">
-          <button
-            type="button"
-            className="btn secondary pd-hide-mobile"
-            onClick={() => navigate("/home")}
-            style={{ padding: "8px 14px", fontSize: 13 }}
-          >
-            Lab Home
+      {/* ── Header ── */}
+      <header className="pp-header">
+        <button className="pp-logo" type="button" onClick={() => setActiveTab("overview")}>
+          <span className="pp-logo-mark"><Activity size={18} /></span>
+          <span className="pp-logo-name">{LAB_INFO.name}</span>
+        </button>
+        <div className="pp-header-right">
+          <button className="lp-btn-primary" style={{ padding: "9px 16px", fontSize: 14 }} onClick={() => openBookingModal()}>
+            + Book Test
           </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => openBookingModal()}
-            style={{ padding: "8px 16px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <Plus size={15} /> Book a Test
-          </button>
-
-          {/* Top-Right User Avatar Menu */}
           <div style={{ position: "relative" }}>
-            <button
-              type="button"
-              className="pd-avatar-btn"
-              onClick={() => setPatientMenuOpen(!patientMenuOpen)}
-              title={`Logged in as ${profile?.fullName || user?.name || "Patient"}`}
-            >
+            <button type="button" className="pp-avatar" onClick={() => setPatientMenuOpen(!patientMenuOpen)}>
               {(profile?.fullName || user?.name || "P").slice(0, 1).toUpperCase()}
             </button>
-
             {patientMenuOpen && (
               <>
-                <div
-                  style={{ position: "fixed", inset: 0, zIndex: 998 }}
-                  onClick={() => setPatientMenuOpen(false)}
-                />
-                <div className="pd-avatar-menu">
-                  <div className="pd-avatar-menu-head">
-                    <b>{profile?.fullName || user?.name}</b>
-                    <span>{user?.email}</span>
-                    <small>UHID: {profile?.patientCode || "—"} · {profile?.phone || "No phone"}</small>
+                <div style={{ position: "fixed", inset: 0, zIndex: 998 }} onClick={() => setPatientMenuOpen(false)} />
+                <div className="pp-user-menu">
+                  <div className="pp-user-menu-top">
+                    <strong>{profile?.fullName || user?.name}</strong>
+                    <span>{profile?.patientCode || "—"}</span>
                   </div>
-                  <button
-                    type="button"
-                    className="pd-avatar-menu-item"
-                    onClick={() => {
-                      setPatientMenuOpen(false);
-                      openProfileModal();
-                    }}
-                  >
-                    <User size={15} color="#087f8c" />
-                    My Profile &amp; Settings
+                  <button className="pp-menu-item" onClick={() => { setPatientMenuOpen(false); openProfileModal(); }}>
+                    <User size={14} /> Profile & Settings
                   </button>
-                  <button
-                    type="button"
-                    className="pd-avatar-menu-item"
-                    onClick={() => {
-                      setPatientMenuOpen(false);
-                      setActiveTab("appointments");
-                    }}
-                  >
-                    <Printer size={15} color="#2563eb" />
-                    Invoices &amp; Receipts
-                  </button>
-                  <div className="pd-menu-divider" />
-                  <button
-                    type="button"
-                    className="pd-avatar-menu-item danger"
-                    onClick={() => {
-                      setPatientMenuOpen(false);
-                      logout();
-                    }}
-                  >
-                    <LogOut size={15} />
-                    Sign Out
+                  <button className="pp-menu-item danger" onClick={() => { setPatientMenuOpen(false); logout(); }}>
+                    <LogOut size={14} /> Sign out
                   </button>
                 </div>
               </>
@@ -4404,1061 +4345,247 @@ function PatientPortal() {
         </div>
       </header>
 
-      <div className="patient-portal-container">
-        {/* Welcome Hero Banner */}
-        <section className="patient-welcome-banner pd-hero">
-          <div className="pd-hero-copy">
-            <div className="pd-hero-eyebrow">
-              <ShieldCheck size={14} /> NABL ISO 15189 Certified Patient Workspace
-            </div>
-            <h1>
-              {greetingLabel}, {firstName}
-            </h1>
-            <p>
-              Track doorstep sample pickups, download QR-verified pathology reports, and get instant AI preparation help — all in one place.
-            </p>
-            <div className="patient-welcome-meta">
-              <span className="patient-meta-pill">UHID: {profile?.patientCode || "PAT-1001"}</span>
-            </div>
-          </div>
+      <main className="pp-main">
 
-          <div className="pd-hero-actions">
-            <button
-              type="button"
-              className="pd-hero-btn-primary"
-              onClick={() => openBookingModal()}
-            >
-              <CalendarDays size={16} /> Book Home Collection
-            </button>
-            <button
-              type="button"
-              className="pd-hero-btn-ghost"
-              onClick={() => setActiveTab("assistant")}
-            >
-              <Sparkles size={16} /> Ask AI Assistant
-            </button>
-          </div>
-        </section>
+        {/* ── Greeting ── */}
+        <div className="pp-greeting">
+          <h1>{greetingLabel}, {firstName}</h1>
+          <span className="pp-uhid">UHID: {profile?.patientCode || "—"}</span>
+        </div>
 
-        {error && <div className="error" style={{ marginBottom: 16 }}>{error}</div>}
+        {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
         {message && (
-          <div className="pd-toast-success">
-            <CheckCircle2 size={17} />
+          <div className="pp-success">
+            <CheckCircle2 size={16} />
             <span>{message}</span>
-            <button type="button" onClick={() => setMessage("")} aria-label="Dismiss">
-              <X size={15} />
-            </button>
+            <button type="button" onClick={() => setMessage("")}><X size={14} /></button>
           </div>
         )}
 
-        {/* 4 Clickable KPI Stat Cards */}
-        <div className="pd-stat-grid">
-          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => setActiveTab("reports")}>
-            <div className="icon-box green">
-              <FileCheck size={22} />
-            </div>
-            <div className="pd-stat-body">
-              <span className="pd-stat-label">Reports Ready</span>
-              <strong>{reports.length}</strong>
-              <small>Verified PDF downloads</small>
-            </div>
-            <ChevronRight size={16} className="pd-stat-arrow" />
+        {/* ── 4 stat cards ── */}
+        <div className="pp-stats">
+          <button className="pp-stat" type="button" onClick={() => setActiveTab("reports")}>
+            <span className="pp-stat-num">{reports.length}</span>
+            <span className="pp-stat-label">Reports</span>
           </button>
-
-          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => { setApptFilter("UPCOMING"); setActiveTab("appointments"); }}>
-            <div className="icon-box blue">
-              <Clock3 size={22} />
-            </div>
-            <div className="pd-stat-body">
-              <span className="pd-stat-label">Upcoming Visits</span>
-              <strong>{upcomingAppointments.length}</strong>
-              <small>{nextAppointment ? "Next pickup scheduled" : "No pending visits"}</small>
-            </div>
-            <ChevronRight size={16} className="pd-stat-arrow" />
+          <button className="pp-stat" type="button" onClick={() => { setApptFilter("UPCOMING"); setActiveTab("appointments"); }}>
+            <span className="pp-stat-num">{upcomingAppointments.length}</span>
+            <span className="pp-stat-label">Upcoming</span>
           </button>
-
-          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => { setApptFilter("ALL"); setActiveTab("appointments"); }}>
-            <div className="icon-box purple">
-              <CalendarDays size={22} />
-            </div>
-            <div className="pd-stat-body">
-              <span className="pd-stat-label">Total Bookings</span>
-              <strong>{appointments.length}</strong>
-              <small>Home &amp; lab visits</small>
-            </div>
-            <ChevronRight size={16} className="pd-stat-arrow" />
+          <button className="pp-stat" type="button" onClick={() => setActiveTab("appointments")}>
+            <span className="pp-stat-num">{appointments.length}</span>
+            <span className="pp-stat-label">Total visits</span>
           </button>
-
-          <button type="button" className="patient-stat-card pd-stat-btn" onClick={() => setActiveTab("appointments")}>
-            <div className={`icon-box ${pendingDuesPaise > 0 ? "amber" : "green"}`}>
-              <IndianRupee size={22} />
-            </div>
-            <div className="pd-stat-body">
-              <span className="pd-stat-label">Pending Dues</span>
-              <strong>₹{(pendingDuesPaise / 100).toFixed(0)}</strong>
-              <small>{pendingDuesPaise > 0 ? "Pay at pickup or lab" : "All bills cleared ✓"}</small>
-            </div>
-            <ChevronRight size={16} className="pd-stat-arrow" />
+          <button className={`pp-stat ${pendingDuesPaise > 0 ? "pp-stat-warn" : ""}`} type="button" onClick={() => setActiveTab("appointments")}>
+            <span className="pp-stat-num">₹{(pendingDuesPaise / 100).toFixed(0)}</span>
+            <span className="pp-stat-label">Dues</span>
           </button>
         </div>
 
-        {/* Organized Tab Bar */}
-        <nav className="pd-tabs" aria-label="Patient dashboard sections">
-          {tabItems.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                className={`pd-tab ${isActive ? "active" : ""}`}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <Icon size={16} />
-                <span>{tab.label}</span>
-                {tab.badge ? <em className="pd-tab-badge">{tab.badge}</em> : null}
-              </button>
-            );
-          })}
-        </nav>
+        {/* ── Tab bar ── */}
+        <div className="pp-tabs">
+          {[
+            { id: "overview",      label: "Overview",      icon: LayoutDashboard },
+            { id: "reports",       label: "Reports",       icon: FileText,    badge: reports.length },
+            { id: "appointments",  label: "Appointments",  icon: CalendarDays, badge: upcomingAppointments.length },
+            { id: "packages",      label: "Packages",      icon: HeartPulse },
+            { id: "assistant",     label: "Ask AI",        icon: Sparkles },
+          ].map(({ id, label, icon: Icon, badge }) => (
+            <button key={id} type="button" className={`pp-tab${activeTab === id ? " active" : ""}`} onClick={() => setActiveTab(id)}>
+              <Icon size={16} />
+              <span>{label}</span>
+              {badge ? <em className="pp-tab-badge">{badge}</em> : null}
+            </button>
+          ))}
+        </div>
 
-        {/* ================= OVERVIEW TAB ================= */}
+        {/* ── Overview ── */}
         {activeTab === "overview" && (
-          <div className="pd-overview-grid">
-            {/* Left Main Column */}
-            <div className="pd-col-main">
-              {/* Next Appointment Spotlight */}
-              <div className="pd-card">
-                <div className="pd-card-head">
+          <div className="pp-section">
+            {nextAppointment ? (
+              <div className="pp-card">
+                <div className="pp-card-head">
+                  <h2>Next appointment</h2>
+                  <button className="pp-link" onClick={() => setActiveTab("appointments")}>All →</button>
+                </div>
+                <div className="pp-appt-row">
+                  <CalendarDays size={18} color="#0f5c63" />
                   <div>
-                    <h3>Upcoming Appointment</h3>
-                    <p>Your next scheduled diagnostic collection or lab visit.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="pd-link-btn"
-                    onClick={() => setActiveTab("appointments")}
-                  >
-                    View all →
-                  </button>
-                </div>
-
-                {nextAppointment ? (
-                  <div className="pd-next-appt">
-                    <div className="pd-next-appt-top">
-                      <div>
-                        <span className={`type-badge ${isHomeAppt(nextAppointment) ? "home" : "centre"}`}>
-                          {isHomeAppt(nextAppointment) ? "🏠 Home Sample Pickup" : "🏥 Centre Walk-In"}
-                        </span>
-                        <span className={`status-pill ${nextAppointment.status.toLowerCase()}`} style={{ marginLeft: 8 }}>
-                          {formatStatus(nextAppointment.status)}
-                        </span>
-                      </div>
-                      <strong className="pd-price-tag">
-                        ₹{((nextAppointment.paymentAmountPaise || 0) / 100).toFixed(0)}
-                      </strong>
-                    </div>
-
-                    <div className="pd-next-appt-date">
-                      <CalendarDays size={16} color="#087f8c" />
-                      <span>
-                        {new Date(nextAppointment.scheduledAt).toLocaleString("en-IN", {
-                          weekday: "short",
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                    </div>
-
-                    <div className="pd-next-appt-tests">
-                      {nextAppointment.requestedTests?.length
-                        ? nextAppointment.requestedTests.map((i) => i.test?.name).join(" · ")
-                        : "Diagnostic Consultation"}
-                    </div>
-
-                    <div className="pd-next-appt-actions">
-                      <button
-                        type="button"
-                        className="btn tiny-btn secondary"
-                        onClick={() =>
-                          openAuthenticatedInvoice(
-                            `/patient/appointments/${nextAppointment.id}/invoice?format=pdf`,
-                          )
-                        }
-                      >
-                        <Printer size={13} /> Tax Invoice
-                      </button>
-                      <span className={`status-pill ${nextAppointment.paymentStatus === "PAID" ? "good" : "warning"}`}>
-                        {formatPayment(nextAppointment.paymentStatus)}
-                      </span>
+                    <strong>{new Date(nextAppointment.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong>
+                    <span className={`type-badge ${isHomeAppt(nextAppointment) ? "home" : "centre"}`} style={{ marginLeft: 8, fontSize: 11 }}>
+                      {isHomeAppt(nextAppointment) ? "Home" : "Centre"}
+                    </span>
+                    <div style={{ fontSize: 13, color: "#5a6e76", marginTop: 4 }}>
+                      {nextAppointment.requestedTests?.map(i => i.test?.name).filter(Boolean).join(", ") || "Diagnostic consultation"}
                     </div>
                   </div>
-                ) : (
-                  <div className="pd-empty-soft">
-                    <div className="pd-empty-icon">
-                      <CalendarDays size={24} />
-                    </div>
-                    <div>
-                      <b>No upcoming appointment scheduled</b>
-                      <p>Book a fasting blood test or full-body checkup with doorstep pickup starting 6:30 AM.</p>
-                    </div>
-                    <button type="button" className="btn primary" onClick={() => openBookingModal()}>
-                      Book Now
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Recent Reports Card */}
-              <div className="pd-card">
-                <div className="pd-card-head">
-                  <div>
-                    <h3>Recent Diagnostic Reports</h3>
-                    <p>QR-authenticated clinical reports signed by our pathologist.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="pd-link-btn"
-                    onClick={() => setActiveTab("reports")}
-                  >
-                    All reports →
-                  </button>
-                </div>
-
-                {reports.length > 0 ? (
-                  <div className="pd-report-list">
-                    {reports.slice(0, 3).map((r) => (
-                      <div key={r.id} className="pd-report-item">
-                        <div className="pd-report-icon">
-                          <FileText size={18} />
-                        </div>
-                        <div className="pd-report-info">
-                          <div className="pd-report-title">
-                            <span className="uhid-pill">{r.reportNumber}</span>
-                            <small>
-                              {new Date(r.publishedAt || r.createdAt).toLocaleDateString("en-IN", {
-                                dateStyle: "medium",
-                              })}
-                            </small>
-                          </div>
-                          <b>{(r.tests || []).map((x) => x.test?.name).join(", ") || "Lab Report"}</b>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn tiny-btn primary"
-                          onClick={() => downloadReport(r.id, r.reportNumber)}
-                        >
-                          <Download size={13} /> PDF
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="pd-empty-soft">
-                    <div className="pd-empty-icon muted">
-                      <FileText size={24} />
-                    </div>
-                    <div>
-                      <b>No published reports yet</b>
-                      <p>Your verified PDF reports will show up right here once processed.</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Health Trends Visualizer */}
-              {(fastingSugarTests.length > 0 || hba1cTests.length > 0) && (
-                <div className="pd-card health-trends-panel" style={{ margin: 0 }}>
-                  <div className="pd-card-head" style={{ marginBottom: 14 }}>
-                    <div>
-                      <h3 style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                        <TrendingUp size={18} color="#087f8c" /> Health Trends Snapshot
-                      </h3>
-                      <p>Recurring lab indicators across your recent reports.</p>
-                    </div>
-                  </div>
-                  {[...fastingSugarTests.slice(0, 2), ...hba1cTests.slice(0, 1)].map((t, i) => (
-                    <div key={i} className="trend-metric-card">
-                      <div className="trend-metric-row">
-                        <b style={{ color: "#0f2b46", fontSize: 13.5 }}>{t.test?.name}</b>
-                        <span className={`status-pill ${t.flag === "HIGH" ? "danger" : "good"}`}>
-                          {t.resultValue} {t.unit} ({t.flag || "NORMAL"})
-                        </span>
-                      </div>
-                      <div className="trend-bar-track">
-                        <div
-                          className={`trend-bar-fill ${t.flag === "HIGH" ? "high" : "normal"}`}
-                          style={{ width: `${Math.min(100, Math.max(8, (Number(t.resultValue) / 200) * 100))}%` }}
-                        />
-                      </div>
-                      <small style={{ color: "#64748b", fontSize: 11.5 }}>
-                        Reference Range: {t.referenceRange || "70.0 - 99.0 mg/dL"}
-                      </small>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Right Sidebar Column */}
-            <div className="pd-col-side">
-              {/* Quick Actions */}
-              <div className="pd-card">
-                <div className="pd-card-head" style={{ marginBottom: 12 }}>
-                  <div>
-                    <h3>Quick Actions</h3>
-                    <p>Frequently used shortcuts</p>
-                  </div>
-                </div>
-                <div className="pd-quick-grid">
-                  <button type="button" className="pd-quick-tile" onClick={() => openBookingModal()}>
-                    <span className="pd-q-icon teal"><CalendarDays size={18} /></span>
-                    <b>Book Test</b>
-                    <small>Home pickup</small>
-                  </button>
-                  <button type="button" className="pd-quick-tile" onClick={() => setActiveTab("reports")}>
-                    <span className="pd-q-icon green"><Download size={18} /></span>
-                    <b>Reports</b>
-                    <small>{reports.length} ready</small>
-                  </button>
-                  <button type="button" className="pd-quick-tile" onClick={() => setActiveTab("packages")}>
-                    <span className="pd-q-icon blue"><HeartPulse size={18} /></span>
-                    <b>Packages</b>
-                    <small>Save up to 64%</small>
-                  </button>
-                  <button type="button" className="pd-quick-tile" onClick={() => setActiveTab("assistant")}>
-                    <span className="pd-q-icon purple"><Bot size={18} /></span>
-                    <b>AI Help</b>
-                    <small>Prep &amp; Q&amp;A</small>
-                  </button>
-                  <button type="button" className="pd-quick-tile" onClick={() => openProfileModal()}>
-                    <span className="pd-q-icon slate"><User size={18} /></span>
-                    <b>Profile</b>
-                    <small>Edit details</small>
-                  </button>
-                  <a
-                    className="pd-quick-tile"
-                    href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%20${encodeURIComponent(LAB_INFO.name)}%2C%20I%20need%20help%20with%20my%20booking%20or%20report.`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span className="pd-q-icon emerald"><MessageCircle size={18} /></span>
-                    <b>WhatsApp</b>
-                    <small>24x7 support</small>
-                  </a>
                 </div>
               </div>
-
-              {/* Popular Health Packages Preview */}
-              {packages.length > 0 && (
-                <div className="pd-card">
-                  <div className="pd-card-head" style={{ marginBottom: 12 }}>
-                    <div>
-                      <h3>Popular Checkups</h3>
-                      <p>Preventive panels at discounted rates</p>
-                    </div>
-                    <button type="button" className="pd-link-btn" onClick={() => setActiveTab("packages")}>
-                      See all →
-                    </button>
-                  </div>
-                  <div className="pd-mini-pkg-list">
-                    {packages.slice(0, 3).map((pkg) => {
-                      const count = getTestIdsForPackage(pkg, catalogue).length;
-                      return (
-                        <div key={pkg.id} className="pd-mini-pkg">
-                          <div>
-                            <span className="pd-pkg-chip">{pkg.badge || "CHECKUP"}</span>
-                            <b>{pkg.name}</b>
-                            <small>{count > 0 ? `${count} tests included` : "Comprehensive panel"}</small>
-                          </div>
-                          <div className="pd-mini-pkg-right">
-                            <strong>₹{pkg.price}</strong>
-                            <button
-                              type="button"
-                              className="btn tiny-btn primary"
-                              onClick={() => openBookingModal(pkg)}
-                            >
-                              Book
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Lab Support Strip */}
-              <div className="pd-support-card">
-                <div className="pd-support-icon">
-                  <Award size={20} />
-                </div>
-                <div>
-                  <b>Need help understanding a report?</b>
-                  <p>{LAB_INFO.phone} · {LAB_INFO.hoursWeekday}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================= REPORTS TAB ================= */}
-        {activeTab === "reports" && (
-          <div className="pd-card">
-            <div className="pd-card-head pd-wrap-head">
-              <div>
-                <h3>My Published Diagnostic Reports</h3>
-                <p>Official NABL-style PDF reports signed with cryptographic QR verification.</p>
-              </div>
-              <div className="pd-search-wrap">
-                <Search size={15} />
-                <input
-                  placeholder="Search by report no. or test..."
-                  value={reportSearch}
-                  onChange={(e) => setReportSearch(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th style={{ width: "20%" }}>REPORT NO</th>
-                    <th style={{ width: "44%" }}>INVESTIGATIONS &amp; PROFILES</th>
-                    <th style={{ width: "16%" }}>PUBLISHED</th>
-                    <th style={{ width: "20%", textAlign: "right" }}>DOWNLOAD</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredReports.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <span className="uhid-pill">{r.reportNumber}</span>
-                      </td>
-                      <td style={{ maxWidth: 320, whiteSpace: "normal" }}>
-                        <b style={{ color: "#0f2b46", fontSize: 13.5 }}>
-                          {(r.tests || []).map((x) => x.test?.name).join(", ")}
-                        </b>
-                      </td>
-                      <td style={{ color: "#64748b", fontSize: 13 }}>
-                        {new Date(r.publishedAt || r.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <button
-                          type="button"
-                          className="btn tiny-btn primary"
-                          onClick={() => downloadReport(r.id, r.reportNumber)}
-                        >
-                          <Download size={13} /> Official PDF
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!filteredReports.length && (
-                <div className="empty" style={{ padding: "40px 16px" }}>
-                  <FileText size={32} color="#cbd5e1" style={{ margin: "0 auto 8px", display: "block" }} />
-                  <b>{reportSearch ? "No matching reports found." : "No published reports found yet."}</b>
-                  <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 12.5 }}>
-                    {reportSearch
-                      ? "Try searching with a different keyword or report number."
-                      : "Once your specimens are verified by our pathologist, downloadable PDFs will appear here."}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ================= APPOINTMENTS & BILLS TAB ================= */}
-        {activeTab === "appointments" && (
-          <div className="pd-card">
-            <div className="pd-card-head pd-wrap-head">
-              <div>
-                <h3>My Appointments &amp; Tax Invoices</h3>
-                <p>Track home collections, walk-in visits, and download GST receipts (Section 80D eligible).</p>
-              </div>
-              <button type="button" className="btn primary" onClick={() => openBookingModal()}>
-                <Plus size={14} /> Book Appointment
-              </button>
-            </div>
-
-            <div className="pd-filter-pills">
-              {[
-                { id: "ALL", label: `All (${appointments.length})` },
-                { id: "UPCOMING", label: `Upcoming (${upcomingAppointments.length})` },
-                { id: "COMPLETED", label: `Completed (${appointments.filter((a) => a.status === "COMPLETED").length})` },
-                { id: "CANCELLED", label: `Cancelled (${appointments.filter((a) => a.status === "CANCELLED").length})` },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`pd-filter-pill ${apptFilter === f.id ? "active" : ""}`}
-                  onClick={() => setApptFilter(f.id)}
-                >
-                  {f.label}
+            ) : (
+              <div className="pp-card pp-card-cta">
+                <p>No upcoming appointments.</p>
+                <button className="lp-btn-primary" style={{ marginTop: 10 }} onClick={() => openBookingModal()}>
+                  Book a test
                 </button>
-              ))}
-            </div>
-
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th style={{ width: "22%" }}>DATE &amp; TYPE</th>
-                    <th style={{ width: "14%" }}>STATUS</th>
-                    <th style={{ width: "34%" }}>TESTS / REMARKS</th>
-                    <th style={{ width: "15%" }}>PAYMENT</th>
-                    <th style={{ width: "15%", textAlign: "right" }}>INVOICE</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredAppointments.map((a) => (
-                    <tr key={a.id}>
-                      <td>
-                        <div style={{ fontWeight: 650, color: "#0f2b46", fontSize: 13 }}>
-                          {new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                        </div>
-                        <div style={{ marginTop: 4 }}>
-                          {isHomeAppt(a) ? (
-                            <span className="type-badge home">🏠 Home Pickup</span>
-                          ) : (
-                            <span className="type-badge centre">🏥 Centre Visit</span>
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        <span className={`status-pill ${a.status.toLowerCase()}`}>{formatStatus(a.status)}</span>
-                      </td>
-                      <td style={{ maxWidth: 280, whiteSpace: "normal" }}>
-                        <CompactTestList requestedTests={a.requestedTests} notes={a.notes} />
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 800, color: "#0f2b46", fontSize: 13.5 }}>
-                          ₹{((a.paymentAmountPaise || 0) / 100).toFixed(2)}
-                        </div>
-                        <span className={`status-pill ${a.paymentStatus === "PAID" ? "good" : "warning"}`} style={{ marginTop: 4 }}>
-                          {formatPayment(a.paymentStatus)}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <button
-                          type="button"
-                          className="btn tiny-btn secondary"
-                          onClick={() => openAuthenticatedInvoice(`/patient/appointments/${a.id}/invoice?format=pdf`)}
-                        >
-                          <Printer size={12} /> Receipt
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!filteredAppointments.length && (
-                <div className="empty" style={{ padding: "40px 16px" }}>
-                  <CalendarDays size={32} color="#cbd5e1" style={{ margin: "0 auto 8px", display: "block" }} />
-                  <b>No appointments in this view.</b>
-                  <p style={{ margin: "4px 0 12px", color: "#94a3b8", fontSize: 12.5 }}>
-                    Book your routine blood test or preventive checkup in under 60 seconds.
-                  </p>
-                  <button type="button" className="btn primary" onClick={() => openBookingModal()}>
-                    Book Your First Test →
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ================= HEALTH PACKAGES TAB ================= */}
-        {activeTab === "packages" && (
-          <div className="pd-card">
-            <div className="pd-card-head">
-              <div>
-                <h3>Curated Preventive Health Packages</h3>
-                <p>Full-body screenings designed by our pathologist with FREE doorstep pickup above ₹500.</p>
               </div>
-            </div>
-            <div className="pd-pkg-grid">
-              {packages.map((pkg) => {
-                const count = getTestIdsForPackage(pkg, catalogue).length;
-                return (
-                  <div key={pkg.id} className="pd-pkg-card">
-                    <div className="pd-pkg-card-top">
-                      <span className="pd-pkg-chip">{pkg.badge || "HEALTH PACKAGE"}</span>
-                      <span className="pd-pkg-count">{count > 0 ? `${count} tests` : "Full panel"}</span>
-                    </div>
-                    <h4>{pkg.name}</h4>
-                    <p>{pkg.tagline || pkg.description || "Comprehensive preventive screening panel."}</p>
-                    <div className="pd-pkg-card-footer">
-                      <div>
-                        <strong>₹{pkg.price}</strong>
-                        <small>All inclusive</small>
+            )}
+
+            {reports.length > 0 && (
+              <div className="pp-card" style={{ marginTop: 14 }}>
+                <div className="pp-card-head">
+                  <h2>Recent reports</h2>
+                  <button className="pp-link" onClick={() => setActiveTab("reports")}>All →</button>
+                </div>
+                {reports.slice(0, 3).map((r) => (
+                  <div key={r.id} className="pp-report-row">
+                    <div>
+                      <strong style={{ fontSize: 13 }}>{r.reportNumber}</strong>
+                      <span style={{ fontSize: 12, color: "#5a6e76", marginLeft: 8 }}>
+                        {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                      <div style={{ fontSize: 12, color: "#3a4f58", marginTop: 2 }}>
+                        {(r.tests || []).slice(0, 2).map(t => t.test?.name).filter(Boolean).join(", ")}
                       </div>
-                      <button
-                        type="button"
-                        className="btn primary"
-                        onClick={() => openBookingModal(pkg)}
-                      >
-                        Book Now →
-                      </button>
                     </div>
+                    <span className={`pill ${r.status?.toLowerCase() === "published" ? "good" : ""}`}>
+                      {r.status === "PUBLISHED" ? "Ready" : r.status}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-            {!packages.length && (
-              <div className="empty" style={{ padding: "36px 16px" }}>
-                <b>Packages are loading or unavailable right now.</b>
+                ))}
               </div>
             )}
           </div>
         )}
 
-        {/* ================= AI ASSISTANT TAB ================= */}
-        {activeTab === "assistant" && (
-          <div className="pd-card pd-chat-card">
-            <div className="pd-card-head" style={{ marginBottom: 14 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div className="pd-q-icon purple" style={{ width: 44, height: 44, borderRadius: 12 }}>
-                  <Bot size={22} />
-                </div>
-                <div>
-                  <h3>LabCare AI Health Assistant</h3>
-                  <p>Instant help with fasting rules, test preparation, and report terms.</p>
-                </div>
+        {/* ── Reports ── */}
+        {activeTab === "reports" && (
+          <div className="pp-section">
+            <div className="pp-search-row">
+              <div className="lp-search-box" style={{ maxWidth: "100%" }}>
+                <Search size={16} />
+                <input placeholder="Search reports…" value={reportSearch} onChange={e => setReportSearch(e.target.value)} />
               </div>
-              {chatMessages.length > 0 && (
-                <button
-                  type="button"
-                  className="btn tiny-btn secondary"
-                  onClick={() => setChatMessages([])}
-                >
-                  <RotateCcw size={13} /> Clear Chat
-                </button>
-              )}
             </div>
+            {filteredReports.length === 0 ? (
+              <div className="pp-empty">No reports found.</div>
+            ) : filteredReports.map((r) => (
+              <div key={r.id} className="pp-card pp-report-card">
+                <div className="pp-report-top">
+                  <div>
+                    <strong>{r.reportNumber}</strong>
+                    <div style={{ fontSize: 12, color: "#5a6e76" }}>
+                      {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                    </div>
+                  </div>
+                  <span className={`pill ${r.status?.toLowerCase() === "published" ? "good" : ""}`}>
+                    {r.status === "PUBLISHED" ? "Ready" : r.status}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: "#3a4f58", margin: "8px 0" }}>
+                  {(r.tests || []).map(t => t.test?.name).filter(Boolean).join(" · ") || "Diagnostic report"}
+                </div>
+                {r.status === "PUBLISHED" && (
+                  <button className="lp-btn-outline" style={{ width: "100%", justifyContent: "center", padding: "10px" }} onClick={() => downloadReport(r.id, r.reportNumber)}>
+                    <Download size={15} /> Download PDF
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
-            <div className="pd-prompt-chips">
-              {[
-                "What is the price of CBC?",
-                "Show health packages",
-                "Check my latest report",
-                "Home collection charges",
-                "Do I need to fast before lipid profile?",
-              ].map((q, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="pd-prompt-chip"
-                  disabled={chatBusy}
-                  onClick={() => sendChat(null, q)}
-                >
-                  {q}
+        {/* ── Appointments ── */}
+        {activeTab === "appointments" && (
+          <div className="pp-section">
+            <div className="pp-filter-row">
+              {["ALL","UPCOMING","COMPLETED","CANCELLED"].map(f => (
+                <button key={f} type="button" className={`pp-filter-btn${apptFilter === f ? " active" : ""}`} onClick={() => setApptFilter(f)}>
+                  {f === "ALL" ? "All" : f === "UPCOMING" ? "Upcoming" : f === "COMPLETED" ? "Done" : "Cancelled"}
                 </button>
               ))}
             </div>
-
-            <div className="pd-chat-box">
-              {chatMessages.length === 0 ? (
-                <div className="pd-chat-empty">
-                  <Sparkles size={26} color="#0f5c63" />
-                  <b>Hello {firstName}! How can I help today?</b>
-                  <p>Ask about test prices, fasting rules, health packages, your appointments, or your latest report.</p>
+            {filteredAppointments.length === 0 ? (
+              <div className="pp-empty">No appointments found.</div>
+            ) : filteredAppointments.map((a) => (
+              <div key={a.id} className="pp-card pp-appt-card">
+                <div className="pp-appt-top">
+                  <div>
+                    <strong style={{ fontSize: 14 }}>{new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong>
+                    <span className={`type-badge ${isHomeAppt(a) ? "home" : "centre"}`} style={{ marginLeft: 8, fontSize: 11 }}>
+                      {isHomeAppt(a) ? "Home" : "Centre"}
+                    </span>
+                  </div>
+                  <span className={`status-pill ${a.status?.toLowerCase()}`}>{formatStatus(a.status)}</span>
                 </div>
-              ) : (
-                chatMessages.map((m, i) => (
-                  <React.Fragment key={i}>
-                    <div className={`pd-chat-bubble ${m.role}`} style={{ whiteSpace: "pre-wrap" }}>
-                      {m.content}
-                    </div>
-                    {m.role === "assistant" &&
-                      i === chatMessages.length - 1 &&
-                      Array.isArray(m.suggestions) &&
-                      m.suggestions.length > 0 &&
-                      !chatBusy && (
-                        <div className="pd-prompt-chips" style={{ marginTop: 4, marginBottom: 4 }}>
-                          {m.suggestions.map((s, sIdx) => (
-                            <button
-                              key={sIdx}
-                              type="button"
-                              className="pd-prompt-chip"
-                              onClick={() => sendChat(null, s)}
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                  </React.Fragment>
-                ))
-              )}
-              {chatBusy && <div className="pd-chat-typing">Assistant is typing...</div>}
-              <div ref={chatEndRef} />
-            </div>
-
-            <form onSubmit={sendChat} className="pd-chat-form">
-              <input
-                placeholder="Ask about fasting, test preparation, or report parameters..."
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-              />
-              <button className="btn primary" disabled={chatBusy || !chatInput.trim()}>
-                <Send size={15} /> Send
-              </button>
-            </form>
-            <small className="pd-chat-disclaimer">
-              Note: AI responses are for general educational guidance only and do not replace professional medical advice.
-            </small>
+                <div style={{ fontSize: 13, color: "#3a4f58", margin: "6px 0" }}>
+                  {a.requestedTests?.map(i => i.test?.name).filter(Boolean).join(", ") || "Diagnostic visit"}
+                </div>
+                <div className="pp-appt-footer">
+                  <span style={{ fontSize: 13, fontWeight: 700 }}>₹{((a.paymentAmountPaise || 0) / 100).toFixed(0)}</span>
+                  <span className={`pill ${a.paymentStatus === "PAID" ? "good" : "off"}`}>{formatPayment(a.paymentStatus)}</span>
+                </div>
+              </div>
+            ))}
           </div>
         )}
-      </div>
 
-      <LpFooter />
-
-      {/* Interactive In-Portal Diagnostic Service Booking Modal */}
-      {bookModalOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setBookModalOpen(false)}
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            width: "100vw",
-            height: "100vh",
-            zIndex: 99999,
-            background: "rgba(15, 23, 42, 0.75)",
-            backdropFilter: "blur(6px)",
-            WebkitBackdropFilter: "blur(6px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "20px 16px",
-            overflowY: "auto",
-          }}
-        >
-          <div
-            className="modal wide"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: 780,
-              width: "100%",
-              borderRadius: 18,
-              overflow: "hidden",
-              padding: 0,
-              maxHeight: "90vh",
-              display: "flex",
-              flexDirection: "column",
-              background: "#ffffff",
-              boxShadow: "0 25px 60px rgba(0, 0, 0, 0.4)",
-              position: "relative",
-              margin: "auto",
-            }}
-          >
-            {/* Modal Header */}
-            <div style={{ background: "linear-gradient(135deg, #087f8c 0%, #0f2b46 100%)", padding: "20px 24px", color: "#fff", display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 750, color: "#fff", display: "flex", alignItems: "center", gap: 8 }}>
-                  <CalendarDays size={20} /> Schedule Diagnostic Service
-                </h3>
-                <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "#e0f2fe" }}>
-                  Select tests or preventive packages for certified NABL accredited laboratory processing.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBookModalOpen(false)}
-                style={{ background: "rgba(255,255,255,0.15)", border: "none", color: "#fff", width: 32, height: 32, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Modal Scrollable Body */}
-            <form onSubmit={book} style={{ padding: "22px 26px", overflowY: "auto", flex: 1 }}>
-              {/* Collection Preference */}
-              <div style={{ marginBottom: 18 }}>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0f2b46", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-                  1. Choose Sample Collection Preference
-                </label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  <button
-                    type="button"
-                    onClick={() => setCollectionType("HOME")}
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: 10,
-                      border: collectionType === "HOME" ? "2px solid #087f8c" : "1px solid #cbd5e1",
-                      background: collectionType === "HOME" ? "#f0fdfa" : "#fff",
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: collectionType === "HOME" ? "#087f8c" : "#1e293b", display: "flex", alignItems: "center", gap: 6 }}>
-                      🏠 Home Sample Pickup
-                    </div>
-                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 4 }}>
-                      Trained phlebotomist collects blood/urine at your doorstep
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setCollectionType("CENTRE")}
-                    style={{
-                      padding: "12px 14px",
-                      borderRadius: 10,
-                      border: collectionType === "CENTRE" ? "2px solid #087f8c" : "1px solid #cbd5e1",
-                      background: collectionType === "CENTRE" ? "#f0fdfa" : "#fff",
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                  >
-                    <div style={{ fontWeight: 700, fontSize: 13.5, color: collectionType === "CENTRE" ? "#087f8c" : "#1e293b", display: "flex", alignItems: "center", gap: 6 }}>
-                      🏥 Centre Walk-In Visit
-                    </div>
-                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 4 }}>
-                      Visit {LAB_INFO.name} diagnostic lab directly
-                    </div>
-                  </button>
+        {/* ── Packages ── */}
+        {activeTab === "packages" && (
+          <div className="pp-section">
+            <p style={{ fontSize: 14, color: "#5a6e76", marginBottom: 16 }}>Choose a package and book home collection.</p>
+            {packages.map((pkg) => (
+              <div key={pkg.id} className="pp-card pp-pkg-card">
+                <div className="pp-pkg-top">
+                  <strong>{pkg.name}</strong>
+                  <span className="pp-pkg-price">₹{pkg.price}</span>
                 </div>
-              </div>
-
-              {/* Preferred Date & Time */}
-              <div style={{ marginBottom: 18 }}>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0f2b46", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-                  2. Select Preferred Date &amp; Time
-                </label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={scheduledAt}
-                  onChange={(e) => setScheduledAt(e.target.value)}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13.5, color: "#0f2b46", background: "#f8fafc" }}
-                />
-              </div>
-
-              {/* Curated Health Packages Quick Selector */}
-              {packages.length > 0 && (
-                <div style={{ marginBottom: 18 }}>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0f2b46", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-                    3. Quick-Add Preventive Health Packages
-                  </label>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 10 }}>
-                    {packages.map((pkg) => {
-                      const pkgTestIds = getTestIdsForPackage(pkg, catalogue);
-                      const isSelected = pkgTestIds.length > 0 && pkgTestIds.every((id) => selectedTestIds.includes(id));
-                      return (
-                        <div
-                          key={pkg.id}
-                          onClick={() => togglePackage(pkg)}
-                          style={{
-                            padding: "10px 12px",
-                            borderRadius: 10,
-                            border: isSelected ? "2px solid #087f8c" : "1px solid #e2e8f0",
-                            background: isSelected ? "#f0fdfa" : "#ffffff",
-                            cursor: "pointer",
-                            transition: "all 0.15s ease",
-                          }}
-                        >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 4 }}>
-                            <span style={{ fontSize: 9.5, fontWeight: 800, background: "#ecfeff", color: "#087f8c", padding: "2px 6px", borderRadius: 4, textTransform: "uppercase" }}>
-                              {pkg.badge || "PACKAGE"}
-                            </span>
-                            <span style={{ fontSize: 13, fontWeight: 800, color: "#087f8c" }}>
-                              ₹{pkg.price}
-                            </span>
-                          </div>
-                          <div style={{ fontWeight: 700, fontSize: 12.5, color: "#0f2b46", marginTop: 4, lineHeight: 1.25 }}>
-                            {pkg.name}
-                          </div>
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
-                            {pkg.testsIncluded?.length || pkgTestIds.length} tests included
-                          </div>
-                          <button
-                            type="button"
-                            className={`btn tiny-btn ${isSelected ? "primary" : "secondary"}`}
-                            style={{ marginTop: 6, width: "100%", justifyContent: "center", fontSize: 11, padding: "3px 8px" }}
-                          >
-                            {isSelected ? "✓ Included" : "+ Add Package"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Individual Tests Directory */}
-              <div style={{ marginBottom: 18 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <label style={{ fontSize: 12, fontWeight: 700, color: "#0f2b46", textTransform: "uppercase", letterSpacing: 0.5, margin: 0 }}>
-                    4. Select Individual Tests ({selectedTestIds.length} Selected)
-                  </label>
-                  {selectedTestIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTestIds([])}
-                      style={{ background: "none", border: "none", color: "#ef4444", fontSize: 12, fontWeight: 650, cursor: "pointer", padding: 0 }}
-                    >
-                      Clear Selection
-                    </button>
-                  )}
-                </div>
-
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <div style={{ position: "relative", flex: 1 }}>
-                    <Search size={14} color="#94a3b8" style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }} />
-                    <input
-                      type="text"
-                      placeholder="Search test name, code or organ profile..."
-                      value={searchTest}
-                      onChange={(e) => setSearchTest(e.target.value)}
-                      style={{ width: "100%", padding: "7px 10px 7px 32px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 12.5 }}
-                    />
-                  </div>
-                  <select
-                    value={categoryFilter}
-                    onChange={(e) => setCategoryFilter(e.target.value)}
-                    style={{ padding: "7px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 12, background: "#fff", color: "#0f2b46" }}
-                  >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c === "ALL" ? "All Categories" : c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid #e2e8f0", borderRadius: 8, padding: 6, display: "flex", flexDirection: "column", gap: 4, background: "#f8fafc" }}>
-                  {filteredCatalogue.slice(0, 40).map((t) => {
-                    const isSelected = selectedTestIds.includes(t.id);
-                    return (
-                      <div
-                        key={t.id}
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedTestIds((prev) => prev.filter((id) => id !== t.id));
-                          } else {
-                            setSelectedTestIds((prev) => [...prev, t.id]);
-                          }
-                        }}
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          padding: "8px 10px",
-                          borderRadius: 6,
-                          background: isSelected ? "#087f8c14" : "#ffffff",
-                          border: isSelected ? "1px solid #087f8c" : "1px solid #e2e8f0",
-                          cursor: "pointer",
-                          transition: "all 0.1s ease",
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => { }}
-                            style={{ cursor: "pointer", width: 15, height: 15 }}
-                          />
-                          <div>
-                            <div style={{ fontWeight: 650, fontSize: 12.5, color: "#0f2b46" }}>
-                              {t.name}
-                            </div>
-                            <div style={{ fontSize: 11, color: "#64748b" }}>
-                              {t.category || "Diagnostic"} · {t.sampleType || "Blood"} · {t.turnaroundHours ? `${t.turnaroundHours}h TAT` : "Fast TAT"}
-                            </div>
-                          </div>
-                        </div>
-                        <div style={{ fontWeight: 750, color: "#087f8c", fontSize: 13 }}>
-                          ₹{((t.pricePaise || 0) / 100).toFixed(0)}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {!filteredCatalogue.length && (
-                    <div style={{ textAlign: "center", padding: "16px", color: "#94a3b8", fontSize: 12.5 }}>
-                      No tests match your search criteria.
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Address / Special Instructions */}
-              <div style={{ marginBottom: 20 }}>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#0f2b46", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-                  5. {collectionType === "HOME" ? "Sample Pickup Address & Landmark" : "Special Instructions / Notes (Optional)"}
-                </label>
-                <textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={
-                    collectionType === "HOME"
-                      ? "Enter complete doorstep address, floor/flat number, landmark, or specific fasting notes..."
-                      : "Special notes, fasting details, or assistance required (optional)..."
-                  }
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13, resize: "vertical", fontFamily: "inherit" }}
-                />
-              </div>
-
-              {/* Total Summary & Confirm Footer */}
-              <div style={{ background: "#f1f5f9", padding: "16px 20px", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-                <div>
-                  <span style={{ fontSize: 11.5, color: "#64748b", textTransform: "uppercase", fontWeight: 700, letterSpacing: 0.5, display: "block" }}>
-                    Total Estimated Amount
-                  </span>
-                  <strong style={{ fontSize: 22, color: "#0f2b46" }}>
-                    ₹{(totalAmountPaise / 100).toFixed(2)}
-                  </strong>
-                  <span style={{ fontSize: 11.5, color: "#059669", display: "block", marginTop: 2, fontWeight: 600 }}>
-                    ● Pay via Cash or UPI during sample collection
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button type="button" className="btn secondary" onClick={() => setBookModalOpen(false)} style={{ padding: "10px 16px" }}>
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn primary"
-                    disabled={bookingBusy || !selectedTestIds.length}
-                    style={{ padding: "10px 22px", fontWeight: 700 }}
-                  >
-                    {bookingBusy ? "Scheduling..." : "Confirm Booking →"}
-                  </button>
-                </div>
-              </div>
-
-              {/* Alternative Link */}
-              <div style={{ textAlign: "center", fontSize: 12, color: "#64748b" }}>
-                Need credit card or netbanking advance payment?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBookModalOpen(false);
-                    navigate("/book");
-                  }}
-                  style={{ background: "none", border: "none", color: "#087f8c", fontWeight: 700, cursor: "pointer", textDecoration: "underline", padding: 0 }}
-                >
-                  Open Full Online Booking Portal →
+                {(pkg.testsIncluded || []).length > 0 && (
+                  <ul className="pp-pkg-list">
+                    {(pkg.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
+                  </ul>
+                )}
+                <button className="lp-btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: 10 }} onClick={() => openBookingModal(pkg)}>
+                  Book this package
                 </button>
               </div>
+            ))}
+          </div>
+        )}
+
+        {/* ── AI Assistant ── */}
+        {activeTab === "assistant" && (
+          <div className="pp-section pp-chat-section">
+            <div className="pp-chat-messages">
+              {chatMessages.length === 0 && (
+                <div className="pp-empty">Ask about your reports, fasting, or test preparation.</div>
+              )}
+              {chatMessages.map((m, i) => (
+                <div key={i} className={`pp-msg ${m.role}`}>
+                  <div className="pp-msg-bubble">{m.content}</div>
+                </div>
+              ))}
+              {chatBusy && <div className="pp-msg assistant"><div className="pp-msg-bubble pp-typing">…</div></div>}
+              <div ref={chatEndRef} />
+            </div>
+            <form className="pp-chat-form" onSubmit={sendChat}>
+              <input
+                className="pp-chat-input"
+                value={chatInput}
+                onChange={e => setChatInput(e.target.value)}
+                placeholder="Type your question…"
+                disabled={chatBusy}
+              />
+              <button type="submit" className="lp-btn-primary pp-chat-send" disabled={chatBusy || !chatInput.trim()}>
+                <Send size={16} />
+              </button>
             </form>
           </div>
-        </div>
-      )}
+        )}
+
+      </main>
     </div>
   );
+}
 }
 
 // ----------------------------------------------------
