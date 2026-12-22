@@ -8373,3 +8373,67 @@ video {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Dashboard glance cards ── */
+.dash-glance-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.dash-glance-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+}
+.dash-glance-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dash-glance-appointments .dash-glance-icon { background: #eff6ff; color: #2563eb; }
+.dash-glance-reports      .dash-glance-icon { background: #fffbeb; color: #d97706; }
+.dash-glance-patients     .dash-glance-icon { background: #f0fdf4; color: #16a34a; }
+.dash-glance-tests        .dash-glance-icon { background: #f0fdfa; color: #0d9488; }
+.dash-glance-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dash-glance-num {
+  font-size: 26px;
+  font-weight: 800;
+  color: #0f2b46;
+  line-height: 1;
+}
+.dash-glance-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+}
+.dash-glance-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: #087f8c;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.dash-glance-link:hover { text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .dash-glance-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 540px) {
+  .dash-glance-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dash-glance-num { font-size: 22px; }
+  .dash-glance-card { padding: 14px; gap: 10px; }
+}

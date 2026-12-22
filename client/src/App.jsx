@@ -592,8 +592,10 @@ function App() {
                     <FileText />
                     Reports & Results
                   </NavLink>
-
-                  <div className="side-bottom">
+                  <NavLink to="/account" onClick={() => setMenu(false)}>
+                    <IndianRupee />
+                    Account & Revenue
+                  </NavLink>
                     <div className="lab-tip">
                       <Stethoscope />
                       <b>Clinical Excellence</b>
@@ -662,7 +664,9 @@ function App() {
                                 ? "Tests & Health Packages"
                                 : location.pathname === "/patients"
                                   ? "Patient Directory"
-                                  : location.pathname.slice(1)}
+                                  : location.pathname === "/account"
+                                    ? "Account & Revenue"
+                                    : location.pathname.slice(1)}
                       </b>
                     </div>
                     <div className="topright">
@@ -909,6 +913,7 @@ function App() {
                       <Route path="/tests" element={<Tests />} />
                       <Route path="/appointments" element={<Appointments />} />
                       <Route path="/reports" element={<Reports />} />
+                      <Route path="/account" element={<AccountPage />} />
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                     <footer>
@@ -5457,69 +5462,112 @@ function PatientPortal() {
 // ----------------------------------------------------
 // Staff Dashboard Component (Commercial Executive Analytics)
 // ----------------------------------------------------
-function Dashboard() {
+// ----------------------------------------------------
+// Account Page — revenue, financials, profile (admin only)
+// ----------------------------------------------------
+function AccountPage() {
   const { user } = useApp();
-  const isAdmin = user?.role === "ADMIN";
   const [d, setD] = useState(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    request("/dashboard")
-      .then(setD)
-      .catch((e) => setErr(e.message));
+    request("/dashboard").then(setD).catch((e) => setErr(e.message));
   }, []);
 
   const todayRev = ((d?.todayRevenuePaise || 0) / 100).toLocaleString("en-IN");
   const monthRev = ((d?.monthRevenuePaise || 0) / 100).toLocaleString("en-IN");
   const totalRev = ((d?.totalRevenuePaise || 0) / 100).toLocaleString("en-IN");
+  const maxRev = Math.max(...(d?.revenueTrend || []).map((t) => t.revenue || 0), 1000);
 
   const stats = [
-    {
-      label: "Today's Revenue",
-      value: `₹${todayRev}`,
-      icon: IndianRupee,
-      accent: "emerald",
-      context: "Live Sync · Direct Collections",
-      trend: "Today's Gross",
-    },
-    {
-      label: "Monthly Collection",
-      value: `₹${monthRev}`,
-      icon: TrendingUp,
-      accent: "teal",
-      context: "Gross Month-to-Date",
-      trend: "Cumulative MTD",
-    },
-    {
-      label: "Registered Patients",
-      value: d?.patients ?? 0,
-      icon: Users,
-      accent: "blue",
-      context: "Verified Patient Records",
-      trend: "Active Directory",
-    },
-    {
-      label: "Reports Pending",
-      value: d?.reportsPending ?? 0,
-      icon: Clock3,
-      accent: "amber",
-      context: "Requires Lab Signoff",
-      trend: "Action Required",
-    },
+    { label: "Today's Revenue (Paid)", value: `₹${todayRev}`, icon: IndianRupee, accent: "emerald", context: "Paid collections today" },
+    { label: "Monthly Collection (Paid)", value: `₹${monthRev}`, icon: TrendingUp, accent: "teal", context: "Paid collections this month" },
+    { label: "Registered Patients", value: d?.patients ?? 0, icon: Users, accent: "blue", context: "Total patient records" },
+    { label: "Reports Pending", value: d?.reportsPending ?? 0, icon: Clock3, accent: "amber", context: "Awaiting lab sign-off" },
   ];
 
-  const maxRev = Math.max(...(d?.revenueTrend || []).map((t) => t.revenue || 0), 1000);
+  return (
+    <>
+      <PageTitle eyebrow="ACCOUNT" title="Financial Summary" desc="Revenue and collection data. Only counts appointments marked as Paid." />
+      {err && <div className="error">{err}</div>}
+
+      <div className="stat-grid">
+        {stats.map((s) => {
+          const Icon = s.icon;
+          return (
+            <div className={`stat stat-${s.accent}`} key={s.label}>
+              <div className="stat-head">
+                <span className="stat-label">{s.label}</span>
+                <span className={`stat-icon-wrap ${s.accent}`}><Icon size={18} /></span>
+              </div>
+              <strong className="stat-value">{s.value}</strong>
+              <div className="stat-footer">
+                <span className="stat-context">{s.context}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {d?.revenueTrend && (
+        <div className="rev-chart-wrap">
+          <div className="rev-chart-head">
+            <div>
+              <div className="chart-eyebrow">DAILY COLLECTIONS (PAID ONLY)</div>
+              <h3 className="chart-title">7-Day Revenue</h3>
+              <p className="chart-desc">Only appointments with payment status = Paid are included.</p>
+            </div>
+            <div className="chart-total-pill">
+              <span className="total-label">7-Day Total</span>
+              <strong className="total-val">₹{totalRev}</strong>
+            </div>
+          </div>
+          <div className="rev-chart-bars-wrap">
+            <div className="rev-chart-bars">
+              {d.revenueTrend.map((item, idx) => {
+                const pct = item.revenue > 0 ? Math.min(100, Math.max(14, Math.round((item.revenue / maxRev) * 88))) : 6;
+                return (
+                  <div key={idx} className="rev-bar-col" title={`${item.day}: ₹${item.revenue.toLocaleString("en-IN")}`}>
+                    <span className={`rev-bar-amt ${item.revenue > 0 ? "positive" : "zero"}`}>₹{item.revenue.toLocaleString("en-IN")}</span>
+                    <div className="rev-bar-track">
+                      <div className={`rev-bar-fill ${item.revenue > 0 ? "active" : "dormant"}`} style={{ height: `${pct}%` }} />
+                    </div>
+                    <span className="rev-bar-label">{item.day}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ----------------------------------------------------
+// Dashboard — lab operations focus
+// ----------------------------------------------------
+function Dashboard() {
+  const { user } = useApp();
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    request("/dashboard").then(setD).catch((e) => setErr(e.message));
+  }, []);
+
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <>
       <PageTitle
-        eyebrow="LAB MEMBER DASHBOARD"
-        title={`Welcome, ${user?.name || "Lab Member"}`}
-        desc="Unified workspace for daily collections, patients, appointments, and reports."
+        eyebrow="DASHBOARD"
+        title={`Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 17 ? "afternoon" : "evening"}, ${user?.name?.split(" ")[0] || "Doctor"}`}
+        desc={`${today} · Delhi Diagnostic Centre`}
         action={
           <div style={{ display: "flex", gap: 10 }}>
             <NavLink className="btn primary" to="/appointments">
-              <CalendarDays size={16} /> Schedule Appointment
+              <CalendarDays size={16} /> New Appointment
             </NavLink>
             <NavLink className="btn secondary" to="/reports">
               <Plus size={16} /> New Report
@@ -5530,129 +5578,69 @@ function Dashboard() {
 
       {err && <div className="error">{err}</div>}
 
-      {/* KPI Cards */}
-      <div className="stat-grid">
-        {stats.map((s) => {
-          const Icon = s.icon;
-          return (
-            <div className={`stat stat-${s.accent}`} key={s.label}>
-              <div className="stat-head">
-                <span className="stat-label">{s.label}</span>
-                <span className={`stat-icon-wrap ${s.accent}`}>
-                  <Icon size={18} />
-                </span>
-              </div>
-              <strong className="stat-value">{s.value}</strong>
-              <div className="stat-footer">
-                <span className="stat-context">{s.context}</span>
-                <span className={`stat-trend-tag ${s.accent}`}>{s.trend}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* 7-Day Revenue Trend Chart */}
-      {d?.revenueTrend && (
-        <div className="rev-chart-wrap">
-          <div className="rev-chart-head">
-            <div>
-              <div className="chart-eyebrow">DAILY FINANCIAL METRICS</div>
-              <h3 className="chart-title">7-Day Revenue Trends</h3>
-              <p className="chart-desc">Daily collection breakdown across routine &amp; package tests.</p>
-            </div>
-            <div className="chart-total-pill">
-              <span className="total-label">7-Day Gross</span>
-              <strong className="total-val">₹{totalRev}</strong>
-            </div>
+      {/* Today at a glance */}
+      <div className="dash-glance-grid">
+        <div className="dash-glance-card dash-glance-appointments">
+          <div className="dash-glance-icon"><CalendarDays size={22} /></div>
+          <div className="dash-glance-body">
+            <span className="dash-glance-num">{d?.appointmentsToday ?? "—"}</span>
+            <span className="dash-glance-label">Appointments today</span>
           </div>
-
-          <div className="rev-chart-bars-wrap">
-            <div className="rev-chart-bars">
-              {d.revenueTrend.map((item, idx) => {
-                const pct = item.revenue > 0 ? Math.min(100, Math.max(14, Math.round((item.revenue / maxRev) * 88))) : 6;
-                return (
-                  <div key={idx} className="rev-bar-col" title={`${item.day}: ₹${item.revenue.toLocaleString("en-IN")}`}>
-                    <span className={`rev-bar-amt ${item.revenue > 0 ? "positive" : "zero"}`}>
-                      ₹{item.revenue.toLocaleString("en-IN")}
-                    </span>
-                    <div className="rev-bar-track">
-                      <div
-                        className={`rev-bar-fill ${item.revenue > 0 ? "active" : "dormant"}`}
-                        style={{ height: `${pct}%` }}
-                      />
-                    </div>
-                    <span className="rev-bar-label">{item.day}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <NavLink to="/appointments" className="dash-glance-link">View →</NavLink>
         </div>
-      )}
+        <div className="dash-glance-card dash-glance-reports">
+          <div className="dash-glance-icon"><FileText size={22} /></div>
+          <div className="dash-glance-body">
+            <span className="dash-glance-num">{d?.reportsPending ?? "—"}</span>
+            <span className="dash-glance-label">Reports pending sign-off</span>
+          </div>
+          <NavLink to="/reports" className="dash-glance-link">View →</NavLink>
+        </div>
+        <div className="dash-glance-card dash-glance-patients">
+          <div className="dash-glance-icon"><Users size={22} /></div>
+          <div className="dash-glance-body">
+            <span className="dash-glance-num">{d?.patients ?? "—"}</span>
+            <span className="dash-glance-label">Registered patients</span>
+          </div>
+          <NavLink to="/patients" className="dash-glance-link">View →</NavLink>
+        </div>
+        <div className="dash-glance-card dash-glance-tests">
+          <div className="dash-glance-icon"><FlaskConical size={22} /></div>
+          <div className="dash-glance-body">
+            <span className="dash-glance-num">{d?.tests ?? "—"}</span>
+            <span className="dash-glance-label">Active tests in catalogue</span>
+          </div>
+          <NavLink to="/tests" className="dash-glance-link">View →</NavLink>
+        </div>
+      </div>
 
-      {/* Quick Access Tiles */}
+      {/* Quick actions */}
+      <div className="panel-head" style={{ marginTop: 28 }}>
+        <div><h2>Quick Actions</h2><p>Common tasks for today</p></div>
+      </div>
       <div className="quick-grid">
-        <NavLink to="/appointments" className="quick-tile">
-          <div className="quick-icon-wrap blue">
-            <CalendarDays size={22} />
-          </div>
-          <div className="quick-info">
-            <div className="quick-title-row">
-              <b>Appointments</b>
-              <span className="quick-badge blue">{d?.appointmentsToday || 0} Today</span>
-            </div>
-            <p>Review home bookings, mark as paid &amp; print invoices</p>
-          </div>
-          <span className="quick-arrow">→</span>
+        <NavLink to="/appointments" className="quick">
+          <CalendarDays size={20} />
+          <div><b>Appointments</b><small>Schedule, confirm, mark paid</small></div>
         </NavLink>
-
-        <NavLink to="/reports" className="quick-tile">
-          <div className="quick-icon-wrap amber">
-            <FileText size={22} />
-          </div>
-          <div className="quick-info">
-            <div className="quick-title-row">
-              <b>Reports &amp; Results</b>
-              <span className="quick-badge amber">{d?.reportsPending || 0} Pending</span>
-            </div>
-            <p>Enter results, verify flags &amp; publish clinical PDFs</p>
-          </div>
-          <span className="quick-arrow">→</span>
+        <NavLink to="/reports" className="quick">
+          <FileText size={20} />
+          <div><b>Reports</b><small>Enter results, publish PDFs</small></div>
         </NavLink>
-
-        <NavLink to="/tests" className="quick-tile">
-          <div className="quick-icon-wrap emerald">
-            <FlaskConical size={22} />
-          </div>
-          <div className="quick-info">
-            <div className="quick-title-row">
-              <b>Tests &amp; Packages</b>
-              <span className="quick-badge emerald">{d?.tests || 25} Active</span>
-            </div>
-            <p>Update test rates, tube types &amp; turnaround times</p>
-          </div>
-          <span className="quick-arrow">→</span>
+        <NavLink to="/patients" className="quick">
+          <Users size={20} />
+          <div><b>Patients</b><small>Search and manage records</small></div>
         </NavLink>
       </div>
 
-      {/* Recent Patients Table */}
-      {(
-        <>
-          <div className="panel-head" style={{ marginTop: 28 }}>
-            <div>
-              <h2>Recent Patient Registrations</h2>
-              <p>Latest patient records registered at Delhi Diagnostic Centre.</p>
-            </div>
-            <NavLink to="/patients" className="link">
-              View all patients ↗
-            </NavLink>
-          </div>
-          <div className="panel">
-            <PatientTable rows={d?.recentPatients || []} compact />
-          </div>
-        </>
-      )}
+      {/* Recent patients */}
+      <div className="panel-head" style={{ marginTop: 28 }}>
+        <div><h2>Recent Patients</h2><p>Latest registrations</p></div>
+        <NavLink to="/patients" className="link">View all →</NavLink>
+      </div>
+      <div className="panel">
+        <PatientTable rows={d?.recentPatients || []} compact />
+      </div>
     </>
   );
 }
