@@ -2529,7 +2529,6 @@ function PublicInfoPage({ page }) {
 
     if (page === "offers") {
       return (
-<<<<<<< HEAD
         <>
           {loadingPackages ? (
             <CircularLoader size={26} />
@@ -2607,30 +2606,6 @@ function PublicInfoPage({ page }) {
             </>
           )}
         </>
-=======
-        <div>
-          {/* Active Promo Codes Bar */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16, marginBottom: 28 }}>
-            <div style={{ background: "#ecfdf5", border: "1px dashed #10b981", borderRadius: 12, padding: 16 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#059669", letterSpacing: 0.5 }}>COUPON CODE</span>
-              <h3 style={{ margin: "4px 0", color: "#065f46" }}>HEALTH20</h3>
-              <p style={{ margin: 0, fontSize: 12, color: "#047857" }}>Flat 20% off on all routine biochemical profiles &amp; tests above ₹500.</p>
-            </div>
-            <div style={{ background: "#eff6ff", border: "1px dashed #3b82f6", borderRadius: 12, padding: 16 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#2563eb", letterSpacing: 0.5 }}>SUNDAY SPECIAL</span>
-              <h3 style={{ margin: "4px 0", color: "#1e40af" }}>SENIOR50</h3>
-              <p style={{ margin: 0, fontSize: 12, color: "#1d4ed8" }}>50% discount on Senior Citizen Wellness packages every Sunday morning.</p>
-            </div>
-            <div style={{ background: "#fef3c7", border: "1px dashed #f59e0b", borderRadius: 12, padding: 16 }}>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#d97706", letterSpacing: 0.5 }}>FREE HOME PICKUP</span>
-              <h3 style={{ margin: "4px 0", color: "#92400e" }}>ZERO DELIVERY FEE</h3>
-              <p style={{ margin: 0, fontSize: 12, color: "#78350f" }}>Home sample collection charges 100% waived for all orders above ₹500.</p>
-            </div>
-          </div>
-
-          <OffersPackageDeck packages={packages} navigate={navigate} />
-        </div>
->>>>>>> b3de46f (mobile)
       );
     }
 
