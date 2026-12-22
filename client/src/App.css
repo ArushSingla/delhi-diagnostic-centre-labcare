@@ -8152,6 +8152,8 @@ video {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  height: 100%;
+  box-sizing: border-box;
 }
 .opd-top {
   display: flex;
@@ -8188,6 +8190,7 @@ video {
   width: 100%;
   justify-content: center;
   margin-top: auto;
+  flex-shrink: 0;
 }
 .opd-nav {
   display: flex;
@@ -8352,10 +8355,10 @@ video {
   .opd-nav { flex-wrap: wrap; justify-content: center; }
 }
 
-/* opd-grid — responsive package row, min 240px per card */
+/* opd-grid — responsive package row */
 .opd-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
