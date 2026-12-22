@@ -1226,12 +1226,41 @@ function LpFooter() {
 function usePkgPerPage() {
   const [perPage, setPerPage] = useState(4);
   useEffect(() => {
-    const update = () => setPerPage(window.innerWidth <= 768 ? 2 : 4);
+    const update = () => setPerPage(window.innerWidth <= 768 ? 1 : 4);
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
   return perPage;
+}
+
+function PkgMobileHeaderNav({ safePkgPage, totalPkgPages, setPkgPage }) {
+  if (totalPkgPages <= 1) return null;
+  return (
+    <div className="lp-pkg-mobile-nav" aria-label="Health packages navigation">
+      <button
+        type="button"
+        className="lp-page-btn"
+        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.max(1, p - 1), e)}
+        disabled={safePkgPage === 1}
+        aria-label="Previous package"
+      >
+        ←
+      </button>
+      <span className="lp-pkg-mobile-count">
+        {safePkgPage}/{totalPkgPages}
+      </span>
+      <button
+        type="button"
+        className="lp-page-btn"
+        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.min(totalPkgPages, p + 1), e)}
+        disabled={safePkgPage === totalPkgPages}
+        aria-label="Next package"
+      >
+        Next →
+      </button>
+    </div>
+  );
 }
 
 function updatePkgPageWithoutJump(setPkgPage, nextOrUpdater, event) {
@@ -1395,10 +1424,17 @@ function HomePage() {
         {/* ── Health packages ── */}
         <section className="lp-section" id="packages">
           <div className="lp-container">
-            <div className="lp-pkg-inner">
-              <div className="lp-pkg-inner-head">
-                <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
+            <div className="lp-pkg-header-row">
+              <div className="lp-pkg-inner">
+                <div className="lp-pkg-inner-head">
+                  <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
+                </div>
               </div>
+              <PkgMobileHeaderNav
+                safePkgPage={safePkgPage}
+                totalPkgPages={totalPkgPages}
+                setPkgPage={setPkgPage}
+              />
             </div>
             {loadingPackages ? (
               <CircularLoader size={26} />
@@ -2851,11 +2887,20 @@ function PublicInfoPage({ page }) {
             <span>{title}</span>
           </nav>
 
-          <div className={`lp-pkg-inner ${innerTone}`}>
-            <div className="lp-pkg-inner-head">
-              <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
-              {description && <p className="lp-section-sub">{description}</p>}
+          <div className={page === "offers" ? "lp-pkg-header-row" : undefined}>
+            <div className={`lp-pkg-inner ${innerTone}`}>
+              <div className="lp-pkg-inner-head">
+                <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
+                {description && <p className="lp-section-sub">{description}</p>}
+              </div>
             </div>
+            {page === "offers" && (
+              <PkgMobileHeaderNav
+                safePkgPage={safePkgPage}
+                totalPkgPages={totalPkgPages}
+                setPkgPage={setPkgPage}
+              />
+            )}
           </div>
 
           {renderContent()}

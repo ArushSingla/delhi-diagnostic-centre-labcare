@@ -4473,6 +4473,44 @@ tbody tr:last-child td {
 }
 
 /* ── Packages ── */
+.lp-pkg-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.lp-pkg-header-row .lp-pkg-inner {
+  margin-bottom: 0;
+}
+.lp-pkg-mobile-nav {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.lp-pkg-mobile-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  min-width: 28px;
+  text-align: center;
+}
+@media (max-width: 768px) {
+  .lp-pkg-mobile-nav {
+    display: flex;
+  }
+  .lp-pkg-header-row .lp-pkg-inner {
+    padding: 12px 18px;
+  }
+  .lp-pkg-header-row .lp-pkg-heading {
+    font-size: 23px;
+  }
+  .lp-pagination {
+    display: none;
+  }
+}
 .lp-pkg-inner {
   display: block;
   width: fit-content;
