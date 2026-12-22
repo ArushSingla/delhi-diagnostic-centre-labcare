@@ -4480,12 +4480,6 @@ function PatientPortal() {
             </p>
             <div className="patient-welcome-meta">
               <span className="patient-meta-pill">UHID: {profile?.patientCode || "PAT-1001"}</span>
-              <span className="patient-meta-pill">
-                <Phone size={12} /> {profile?.phone || "Add phone in Profile"}
-              </span>
-              <span className="patient-meta-pill">
-                <Mail size={12} /> {user?.email || "—"}
-              </span>
             </div>
           </div>
 
