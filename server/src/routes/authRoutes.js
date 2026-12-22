@@ -980,35 +980,41 @@ router.post(
 
     await prisma.phoneOtp.create({ data: { phone, codeHash, expiresAt } });
 
-    // --- Send OTP via Fast2SMS ---
-    const fast2smsKey = process.env.FAST2SMS_API_KEY;
-    if (fast2smsKey) {
+    // --- Send OTP via Twilio (or fall back to console for dev) ---
+    const twilioSid    = process.env.TWILIO_ACCOUNT_SID;
+    const twilioToken  = process.env.TWILIO_AUTH_TOKEN;
+    const twilioFrom   = process.env.TWILIO_PHONE_NUMBER; // e.g. +12015551234
+
+    if (twilioSid && twilioToken && twilioFrom) {
       try {
-        const smsRes = await fetch("https://www.fast2sms.com/dev/bulkV2", {
-          method: "POST",
-          headers: {
-            "authorization": fast2smsKey,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            route: "otp",
-            variables_values: code,
-            numbers: phone,
-          }),
-        });
+        const credentials = Buffer.from(`${twilioSid}:${twilioToken}`).toString("base64");
+        const smsRes = await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${twilioSid}/Messages.json`,
+          {
+            method: "POST",
+            headers: {
+              "Authorization": `Basic ${credentials}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
+              From: twilioFrom,
+              To: `+91${phone}`,
+              Body: `Your Delhi Diagnostic Centre OTP is: ${code}. Valid for 10 minutes. Do not share this code.`,
+            }).toString(),
+          }
+        );
         const smsJson = await smsRes.json();
-        if (!smsJson?.return) {
-          console.warn("Fast2SMS send failed:", smsJson?.message || smsJson);
+        if (smsJson?.status === "queued" || smsJson?.status === "sent") {
+          console.log(`📱 OTP sent via Twilio to +91${phone.slice(0,3)}****${phone.slice(7)}`);
         } else {
-          console.log(`📱 OTP sent via Fast2SMS to +91${phone.slice(0,3)}****${phone.slice(7)}`);
+          console.warn("Twilio send issue:", smsJson?.message || smsJson?.error_message);
         }
       } catch (smsErr) {
-        console.error("Fast2SMS error:", smsErr?.message);
-        // Don't fail the request — OTP is still stored, can be read from logs
+        console.error("Twilio error:", smsErr?.message);
       }
     } else {
-      // No SMS key configured — log to console for local dev
-      console.log(`📱 [PHONE OTP DEV] +91${phone} → Code: ${code} (expires in 10 min)`);
+      // No SMS provider configured — log to console for local dev/testing
+      console.log(`📱 [PHONE OTP] +91${phone} → Code: ${code} (expires in 10 min)`);
     }
 
     res.json({ success: true, message: `OTP sent to +91${phone.slice(0,3)}****${phone.slice(7)}` });
