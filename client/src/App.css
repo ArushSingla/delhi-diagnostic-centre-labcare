@@ -8226,3 +8226,128 @@ video {
   min-width: 50px;
   text-align: center;
 }
+
+/* ============================================================
+   FULLY RESPONSIVE — comprehensive overrides
+   ============================================================ */
+
+/* Tablet (≤ 900px) */
+@media (max-width: 900px) {
+  /* Container */
+  .lp-container { padding: 0 20px; }
+
+  /* Hero */
+  .lp-hero { padding: 36px 0 32px; }
+  .lp-hero-inner { grid-template-columns: 1fr; gap: 24px; }
+  .lp-hero-right { display: none; }
+  .lp-hero h1 { font-size: 30px; max-width: 100%; }
+  .lp-hero-sub { font-size: 16px; }
+
+  /* Quick links */
+  .lp-quicklinks-grid { grid-template-columns: 1fr 1fr; }
+  .lp-ql { font-size: 14px; padding: 14px 12px; }
+  .lp-ql:nth-child(2) { border-right: none; }
+  .lp-ql:nth-child(3) { border-right: 1px solid #e4e7e8; }
+  .lp-ql:nth-child(4) { border-right: none; }
+
+  /* Sections */
+  .lp-section { padding: 36px 0; }
+  .lp-section-heading { font-size: 22px; }
+
+  /* Packages */
+  .opd-wrap { max-width: 100%; }
+
+  /* Test table */
+  .lp-test-table th:nth-child(3),
+  .lp-test-table td:nth-child(3) { display: none; }
+
+  /* Prepare grid */
+  .lp-prepare-grid { grid-template-columns: 1fr; }
+
+  /* Contact */
+  .lp-contact-grid { grid-template-columns: 1fr; }
+
+  /* Footer */
+  .lp-footer-inner { flex-direction: column; gap: 12px; align-items: flex-start; }
+  .lp-footer-reg { margin: 0; }
+}
+
+/* Mobile (≤ 600px) */
+@media (max-width: 600px) {
+  /* Container */
+  .lp-container { padding: 0 16px; }
+  .lp-hero .lp-container { padding-left: 16px; }
+
+  /* Header */
+  .lp-header-inner { gap: 8px; }
+  .lp-logo-name { font-size: 15px; }
+
+  /* Hero */
+  .lp-hero { padding: 24px 0 28px; }
+  .lp-hero h1 { font-size: 26px; }
+  .lp-hero-sub { font-size: 15px; }
+  .lp-hero-note { font-size: 13px; }
+  .lp-hero-actions { flex-direction: column; gap: 10px; }
+  .lp-btn-lg { width: 100%; justify-content: center; padding: 14px; font-size: 16px; }
+
+  /* Quick links — 2x2 */
+  .lp-quicklinks-grid { grid-template-columns: 1fr 1fr; }
+  .lp-ql { font-size: 13px; padding: 14px 10px; gap: 8px; }
+  .lp-ql svg { width: 18px; height: 18px; }
+
+  /* Section headings */
+  .lp-section { padding: 28px 0; }
+  .lp-section-heading { font-size: 20px; }
+  .lp-section-sub { font-size: 14px; margin-bottom: 20px; }
+
+  /* Test table — hide sample + fasting on small phones */
+  .lp-test-table th:nth-child(2),
+  .lp-test-table td:nth-child(2),
+  .lp-test-table th:nth-child(3),
+  .lp-test-table td:nth-child(3),
+  .lp-test-table th:nth-child(4),
+  .lp-test-table td:nth-child(4) { display: none; }
+  .lp-test-table th, .lp-test-table td { padding: 12px 10px; font-size: 13px; }
+  .lp-test-table { min-width: unset; }
+
+  /* Search */
+  .lp-search-box { max-width: 100%; }
+  .lp-search-box input { font-size: 15px; }
+
+  /* Packages */
+  .opd-wrap { max-width: 100%; }
+  .opd-card { padding: 20px; }
+  .opd-top h3 { font-size: 16px; }
+  .opd-price { font-size: 19px; }
+  .opd-tests { font-size: 14px; }
+  .opd-nav { gap: 12px; }
+  .opd-btn { padding: 10px 16px; font-size: 14px; min-width: 80px; }
+
+  /* Pathologist */
+  .lp-path-card { flex-direction: column; }
+  .lp-path-avatar { width: 50px; height: 50px; }
+
+  /* Contact blocks */
+  .lp-contact-block { padding: 16px; }
+  .lp-contact-phone { font-size: 18px; }
+
+  /* Prepare cards */
+  .lp-prepare-card { padding: 16px; }
+
+  /* Footer */
+  .lp-footer { padding: 24px 0; }
+  .lp-footer-links { gap: 12px; flex-wrap: wrap; }
+  .lp-footer-links a { font-size: 13px; }
+  .lp-footer-reg { font-size: 11px; }
+
+  /* Show more button */
+  .lp-show-more { width: 100%; }
+}
+
+/* Very small phones (≤ 380px) */
+@media (max-width: 380px) {
+  .lp-hero h1 { font-size: 23px; }
+  .lp-logo-name { font-size: 13px; }
+  .lp-ql span { font-size: 12px; }
+  .opd-nav { flex-wrap: wrap; justify-content: center; }
+}
