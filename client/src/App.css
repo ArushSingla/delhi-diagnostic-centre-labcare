@@ -7245,21 +7245,42 @@ tbody tr:last-child td {
 
 html,
 body {
+  width: 100%;
   max-width: 100%;
-  overflow-x: clip;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
 }
 .lp-root,
 .patient-portal-page,
 .shell,
 .main,
 .page {
+  width: 100%;
   max-width: 100%;
   overflow-x: clip;
+}
+.lp-hero-inner > *,
+.lp-pkg-grid > *,
+.lp-contact-grid > *,
+.lp-prepare-grid > *,
+.lp-footer-grid > *,
+.lp-path-card > * {
+  min-width: 0;
 }
 img,
 svg,
 video {
   max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .lp-container,
+  .lp-hero .lp-container {
+    width: 100%;
+    max-width: 100%;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }
 
 /* ── Tablet & below (≤ 1024px) ── */
