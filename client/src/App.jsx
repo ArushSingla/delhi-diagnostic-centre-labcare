@@ -1223,6 +1223,32 @@ function LpFooter() {
   );
 }
 
+function usePkgPerPage() {
+  const [perPage, setPerPage] = useState(4);
+  useEffect(() => {
+    const update = () => setPerPage(window.innerWidth <= 768 ? 2 : 4);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return perPage;
+}
+
+function updatePkgPageWithoutJump(setPkgPage, nextOrUpdater, event) {
+  const paginationEl = event?.currentTarget?.closest(".lp-pagination");
+  const prevTop = paginationEl ? paginationEl.getBoundingClientRect().top : null;
+  setPkgPage(nextOrUpdater);
+  if (paginationEl && prevTop !== null) {
+    requestAnimationFrame(() => {
+      const nextTop = paginationEl.getBoundingClientRect().top;
+      const diff = nextTop - prevTop;
+      if (Math.abs(diff) > 2) {
+        window.scrollBy(0, diff);
+      }
+    });
+  }
+}
+
 // ----------------------------------------------------
 // Public Home Page
 // ----------------------------------------------------
@@ -1237,7 +1263,7 @@ function HomePage() {
   const [showAllTests, setShowAllTests] = useState(false);
   const [pkgPage, setPkgPage] = useState(1);
 
-  const PKG_PER_PAGE = 4;
+  const PKG_PER_PAGE = usePkgPerPage();
 
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
@@ -1415,7 +1441,7 @@ function HomePage() {
                       <button
                         type="button"
                         className="lp-page-btn"
-                        onClick={() => setPkgPage((p) => Math.max(1, p - 1))}
+                        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.max(1, p - 1), e)}
                         disabled={safePkgPage === 1}
                       >
                         ← Prev
@@ -1425,7 +1451,7 @@ function HomePage() {
                           key={n}
                           type="button"
                           className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
-                          onClick={() => setPkgPage(n)}
+                          onClick={(e) => updatePkgPageWithoutJump(setPkgPage, n, e)}
                         >
                           {n}
                         </button>
@@ -1433,7 +1459,7 @@ function HomePage() {
                       <button
                         type="button"
                         className="lp-page-btn"
-                        onClick={() => setPkgPage((p) => Math.min(totalPkgPages, p + 1))}
+                        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.min(totalPkgPages, p + 1), e)}
                         disabled={safePkgPage === totalPkgPages}
                       >
                         Next →
@@ -2198,7 +2224,7 @@ function PublicInfoPage({ page }) {
   const [showAllTests, setShowAllTests] = useState(false);
   const [pkgPage, setPkgPage] = useState(1);
 
-  const PKG_PER_PAGE = 4;
+  const PKG_PER_PAGE = usePkgPerPage();
 
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
@@ -2427,7 +2453,7 @@ function PublicInfoPage({ page }) {
                     <button
                       type="button"
                       className="lp-page-btn"
-                      onClick={() => setPkgPage((p) => Math.max(1, p - 1))}
+                      onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.max(1, p - 1), e)}
                       disabled={safePkgPage === 1}
                     >
                       ← Prev
@@ -2437,7 +2463,7 @@ function PublicInfoPage({ page }) {
                         key={n}
                         type="button"
                         className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
-                        onClick={() => setPkgPage(n)}
+                        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, n, e)}
                       >
                         {n}
                       </button>
@@ -2445,7 +2471,7 @@ function PublicInfoPage({ page }) {
                     <button
                       type="button"
                       className="lp-page-btn"
-                      onClick={() => setPkgPage((p) => Math.min(totalPkgPages, p + 1))}
+                      onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.min(totalPkgPages, p + 1), e)}
                       disabled={safePkgPage === totalPkgPages}
                     >
                       Next →
