@@ -596,6 +596,8 @@ function App() {
                     <IndianRupee />
                     Account & Revenue
                   </NavLink>
+
+                  <div className="side-bottom">
                     <div className="lab-tip">
                       <Stethoscope />
                       <b>Clinical Excellence</b>
