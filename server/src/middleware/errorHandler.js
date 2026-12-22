@@ -35,10 +35,11 @@ export function errorHandler(err, _req, res, _next) {
     return res.status(400).json({ error: "Malformed JSON request body" });
   }
 
+  // Log full error including stack in production for debugging
+  console.error("Server Error Detail:", err?.code, err?.meta, err?.stack?.slice(0, 400));
+
   res.status(500).json({
-    error: config.isProd
-      ? "An unexpected laboratory server error occurred. Please contact support."
-      : err?.message || "An unexpected laboratory server error occurred.",
+    error: err?.message || "An unexpected laboratory server error occurred. Please contact support.",
   });
 }
 

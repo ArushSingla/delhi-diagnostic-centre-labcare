@@ -89,23 +89,29 @@ router.get(
       });
     }
 
-    // Recent appointments for dashboard cards
-    const recentAppointments = await prisma.appointment.findMany({
-      where: { scheduledAt: { gte: todayStart } },
-      orderBy: { scheduledAt: "asc" },
-      take: 8,
-      include: {
-        patient: { select: { fullName: true, phone: true } },
-        requestedTests: { include: { test: { select: { name: true } } } },
-      },
-    });
-
-    // Recent patients
-    const recentPatients = await prisma.patient.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      select: { id: true, patientCode: true, fullName: true, phone: true, gender: true, address: true, createdAt: true },
-    });
+    // Recent appointments for dashboard cards (non-blocking)
+    let recentAppointments = [];
+    let recentPatients = [];
+    try {
+      [recentAppointments, recentPatients] = await Promise.all([
+        prisma.appointment.findMany({
+          where: { scheduledAt: { gte: todayStart } },
+          orderBy: { scheduledAt: "asc" },
+          take: 8,
+          include: {
+            patient: { select: { fullName: true, phone: true } },
+            requestedTests: { include: { test: { select: { name: true } } } },
+          },
+        }),
+        prisma.patient.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 8,
+          select: { id: true, patientCode: true, fullName: true, phone: true, gender: true, address: true, createdAt: true },
+        }),
+      ]);
+    } catch (e) {
+      console.warn("Dashboard extras failed:", e?.message);
+    }
 
     res.json({
       patients: patientCount,
