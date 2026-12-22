@@ -10521,3 +10521,10 @@ video {
   color: #5a6e76 !important;
   text-transform: uppercase !important;
 }
+
+/* Pathologist section — centred narrow card */
+#pathologist .lp-container {
+  margin-left: auto !important;
+  margin-right: auto !important;
+  max-width: 720px !important;
+}
