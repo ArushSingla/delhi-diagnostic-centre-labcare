@@ -239,3 +239,15 @@ model VerificationToken {
   @@index([userId, purpose])
   @@index([expiresAt])
 }
+
+model PhoneOtp {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone])
+  @@index([expiresAt])
+}

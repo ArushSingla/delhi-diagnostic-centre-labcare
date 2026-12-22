@@ -373,7 +373,7 @@ router.post(
   "/register",
   authRateLimiter,
   asyncRoute(async (req, res) => {
-    const { email, password, name, phone, gender, address } = req.body;
+    const { email, password, name, phone, gender, address, phoneToken } = req.body;
     if (!email || !password || !name || !phone) {
       return res.status(400).json({
         error: "Full name, mobile phone number, email and password are required",
@@ -391,6 +391,20 @@ router.post(
 
     if (!PHONE_REGEX.test(cleanPhone)) {
       return res.status(400).json({ error: "Phone number must be exactly 10 digits." });
+    }
+
+    // Verify phone OTP token
+    if (!phoneToken) {
+      return res.status(400).json({ error: "Phone number must be verified with OTP before registering." });
+    }
+    try {
+      const jwt_mod = (await import("jsonwebtoken")).default;
+      const payload = jwt_mod.verify(phoneToken, config.jwtSecret);
+      if (payload?.typ !== "phone_verified" || payload?.phone !== cleanPhone) {
+        return res.status(400).json({ error: "Phone verification does not match. Please verify your phone again." });
+      }
+    } catch {
+      return res.status(400).json({ error: "Phone verification expired. Please request a new OTP." });
     }
     if (rawAddress && !ADDRESS_REGEX.test(rawAddress)) {
       return res.status(400).json({ error: "Address must not exceed 100 words." });
@@ -937,6 +951,95 @@ router.patch(
         dateOfBirth: updated.patient?.dateOfBirth || null,
       },
     });
+  }),
+);
+
+
+// ----------------------------------------------------
+// Phone OTP — Send (pre-registration verification)
+// POST /auth/phone-otp/send  { phone: "9876543210" }
+// ----------------------------------------------------
+router.post(
+  "/phone-otp/send",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const phone = String(req.body?.phone || "").trim();
+    if (!PHONE_REGEX.test(phone)) {
+      return res.status(400).json({ error: "Enter a valid 10-digit Indian mobile number." });
+    }
+
+    // Invalidate existing unused OTPs for this phone
+    await prisma.phoneOtp.updateMany({
+      where: { phone, verifiedAt: null, expiresAt: { gt: new Date() } },
+      data: { expiresAt: new Date() }, // expire them immediately
+    });
+
+    const code = generateOtp(); // 6-digit
+    const codeHash = hashToken(code);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    await prisma.phoneOtp.create({ data: { phone, codeHash, expiresAt } });
+
+    // --- Send OTP ---
+    // Replace this block with Twilio / Fast2SMS / MSG91 when ready.
+    // For now, log to console so you can test locally.
+    console.log(\`📱 [PHONE OTP] +91\${phone} → Code: \${code} (expires in 10 min)\`);
+
+    // Optionally send via WhatsApp using communicationService when configured:
+    // await communicationService.sendWhatsAppOtp({ phone, code });
+
+    res.json({ success: true, message: \`OTP sent to +91\${phone.slice(0,3)}****\${phone.slice(7)}\` });
+  }),
+);
+
+// ----------------------------------------------------
+// Phone OTP — Verify
+// POST /auth/phone-otp/verify  { phone, code }
+// Returns { verified: true, token: "<short-lived JWT>" }
+// ----------------------------------------------------
+router.post(
+  "/phone-otp/verify",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const phone = String(req.body?.phone || "").trim();
+    const code  = String(req.body?.code  || "").trim();
+
+    if (!PHONE_REGEX.test(phone)) {
+      return res.status(400).json({ error: "Invalid phone number." });
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({ error: "OTP must be exactly 6 digits." });
+    }
+
+    const record = await prisma.phoneOtp.findFirst({
+      where: {
+        phone,
+        codeHash: hashToken(code),
+        verifiedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (!record) {
+      return res.status(400).json({ error: "Incorrect or expired OTP. Please request a new one." });
+    }
+
+    // Mark as verified
+    await prisma.phoneOtp.update({
+      where: { id: record.id },
+      data: { verifiedAt: new Date() },
+    });
+
+    // Issue a short-lived phone-verified token so the registration form can prove verification
+    const import_jwt = (await import("jsonwebtoken")).default;
+    const phoneToken = import_jwt.sign(
+      { typ: "phone_verified", phone },
+      config.jwtSecret,
+      { expiresIn: "15m" },
+    );
+
+    res.json({ verified: true, phoneToken });
   }),
 );
 

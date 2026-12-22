@@ -7054,6 +7054,13 @@ function Login({ onLogin, token }) {
   const [googleConfigLoading, setGoogleConfigLoading] = useState(true);
   const googleBtnRef = useRef(null);
 
+  // Phone OTP state (registration)
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+  const [phoneOtpCode, setPhoneOtpCode] = useState("");
+  const [phoneToken, setPhoneToken] = useState(""); // set after OTP verified
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+
   const isRegister = mode === "register";
   const isGoogleRegister = mode === "google_register";
 
@@ -7297,6 +7304,11 @@ function Login({ onLogin, token }) {
           setBusy(false);
           return;
         }
+        if (!phoneVerified) {
+          setError("Please verify your phone number with OTP before creating an account.");
+          setBusy(false);
+          return;
+        }
         if (address.trim() && !ADDRESS_REGEX.test(address)) {
           setError("Address must not exceed 100 words.");
           setBusy(false);
@@ -7305,7 +7317,7 @@ function Login({ onLogin, token }) {
       }
       const endpoint = isRegister ? "/auth/register" : "/auth/login";
       const payload = isRegister
-        ? { email, password, name, phone, gender, address }
+        ? { email, password, name, phone, gender, address, phoneToken }
         : { email, password };
       const data = await request(endpoint, { method: "POST", body: JSON.stringify(payload) });
       if (data.mfaRequired && data.mfaTicket) {
@@ -7671,19 +7683,99 @@ function Login({ onLogin, token }) {
                 />
               </Field>
               <Field label="Phone Number *">
-                <input
-                  required
-                  type="tel"
-                  inputMode="numeric"
-                  minLength={10}
-                  maxLength={10}
-                  pattern="[0-9]{10}"
-                  onKeyDown={strictPhoneKeyDown}
-                  placeholder="10-digit mobile number"
-                  value={phone}
-                  onChange={(e) => setPhone(sanitizePhone(e.target.value))}
-                />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    required
+                    type="tel"
+                    inputMode="numeric"
+                    minLength={10}
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    onKeyDown={strictPhoneKeyDown}
+                    placeholder="10-digit mobile number"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(sanitizePhone(e.target.value));
+                      setPhoneVerified(false);
+                      setPhoneOtpSent(false);
+                      setPhoneOtpCode("");
+                      setPhoneToken("");
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                  {!phoneVerified && (
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ whiteSpace: "nowrap", padding: "0 12px", fontSize: 12 }}
+                      disabled={phone.length !== 10 || otpBusy}
+                      onClick={async () => {
+                        if (phone.length !== 10) return;
+                        setOtpBusy(true);
+                        setError("");
+                        try {
+                          await request("/auth/phone-otp/send", { method: "POST", body: JSON.stringify({ phone }) });
+                          setPhoneOtpSent(true);
+                        } catch (e) {
+                          setError(e.message);
+                        } finally {
+                          setOtpBusy(false);
+                        }
+                      }}
+                    >
+                      {otpBusy ? "Sending…" : phoneOtpSent ? "Resend" : "Send OTP"}
+                    </button>
+                  )}
+                  {phoneVerified && (
+                    <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#15803d", fontSize: 13, fontWeight: 700, padding: "0 8px" }}>
+                      ✓ Verified
+                    </span>
+                  )}
+                </div>
               </Field>
+
+              {phoneOtpSent && !phoneVerified && (
+                <Field label="Enter OTP sent to your phone *">
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="6-digit OTP"
+                      value={phoneOtpCode}
+                      onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      style={{ flex: 1, letterSpacing: 4, fontSize: 18, textAlign: "center" }}
+                    />
+                    <button
+                      type="button"
+                      className="btn primary"
+                      style={{ whiteSpace: "nowrap", padding: "0 14px", fontSize: 12 }}
+                      disabled={phoneOtpCode.length !== 6 || otpBusy}
+                      onClick={async () => {
+                        setOtpBusy(true);
+                        setError("");
+                        try {
+                          const data = await request("/auth/phone-otp/verify", { method: "POST", body: JSON.stringify({ phone, code: phoneOtpCode }) });
+                          setPhoneToken(data.phoneToken);
+                          setPhoneVerified(true);
+                          setPhoneOtpSent(false);
+                          setPhoneOtpCode("");
+                        } catch (e) {
+                          setError(e.message);
+                        } finally {
+                          setOtpBusy(false);
+                        }
+                      }}
+                    >
+                      {otpBusy ? "Verifying…" : "Verify OTP"}
+                    </button>
+                  </div>
+                  <small style={{ color: "#5a6e76", fontSize: 11, marginTop: 4 }}>
+                    Check your WhatsApp/SMS. OTP is valid for 10 minutes.
+                    (In development, check the server console log.)
+                  </small>
+                </Field>
+              )}
               <Field label="Gender *">
                 <select value={gender} onChange={(e) => setGender(e.target.value)}>
                   <option value="Male">Male</option>
