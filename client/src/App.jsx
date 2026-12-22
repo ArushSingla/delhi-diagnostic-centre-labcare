@@ -4307,281 +4307,372 @@ function PatientPortal() {
   if (portalLoading) {
     return <CircularLoader fullScreen />;
   }
+  const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
+
   return (
-    <div className="pp-root">
+    <div className="pd3-root">
 
-      {/* ── Header ── */}
-      <header className="pp-header">
-        <button className="pp-logo" type="button" onClick={() => setActiveTab("overview")}>
-          <span className="pp-logo-mark"><Activity size={18} /></span>
-          <span className="pp-logo-name">{LAB_INFO.name}</span>
-        </button>
-        <div className="pp-header-right">
-          <button className="lp-btn-primary" style={{ padding: "9px 16px", fontSize: 14 }} onClick={() => openBookingModal()}>
-            + Book Test
-          </button>
-          <div style={{ position: "relative" }}>
-            <button type="button" className="pp-avatar" onClick={() => setPatientMenuOpen(!patientMenuOpen)}>
-              {(profile?.fullName || user?.name || "P").slice(0, 1).toUpperCase()}
-            </button>
-            {patientMenuOpen && (
-              <>
-                <div style={{ position: "fixed", inset: 0, zIndex: 998 }} onClick={() => setPatientMenuOpen(false)} />
-                <div className="pp-user-menu">
-                  <div className="pp-user-menu-top">
-                    <strong>{profile?.fullName || user?.name}</strong>
-                    <span>{profile?.patientCode || "—"}</span>
-                  </div>
-                  <button className="pp-menu-item" onClick={() => { setPatientMenuOpen(false); openProfileModal(); }}>
-                    <User size={14} /> Profile & Settings
-                  </button>
-                  <button className="pp-menu-item danger" onClick={() => { setPatientMenuOpen(false); logout(); }}>
-                    <LogOut size={14} /> Sign out
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="pp-main">
-
-        {/* ── Greeting ── */}
-        <div className="pp-greeting">
-          <h1>{greetingLabel}, {firstName}</h1>
-          <span className="pp-uhid">UHID: {profile?.patientCode || "—"}</span>
+      {/* ─── Sidebar ─── */}
+      <aside className="pd3-sidebar">
+        <div className="pd3-logo">
+          <span className="pd3-logo-mark"><Activity size={18} /></span>
+          <span className="pd3-logo-text">{LAB_INFO.name}</span>
         </div>
 
-        {error && <div className="error" style={{ marginBottom: 12 }}>{error}</div>}
-        {message && (
-          <div className="pp-success">
-            <CheckCircle2 size={16} />
-            <span>{message}</span>
-            <button type="button" onClick={() => setMessage("")}><X size={14} /></button>
-          </div>
-        )}
-
-        {/* ── 4 stat cards ── */}
-        <div className="pp-stats">
-          <button className="pp-stat" type="button" onClick={() => setActiveTab("reports")}>
-            <span className="pp-stat-num">{reports.length}</span>
-            <span className="pp-stat-label">Reports</span>
-          </button>
-          <button className="pp-stat" type="button" onClick={() => { setApptFilter("UPCOMING"); setActiveTab("appointments"); }}>
-            <span className="pp-stat-num">{upcomingAppointments.length}</span>
-            <span className="pp-stat-label">Upcoming</span>
-          </button>
-          <button className="pp-stat" type="button" onClick={() => setActiveTab("appointments")}>
-            <span className="pp-stat-num">{appointments.length}</span>
-            <span className="pp-stat-label">Total visits</span>
-          </button>
-          <button className={`pp-stat ${pendingDuesPaise > 0 ? "pp-stat-warn" : ""}`} type="button" onClick={() => setActiveTab("appointments")}>
-            <span className="pp-stat-num">₹{(pendingDuesPaise / 100).toFixed(0)}</span>
-            <span className="pp-stat-label">Dues</span>
-          </button>
-        </div>
-
-        {/* ── Tab bar ── */}
-        <div className="pp-tabs">
+        <nav className="pd3-nav">
           {[
-            { id: "overview",      label: "Overview",      icon: LayoutDashboard },
-            { id: "reports",       label: "Reports",       icon: FileText,    badge: reports.length },
-            { id: "appointments",  label: "Appointments",  icon: CalendarDays, badge: upcomingAppointments.length },
-            { id: "packages",      label: "Packages",      icon: HeartPulse },
-            { id: "assistant",     label: "Ask AI",        icon: Sparkles },
-          ].map(({ id, label, icon: Icon, badge }) => (
-            <button key={id} type="button" className={`pp-tab${activeTab === id ? " active" : ""}`} onClick={() => setActiveTab(id)}>
-              <Icon size={16} />
+            { id: "overview",     icon: LayoutDashboard, label: "Overview" },
+            { id: "reports",      icon: FileText,        label: "Reports",      badge: reports.filter(r => r.status === "PUBLISHED").length },
+            { id: "appointments", icon: CalendarDays,    label: "Appointments", badge: upcomingAppointments.length },
+            { id: "packages",     icon: HeartPulse,      label: "Health Packages" },
+            { id: "assistant",    icon: Sparkles,        label: "Ask AI" },
+          ].map(({ id, icon: Icon, label, badge }) => (
+            <button
+              key={id}
+              type="button"
+              className={`pd3-nav-btn${activeTab === id ? " active" : ""}`}
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon size={17} />
               <span>{label}</span>
-              {badge ? <em className="pp-tab-badge">{badge}</em> : null}
+              {badge ? <em className="pd3-badge">{badge}</em> : null}
             </button>
           ))}
-        </div>
+        </nav>
 
-        {/* ── Overview ── */}
-        {activeTab === "overview" && (
-          <div className="pp-section">
-            {nextAppointment ? (
-              <div className="pp-card">
-                <div className="pp-card-head">
-                  <h2>Next appointment</h2>
-                  <button className="pp-link" onClick={() => setActiveTab("appointments")}>All →</button>
+        <div className="pd3-sidebar-foot">
+          <button className="pd3-nav-btn" onClick={() => openProfileModal()}>
+            <User size={16} /><span>Settings</span>
+          </button>
+          <button className="pd3-nav-btn danger" onClick={logout}>
+            <LogOut size={16} /><span>Sign out</span>
+          </button>
+          <div className="pd3-profile-row">
+            <span className="pd3-av">{(profile?.fullName || user?.name || "P").slice(0,1).toUpperCase()}</span>
+            <div>
+              <strong>{profile?.fullName || user?.name}</strong>
+              <span>UHID: {profile?.patientCode || "—"}</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* ─── Main ─── */}
+      <main className="pd3-main">
+
+        {/* Top bar */}
+        <header className="pd3-topbar">
+          <div>
+            <h1 className="pd3-topbar-h1">{greeting}, {firstName}.</h1>
+            {upcomingAppointments.length > 0 && (
+              <p className="pd3-topbar-sub">You have <strong>{upcomingAppointments.length} upcoming appointment{upcomingAppointments.length > 1 ? "s" : ""}</strong> scheduled.</p>
+            )}
+          </div>
+          <button className="pd3-cta-btn" onClick={() => openBookingModal()}>
+            <Plus size={15} /> Book a test
+          </button>
+        </header>
+
+        <div className="pd3-content">
+
+          {error && <div className="error" style={{ marginBottom: 14 }}>{error}</div>}
+          {message && (
+            <div className="pd3-toast">
+              <CheckCircle2 size={16} /><span>{message}</span>
+              <button type="button" onClick={() => setMessage("")}><X size={14} /></button>
+            </div>
+          )}
+
+          {/* ══ OVERVIEW ══ */}
+          {activeTab === "overview" && (
+            <div className="pd3-overview">
+
+              {/* Hero + promo row */}
+              <div className="pd3-hero-row">
+                {/* Next appointment hero card */}
+                <div className="pd3-hero-card">
+                  {nextAppointment ? (
+                    <>
+                      <div className="pd3-hero-label">Next appointment</div>
+                      <h2 className="pd3-hero-title">
+                        {nextAppointment.requestedTests?.slice(0,2).map(i => i.test?.name).filter(Boolean).join(" & ") || "Diagnostic visit"}
+                      </h2>
+                      <p className="pd3-hero-meta">
+                        {new Date(nextAppointment.scheduledAt).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+                        {" · "}
+                        {new Date(nextAppointment.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                        {" · "}
+                        {isHomeAppt(nextAppointment) ? "Home collection" : "Centre visit"}
+                      </p>
+                      <div className="pd3-hero-actions">
+                        <span className={`status-pill ${nextAppointment.status?.toLowerCase()}`}>{formatStatus(nextAppointment.status)}</span>
+                        <button className="pd3-hero-btn-outline" onClick={() => setActiveTab("appointments")}>View details</button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="pd3-hero-label">No upcoming appointments</div>
+                      <h2 className="pd3-hero-title">Book your next blood test</h2>
+                      <p className="pd3-hero-meta">Home collection available from 6:30 AM every day.</p>
+                      <div className="pd3-hero-actions">
+                        <button className="pd3-cta-btn" onClick={() => openBookingModal()}>Book now</button>
+                      </div>
+                    </>
+                  )}
                 </div>
-                <div className="pp-appt-row">
-                  <CalendarDays size={18} color="#0f5c63" />
-                  <div>
-                    <strong>{new Date(nextAppointment.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong>
-                    <span className={`type-badge ${isHomeAppt(nextAppointment) ? "home" : "centre"}`} style={{ marginLeft: 8, fontSize: 11 }}>
-                      {isHomeAppt(nextAppointment) ? "Home" : "Centre"}
-                    </span>
-                    <div style={{ fontSize: 13, color: "#5a6e76", marginTop: 4 }}>
-                      {nextAppointment.requestedTests?.map(i => i.test?.name).filter(Boolean).join(", ") || "Diagnostic consultation"}
+
+                {/* Quick info card */}
+                <div className="pd3-info-card">
+                  <div className="pd3-info-card-label">Your account</div>
+                  <div className="pd3-info-rows">
+                    <div className="pd3-info-row">
+                      <span>UHID</span><strong>{profile?.patientCode || "—"}</strong>
+                    </div>
+                    <div className="pd3-info-row">
+                      <span>Phone</span><strong>{profile?.phone || user?.phone || "—"}</strong>
+                    </div>
+                    <div className="pd3-info-row">
+                      <span>Reports ready</span>
+                      <strong style={{ color: "#0f5c63" }}>{reports.filter(r => r.status === "PUBLISHED").length}</strong>
+                    </div>
+                    <div className="pd3-info-row">
+                      <span>Pending dues</span>
+                      <strong style={{ color: pendingDuesPaise > 0 ? "#d97706" : "#16a34a" }}>
+                        {pendingDuesPaise > 0 ? `₹${(pendingDuesPaise/100).toFixed(0)}` : "Cleared ✓"}
+                      </strong>
                     </div>
                   </div>
+                  <button className="pd3-link-btn" onClick={() => openBookingModal()}>
+                    + Book home collection
+                  </button>
                 </div>
               </div>
-            ) : (
-              <div className="pp-card pp-card-cta">
-                <p>No upcoming appointments.</p>
-                <button className="lp-btn-primary" style={{ marginTop: 10 }} onClick={() => openBookingModal()}>
-                  Book a test
+
+              {/* Stat cards */}
+              <div className="pd3-stats">
+                {[
+                  { label: "Total reports", value: reports.length, icon: FileText, color: "teal", tab: "reports" },
+                  { label: "Upcoming visits", value: upcomingAppointments.length, icon: CalendarDays, color: "blue", tab: "appointments" },
+                  { label: "Total visits", value: appointments.length, icon: Activity, color: "purple", tab: "appointments" },
+                  { label: "Packages available", value: packages.length, icon: HeartPulse, color: "green", tab: "packages" },
+                ].map(({ label, value, icon: Icon, color, tab }) => (
+                  <button key={label} type="button" className={`pd3-stat pd3-stat-${color}`} onClick={() => setActiveTab(tab)}>
+                    <span className="pd3-stat-icon"><Icon size={20} /></span>
+                    <div>
+                      <strong>{value}</strong>
+                      <span>{label}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Two-column bottom */}
+              <div className="pd3-two-col">
+
+                {/* Latest appointments */}
+                <div className="pd3-panel">
+                  <div className="pd3-panel-head">
+                    <h3>Latest appointments</h3>
+                    <button className="pd3-link-btn" onClick={() => setActiveTab("appointments")}>View all</button>
+                  </div>
+                  {appointments.length === 0 ? (
+                    <div className="pd3-empty">No appointments yet.</div>
+                  ) : appointments.slice(0, 4).map((a) => (
+                    <div key={a.id} className="pd3-appt-item">
+                      <span className="pd3-appt-icon"><CalendarDays size={16} /></span>
+                      <div className="pd3-appt-body">
+                        <strong>{a.requestedTests?.slice(0,1).map(i => i.test?.name).filter(Boolean)[0] || "Diagnostic visit"}</strong>
+                        <span>
+                          {isHomeAppt(a) ? "Home" : "Centre"} · {new Date(a.scheduledAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · {new Date(a.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                      </div>
+                      <span className={`status-pill ${a.status?.toLowerCase()}`}>{formatStatus(a.status)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Quick actions */}
+                <div className="pd3-panel">
+                  <div className="pd3-panel-head">
+                    <h3>Quick actions</h3>
+                  </div>
+                  <div className="pd3-actions-list">
+                    <button className="pd3-action-item" onClick={() => openBookingModal()}>
+                      <span className="pd3-action-icon teal"><Plus size={18} /></span>
+                      <div><strong>Book a test</strong><span>Home collection or centre visit</span></div>
+                      <ChevronRight size={16} color="#94a3b8" />
+                    </button>
+                    <button className="pd3-action-item" onClick={() => setActiveTab("reports")}>
+                      <span className="pd3-action-icon blue"><Download size={18} /></span>
+                      <div><strong>Download reports</strong><span>{reports.filter(r => r.status === "PUBLISHED").length} ready to download</span></div>
+                      <ChevronRight size={16} color="#94a3b8" />
+                    </button>
+                    <button className="pd3-action-item" onClick={() => setActiveTab("packages")}>
+                      <span className="pd3-action-icon green"><HeartPulse size={18} /></span>
+                      <div><strong>Health packages</strong><span>{packages.length} preventive checkups</span></div>
+                      <ChevronRight size={16} color="#94a3b8" />
+                    </button>
+                    <button className="pd3-action-item" onClick={() => setActiveTab("assistant")}>
+                      <span className="pd3-action-icon purple"><Sparkles size={18} /></span>
+                      <div><strong>Ask AI assistant</strong><span>Questions about your health</span></div>
+                      <ChevronRight size={16} color="#94a3b8" />
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* ══ REPORTS ══ */}
+          {activeTab === "reports" && (
+            <div className="pd3-section">
+              <div className="pd3-section-toolbar">
+                <div className="lp-search-box" style={{ maxWidth: 360 }}>
+                  <Search size={16} />
+                  <input placeholder="Search reports…" value={reportSearch} onChange={e => setReportSearch(e.target.value)} />
+                </div>
+              </div>
+              {filteredReports.length === 0 ? (
+                <div className="pd3-empty-state">
+                  <FileText size={32} color="#cbd5e1" />
+                  <p>No reports found.</p>
+                </div>
+              ) : filteredReports.map((r) => (
+                <div key={r.id} className="pd3-row-card">
+                  <span className="pd3-row-icon teal"><FileText size={18} /></span>
+                  <div className="pd3-row-body">
+                    <strong>{r.reportNumber}</strong>
+                    <span>{(r.tests || []).map(t => t.test?.name).filter(Boolean).join(" · ") || "Diagnostic report"}</span>
+                    <small>{new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}</small>
+                  </div>
+                  <div className="pd3-row-right">
+                    <span className={`pill ${r.status === "PUBLISHED" ? "good" : ""}`}>{r.status === "PUBLISHED" ? "Ready" : r.status}</span>
+                    {r.status === "PUBLISHED" && (
+                      <button className="pd3-dl-btn" onClick={() => downloadReport(r.id, r.reportNumber)}>
+                        <Download size={14} /> PDF
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ══ APPOINTMENTS ══ */}
+          {activeTab === "appointments" && (
+            <div className="pd3-section">
+              <div className="pd3-section-toolbar">
+                <div className="pd3-filter-row">
+                  {["ALL","UPCOMING","COMPLETED","CANCELLED"].map(f => (
+                    <button key={f} type="button" className={`pd3-filter-pill${apptFilter === f ? " active" : ""}`} onClick={() => setApptFilter(f)}>
+                      {f === "ALL" ? "All" : f === "UPCOMING" ? "Upcoming" : f === "COMPLETED" ? "Done" : "Cancelled"}
+                    </button>
+                  ))}
+                </div>
+                <button className="pd3-cta-btn" onClick={() => openBookingModal()}>
+                  <Plus size={14} /> New booking
                 </button>
               </div>
-            )}
-
-            {reports.length > 0 && (
-              <div className="pp-card" style={{ marginTop: 14 }}>
-                <div className="pp-card-head">
-                  <h2>Recent reports</h2>
-                  <button className="pp-link" onClick={() => setActiveTab("reports")}>All →</button>
+              {filteredAppointments.length === 0 ? (
+                <div className="pd3-empty-state">
+                  <CalendarDays size={32} color="#cbd5e1" />
+                  <p>No appointments found.</p>
                 </div>
-                {reports.slice(0, 3).map((r) => (
-                  <div key={r.id} className="pp-report-row">
-                    <div>
-                      <strong style={{ fontSize: 13 }}>{r.reportNumber}</strong>
-                      <span style={{ fontSize: 12, color: "#5a6e76", marginLeft: 8 }}>
-                        {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
-                      </span>
-                      <div style={{ fontSize: 12, color: "#3a4f58", marginTop: 2 }}>
-                        {(r.tests || []).slice(0, 2).map(t => t.test?.name).filter(Boolean).join(", ")}
-                      </div>
+              ) : filteredAppointments.map((a) => (
+                <div key={a.id} className="pd3-row-card">
+                  <span className="pd3-row-icon blue"><CalendarDays size={18} /></span>
+                  <div className="pd3-row-body">
+                    <strong>{new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong>
+                    <span>{a.requestedTests?.map(i => i.test?.name).filter(Boolean).join(", ") || "Diagnostic visit"}</span>
+                    <small>
+                      <span className={`type-badge ${isHomeAppt(a) ? "home" : "centre"}`}>{isHomeAppt(a) ? "Home" : "Centre"}</span>
+                    </small>
+                  </div>
+                  <div className="pd3-row-right">
+                    <span className={`status-pill ${a.status?.toLowerCase()}`}>{formatStatus(a.status)}</span>
+                    <span className={`pill ${a.paymentStatus === "PAID" ? "good" : "off"}`}>{formatPayment(a.paymentStatus)}</span>
+                    <strong style={{ fontSize: 14, color: "#0f2b40" }}>₹{((a.paymentAmountPaise || 0)/100).toFixed(0)}</strong>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ══ PACKAGES ══ */}
+          {activeTab === "packages" && (
+            <div className="pd3-section">
+              <p style={{ color: "#64748b", marginBottom: 20, fontSize: 14 }}>
+                Preventive health packages with home sample collection. All tests verified by our pathologist.
+              </p>
+              <div className="pd3-pkg-grid">
+                {packages.map((pkg) => (
+                  <div key={pkg.id} className="pd3-pkg-card">
+                    <div className="pd3-pkg-top">
+                      <strong>{pkg.name}</strong>
+                      <span className="pd3-pkg-price">₹{pkg.price}</span>
                     </div>
-                    <span className={`pill ${r.status?.toLowerCase() === "published" ? "good" : ""}`}>
-                      {r.status === "PUBLISHED" ? "Ready" : r.status}
-                    </span>
+                    {(pkg.testsIncluded || []).length > 0 && (
+                      <ul className="pd3-pkg-list">
+                        {(pkg.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
+                      </ul>
+                    )}
+                    {pkg.turnaroundHours && (
+                      <p className="pd3-pkg-meta"><Clock3 size={12} /> ~{pkg.turnaroundHours}h · {pkg.sampleType || "Blood"}</p>
+                    )}
+                    <button className="pd3-cta-btn pd3-pkg-btn" onClick={() => openBookingModal(pkg)}>
+                      Book this package
+                    </button>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-        )}
-
-        {/* ── Reports ── */}
-        {activeTab === "reports" && (
-          <div className="pp-section">
-            <div className="pp-search-row">
-              <div className="lp-search-box" style={{ maxWidth: "100%" }}>
-                <Search size={16} />
-                <input placeholder="Search reports…" value={reportSearch} onChange={e => setReportSearch(e.target.value)} />
-              </div>
             </div>
-            {filteredReports.length === 0 ? (
-              <div className="pp-empty">No reports found.</div>
-            ) : filteredReports.map((r) => (
-              <div key={r.id} className="pp-card pp-report-card">
-                <div className="pp-report-top">
-                  <div>
-                    <strong>{r.reportNumber}</strong>
-                    <div style={{ fontSize: 12, color: "#5a6e76" }}>
-                      {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+          )}
+
+          {/* ══ AI ASSISTANT ══ */}
+          {activeTab === "assistant" && (
+            <div className="pd3-chat">
+              <div className="pd3-chat-messages">
+                {chatMessages.length === 0 && (
+                  <div className="pd3-chat-welcome">
+                    <div className="pd3-chat-welcome-icon"><Sparkles size={26} /></div>
+                    <h3>AI Health Assistant</h3>
+                    <p>Ask anything about your tests, reports, or how to prepare for a blood test.</p>
+                    <div className="pd3-suggestions">
+                      {["What is CBC?", "How to prepare for LFT?", "What does Vitamin D deficiency mean?"].map(q => (
+                        <button key={q} className="pd3-suggestion" onClick={() => sendChat(null, q)}>{q}</button>
+                      ))}
                     </div>
                   </div>
-                  <span className={`pill ${r.status?.toLowerCase() === "published" ? "good" : ""}`}>
-                    {r.status === "PUBLISHED" ? "Ready" : r.status}
-                  </span>
-                </div>
-                <div style={{ fontSize: 13, color: "#3a4f58", margin: "8px 0" }}>
-                  {(r.tests || []).map(t => t.test?.name).filter(Boolean).join(" · ") || "Diagnostic report"}
-                </div>
-                {r.status === "PUBLISHED" && (
-                  <button className="lp-btn-outline" style={{ width: "100%", justifyContent: "center", padding: "10px" }} onClick={() => downloadReport(r.id, r.reportNumber)}>
-                    <Download size={15} /> Download PDF
-                  </button>
                 )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Appointments ── */}
-        {activeTab === "appointments" && (
-          <div className="pp-section">
-            <div className="pp-filter-row">
-              {["ALL","UPCOMING","COMPLETED","CANCELLED"].map(f => (
-                <button key={f} type="button" className={`pp-filter-btn${apptFilter === f ? " active" : ""}`} onClick={() => setApptFilter(f)}>
-                  {f === "ALL" ? "All" : f === "UPCOMING" ? "Upcoming" : f === "COMPLETED" ? "Done" : "Cancelled"}
-                </button>
-              ))}
-            </div>
-            {filteredAppointments.length === 0 ? (
-              <div className="pp-empty">No appointments found.</div>
-            ) : filteredAppointments.map((a) => (
-              <div key={a.id} className="pp-card pp-appt-card">
-                <div className="pp-appt-top">
-                  <div>
-                    <strong style={{ fontSize: 14 }}>{new Date(a.scheduledAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</strong>
-                    <span className={`type-badge ${isHomeAppt(a) ? "home" : "centre"}`} style={{ marginLeft: 8, fontSize: 11 }}>
-                      {isHomeAppt(a) ? "Home" : "Centre"}
-                    </span>
+                {chatMessages.map((m, i) => (
+                  <div key={i} className={`pd3-bubble-wrap ${m.role}`}>
+                    <div className="pd3-bubble">{m.content}</div>
                   </div>
-                  <span className={`status-pill ${a.status?.toLowerCase()}`}>{formatStatus(a.status)}</span>
-                </div>
-                <div style={{ fontSize: 13, color: "#3a4f58", margin: "6px 0" }}>
-                  {a.requestedTests?.map(i => i.test?.name).filter(Boolean).join(", ") || "Diagnostic visit"}
-                </div>
-                <div className="pp-appt-footer">
-                  <span style={{ fontSize: 13, fontWeight: 700 }}>₹{((a.paymentAmountPaise || 0) / 100).toFixed(0)}</span>
-                  <span className={`pill ${a.paymentStatus === "PAID" ? "good" : "off"}`}>{formatPayment(a.paymentStatus)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Packages ── */}
-        {activeTab === "packages" && (
-          <div className="pp-section">
-            <p style={{ fontSize: 14, color: "#5a6e76", marginBottom: 16 }}>Choose a package and book home collection.</p>
-            {packages.map((pkg) => (
-              <div key={pkg.id} className="pp-card pp-pkg-card">
-                <div className="pp-pkg-top">
-                  <strong>{pkg.name}</strong>
-                  <span className="pp-pkg-price">₹{pkg.price}</span>
-                </div>
-                {(pkg.testsIncluded || []).length > 0 && (
-                  <ul className="pp-pkg-list">
-                    {(pkg.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
-                  </ul>
+                ))}
+                {chatBusy && (
+                  <div className="pd3-bubble-wrap assistant">
+                    <div className="pd3-bubble pd3-typing"><span /><span /><span /></div>
+                  </div>
                 )}
-                <button className="lp-btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: 10 }} onClick={() => openBookingModal(pkg)}>
-                  Book this package
-                </button>
+                <div ref={chatEndRef} />
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── AI Assistant ── */}
-        {activeTab === "assistant" && (
-          <div className="pp-section pp-chat-section">
-            <div className="pp-chat-messages">
-              {chatMessages.length === 0 && (
-                <div className="pp-empty">Ask about your reports, fasting, or test preparation.</div>
-              )}
-              {chatMessages.map((m, i) => (
-                <div key={i} className={`pp-msg ${m.role}`}>
-                  <div className="pp-msg-bubble">{m.content}</div>
-                </div>
-              ))}
-              {chatBusy && <div className="pp-msg assistant"><div className="pp-msg-bubble pp-typing">…</div></div>}
-              <div ref={chatEndRef} />
+              <form className="pd3-chat-bar" onSubmit={sendChat}>
+                <input
+                  className="pd3-chat-input"
+                  value={chatInput}
+                  onChange={e => setChatInput(e.target.value)}
+                  placeholder="Ask about your health or tests…"
+                  disabled={chatBusy}
+                />
+                <button type="submit" className="pd3-cta-btn" disabled={chatBusy || !chatInput.trim()} style={{ padding: "10px 16px" }}>
+                  <Send size={16} />
+                </button>
+              </form>
             </div>
-            <form className="pp-chat-form" onSubmit={sendChat}>
-              <input
-                className="pp-chat-input"
-                value={chatInput}
-                onChange={e => setChatInput(e.target.value)}
-                placeholder="Type your question…"
-                disabled={chatBusy}
-              />
-              <button type="submit" className="lp-btn-primary pp-chat-send" disabled={chatBusy || !chatInput.trim()}>
-                <Send size={16} />
-              </button>
-            </form>
-          </div>
-        )}
+          )}
 
+        </div>
       </main>
     </div>
   );
