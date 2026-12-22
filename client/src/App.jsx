@@ -4081,6 +4081,7 @@ function PatientPortal() {
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [bookingBusy, setBookingBusy] = useState(false);
   const [patientMenuOpen, setPatientMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "reports" | "appointments" | "packages" | "assistant"
   const [reportSearch, setReportSearch] = useState("");
   const [apptFilter, setApptFilter] = useState("ALL");
@@ -4313,7 +4314,10 @@ function PatientPortal() {
     <div className="pd3-root">
 
       {/* ─── Sidebar ─── */}
-      <aside className="pd3-sidebar">
+      {sidebarOpen && (
+        <div className="pd3-sidebar-overlay" onClick={() => setSidebarOpen(false)} />
+      )}
+      <aside className={`pd3-sidebar${sidebarOpen ? " pd3-sidebar-open" : ""}`}>
         <div className="pd3-logo">
           <span className="pd3-logo-mark"><Activity size={18} /></span>
           <span className="pd3-logo-text">{LAB_INFO.name}</span>
@@ -4331,7 +4335,7 @@ function PatientPortal() {
               key={id}
               type="button"
               className={`pd3-nav-btn${activeTab === id ? " active" : ""}`}
-              onClick={() => setActiveTab(id)}
+              onClick={() => { setActiveTab(id); setSidebarOpen(false); }}
             >
               <Icon size={17} />
               <span>{label}</span>
@@ -4362,11 +4366,16 @@ function PatientPortal() {
 
         {/* Top bar */}
         <header className="pd3-topbar">
-          <div>
-            <h1 className="pd3-topbar-h1">{greeting}, {firstName}.</h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <button className="pd3-hamburger" onClick={() => setSidebarOpen(v => !v)} aria-label="Toggle menu">
+              <Menu size={22} />
+            </button>
+            <div>
+              <h1 className="pd3-topbar-h1">{greeting}, {firstName}.</h1>
             {upcomingAppointments.length > 0 && (
               <p className="pd3-topbar-sub">You have <strong>{upcomingAppointments.length} upcoming appointment{upcomingAppointments.length > 1 ? "s" : ""}</strong> scheduled.</p>
             )}
+            </div>
           </div>
           <button className="pd3-cta-btn" onClick={() => openBookingModal()}>
             <Plus size={15} /> Book a test

@@ -10547,3 +10547,42 @@ video {
   color: #0b0f14;
   letter-spacing: -0.5px;
 }
+
+/* Patient portal — hamburger + slide-in sidebar on mobile */
+.pd3-hamburger {
+  display: none;
+  background: none;
+  border: none;
+  color: #17232b;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pd3-hamburger:hover { background: #f1f5f9; }
+
+@media (max-width: 640px) {
+  .pd3-hamburger { display: flex; }
+
+  .pd3-sidebar {
+    display: flex;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: 100;
+    width: 240px;
+  }
+  .pd3-sidebar.pd3-sidebar-open {
+    transform: translateX(0);
+  }
+  .pd3-sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    z-index: 99;
+    backdrop-filter: blur(2px);
+  }
+}
