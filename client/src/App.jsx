@@ -4586,7 +4586,6 @@ function PatientPortal() {
     </div>
   );
 }
-}
 
 // ----------------------------------------------------
 // Staff Dashboard Component (Commercial Executive Analytics)

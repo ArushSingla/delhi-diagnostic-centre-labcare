@@ -983,12 +983,12 @@ router.post(
     // --- Send OTP ---
     // Replace this block with Twilio / Fast2SMS / MSG91 when ready.
     // For now, log to console so you can test locally.
-    console.log(\`📱 [PHONE OTP] +91\${phone} → Code: \${code} (expires in 10 min)\`);
+    console.log(`📱 [PHONE OTP] +91${phone} → Code: ${code} (expires in 10 min)`);
 
     // Optionally send via WhatsApp using communicationService when configured:
     // await communicationService.sendWhatsAppOtp({ phone, code });
 
-    res.json({ success: true, message: \`OTP sent to +91\${phone.slice(0,3)}****\${phone.slice(7)}\` });
+    res.json({ success: true, message: `OTP sent to +91${phone.slice(0,3)}****${phone.slice(7)}` });
   }),
 );
 
