@@ -8361,3 +8361,15 @@ video {
   gap: 16px;
   align-items: stretch;
 }
+
+/* Package grid breakpoints — desktop untouched */
+@media (max-width: 900px) {
+  .opd-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .opd-grid {
+    grid-template-columns: 1fr;
+  }
+}
