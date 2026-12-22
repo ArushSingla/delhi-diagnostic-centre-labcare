@@ -4288,8 +4288,12 @@ tbody tr:last-child td {
   padding: 10px 0;
   border-bottom: 1px solid #f0f2f3;
 }
-.lp-mobile-nav .lp-btn-primary {
+.lp-mobile-nav .lp-btn-ghost {
   margin-top: 10px;
+  justify-content: center;
+}
+.lp-mobile-nav .lp-btn-primary {
+  margin-top: 8px;
   justify-content: center;
 }
 

@@ -1141,7 +1141,15 @@ function LpHeader({ active = "" }) {
           {navItems.map(([label, href]) => (
             <Link key={href} to={href} onClick={() => setMobileNavOpen(false)}>{label}</Link>
           ))}
-          <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+          <button
+            className="lp-btn-ghost"
+            onClick={() => {
+              navigate(token ? "/" : "/login");
+              setMobileNavOpen(false);
+            }}
+          >
+            {token ? (user?.role === "PATIENT" ? "My portal" : "Dashboard") : "Sign in"}
+          </button>
           <button className="lp-btn-primary" onClick={() => { navigate("/book"); setMobileNavOpen(false); }}>
             Book a test
           </button>
