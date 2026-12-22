@@ -10325,3 +10325,22 @@ video {
   .sd-day-title { font-size: 19px; }
   .sd-shift { display: none; }
 }
+
+/* Package card — name stacked above price (override all previous) */
+.opd-card .opd-header {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+.opd-card .opd-header h3 {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #17232b !important;
+  margin: 0 !important;
+  line-height: 1.35 !important;
+}
+.opd-card .opd-header .opd-price {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #0f5c63 !important;
+}
