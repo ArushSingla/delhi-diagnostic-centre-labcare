@@ -10528,3 +10528,29 @@ video {
   margin-right: auto !important;
   max-width: 720px !important;
 }
+
+/* Remove badge styling from Find a Test / Health Packages headings */
+.lp-pkg-inner,
+.lp-tests-inner {
+  background: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+}
+.lp-pkg-heading,
+.lp-tests-heading {
+  font-family: "IBM Plex Sans", "DM Sans", system-ui, sans-serif !important;
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  color: #17232b !important;
+  letter-spacing: -0.3px !important;
+  display: block !important;
+  margin: 0 0 8px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: none !important;
+}
