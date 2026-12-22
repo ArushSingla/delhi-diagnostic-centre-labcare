@@ -4792,71 +4792,89 @@ function Dashboard() {
 
   return (
     <>
-      <PageTitle
-        eyebrow="DASHBOARD"
-        title={`${greeting}, ${user?.name?.split(" ")[0] || "Doctor"}`}
-        desc={`${today} · Delhi Diagnostic Centre`}
-        action={
-          <div style={{ display: "flex", gap: 10 }}>
-            <NavLink className="btn primary" to="/appointments"><CalendarDays size={16} /> New Appointment</NavLink>
-            <NavLink className="btn secondary" to="/reports"><Plus size={16} /> New Report</NavLink>
-          </div>
-        }
-      />
+      {/* ── Topbar info ── */}
+      <div className="sd-topbar">
+        <div className="sd-topbar-left">
+          <h1 className="sd-day-title">
+            Appointments today:&nbsp;
+            <span className="sd-day-count">{loading ? "—" : d?.appointmentsToday ?? 0}</span>
+          </h1>
+          <span className="sd-date">{today}</span>
+        </div>
+        <div className="sd-topbar-right">
+          <span className="sd-shift"><Clock3 size={14} /> Current shift: {new Date().getHours() < 14 ? "6:30 AM – 2:30 PM" : "2:30 PM – 8:30 PM"}</span>
+          <NavLink className="btn primary" to="/appointments" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Plus size={15} /> Add appointment
+          </NavLink>
+        </div>
+      </div>
 
       {err && (
         <div className="notice" style={{ marginBottom: 16 }}>
           <Clock3 size={16} />
-          Could not load live data. The database may be starting up — please wait a moment and refresh.
+          Could not load live data — database may be starting up. Refresh in a moment.
         </div>
       )}
 
-      {/* Glance cards */}
-      <div className="dash-glance-grid">
-        {glanceCards.map(({ key, label, icon: Icon, cls, to }) => (
-          <div key={key} className={`dash-glance-card ${cls}`}>
-            <div className="dash-glance-icon"><Icon size={22} /></div>
-            <div className="dash-glance-body">
-              {loading
-                ? <span className="dash-glance-skeleton" />
-                : <span className="dash-glance-num">{d?.[key] ?? 0}</span>
-              }
-              <span className="dash-glance-label">{label}</span>
+      {/* ── 4 stat cards ── */}
+      <div className="sd-stats">
+        {[
+          { label: "Appointments today", value: d?.appointmentsToday ?? 0, icon: CalendarDays, color: "teal", to: "/appointments" },
+          { label: "Reports pending",    value: d?.reportsPending ?? 0,    icon: FileText,    color: "amber", to: "/reports" },
+          { label: "Total patients",     value: d?.patients ?? 0,          icon: Users,       color: "blue",  to: "/patients" },
+          { label: "Active tests",       value: d?.tests ?? 0,             icon: FlaskConical,color: "green", to: "/tests" },
+        ].map(({ label, value, icon: Icon, color, to }) => (
+          <NavLink key={label} to={to} className={`sd-stat sd-stat-${color}`}>
+            <div className="sd-stat-icon"><Icon size={20} /></div>
+            <div className="sd-stat-body">
+              <strong>{loading ? <span className="dash-glance-skeleton" /> : value}</strong>
+              <span>{label}</span>
             </div>
-            <NavLink to={to} className="dash-glance-link">View →</NavLink>
-          </div>
+          </NavLink>
         ))}
       </div>
 
-      {/* Quick actions */}
-      <div className="panel-head" style={{ marginTop: 28 }}>
-        <div><h2>Quick Actions</h2><p>Common tasks for today</p></div>
+      {/* ── Recent appointments horizontal scroll ── */}
+      <div className="sd-section-head">
+        <h2>Recent appointments</h2>
+        <NavLink to="/appointments" className="sd-link">View all →</NavLink>
       </div>
-      <div className="quick-grid">
-        <NavLink to="/appointments" className="quick">
-          <CalendarDays size={20} />
-          <div><b>Appointments</b><small>Schedule, confirm, mark paid</small></div>
-        </NavLink>
-        <NavLink to="/reports" className="quick">
-          <FileText size={20} />
-          <div><b>Reports</b><small>Enter results, publish PDFs</small></div>
-        </NavLink>
-        <NavLink to="/patients" className="quick">
-          <Users size={20} />
-          <div><b>Patients</b><small>Search and manage records</small></div>
-        </NavLink>
+      <div className="sd-appt-scroll">
+        {loading ? (
+          <div className="sd-appt-card sd-appt-skeleton">Loading…</div>
+        ) : (d?.recentAppointments || []).length === 0 ? (
+          <div className="sd-appt-card" style={{ color: "#64748b", fontSize: 14, padding: "24px 20px" }}>
+            No appointments today yet.
+          </div>
+        ) : (d?.recentAppointments || []).slice(0, 6).map((a, i) => (
+          <NavLink key={a.id} to="/appointments" className={`sd-appt-card${i === 0 ? " sd-appt-current" : ""}`}>
+            {i === 0 && <span className="sd-appt-current-badge">Current</span>}
+            <strong className="sd-appt-name">{a.patient?.fullName || "—"}</strong>
+            <span className="sd-appt-meta">
+              {new Date(a.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+              {" · "}{a.collectionType === "HOME" ? "Home" : "Centre"}
+            </span>
+            <span className="sd-appt-tests">
+              {(a.requestedTests || []).slice(0, 2).map(t => t.test?.name).filter(Boolean).join(", ") || "Diagnostic visit"}
+            </span>
+            <span className={`status-pill ${a.status?.toLowerCase()} sd-appt-status`}>
+              {formatStatus(a.status)}
+            </span>
+          </NavLink>
+        ))}
       </div>
 
-      {/* Recent patients */}
-      <div className="panel-head" style={{ marginTop: 28 }}>
-        <div><h2>Recent Patients</h2><p>Latest registrations</p></div>
-        <NavLink to="/patients" className="link">View all →</NavLink>
+      {/* ── Recent patients table ── */}
+      <div className="sd-section-head" style={{ marginTop: 24 }}>
+        <h2>Recent patients</h2>
+        <NavLink to="/patients" className="sd-link">View all →</NavLink>
       </div>
-      <div className="panel">
-        {loading
-          ? <div className="empty">Loading patient records…</div>
-          : <PatientTable rows={d?.recentPatients || []} compact />
-        }
+      <div className="sd-table-wrap">
+        {loading ? (
+          <div className="empty">Loading…</div>
+        ) : (
+          <PatientTable rows={d?.recentPatients || []} compact />
+        )}
       </div>
     </>
   );
