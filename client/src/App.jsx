@@ -1231,60 +1231,9 @@ function LpFooter() {
   );
 }
 
-function usePkgPerPage() {
-  const [perPage, setPerPage] = useState(4);
-  useEffect(() => {
-    const update = () => setPerPage(window.innerWidth <= 768 ? 1 : 4);
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return perPage;
-}
+// pkg helpers removed
 
-function PkgMobileHeaderNav({ safePkgPage, totalPkgPages, setPkgPage }) {
-  if (totalPkgPages <= 1) return null;
-  return (
-    <div className="lp-pkg-mobile-nav" aria-label="Health packages navigation">
-      <button
-        type="button"
-        className="lp-page-btn"
-        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.max(1, p - 1), e)}
-        disabled={safePkgPage === 1}
-        aria-label="Previous package"
-      >
-        ←
-      </button>
-      <span className="lp-pkg-mobile-count">
-        {safePkgPage}/{totalPkgPages}
-      </span>
-      <button
-        type="button"
-        className="lp-page-btn"
-        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.min(totalPkgPages, p + 1), e)}
-        disabled={safePkgPage === totalPkgPages}
-        aria-label="Next package"
-      >
-        Next →
-      </button>
-    </div>
-  );
-}
 
-function updatePkgPageWithoutJump(setPkgPage, nextOrUpdater, event) {
-  const paginationEl = event?.currentTarget?.closest(".lp-pagination");
-  const prevTop = paginationEl ? paginationEl.getBoundingClientRect().top : null;
-  setPkgPage(nextOrUpdater);
-  if (paginationEl && prevTop !== null) {
-    requestAnimationFrame(() => {
-      const nextTop = paginationEl.getBoundingClientRect().top;
-      const diff = nextTop - prevTop;
-      if (Math.abs(diff) > 2) {
-        window.scrollBy(0, diff);
-      }
-    });
-  }
-}
 
 // ----------------------------------------------------
 // Public Home Page
@@ -1298,10 +1247,6 @@ function HomePage() {
   const [loadingTests, setLoadingTests] = useState(true);
   const [loadingPackages, setLoadingPackages] = useState(true);
   const [showAllTests, setShowAllTests] = useState(false);
-  const [pkgPage, setPkgPage] = useState(1);
-
-  const PKG_PER_PAGE = usePkgPerPage();
-
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
@@ -1312,11 +1257,6 @@ function HomePage() {
   );
 
   const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
-  const totalPkgPages = Math.max(1, Math.ceil(packages.length / PKG_PER_PAGE));
-  const safePkgPage = Math.min(pkgPage, totalPkgPages);
-  const pkgStart = (safePkgPage - 1) * PKG_PER_PAGE;
-  const visiblePackages = packages.slice(pkgStart, pkgStart + PKG_PER_PAGE);
-
   return (
     <div className="lp-root">
 
@@ -1432,86 +1372,13 @@ function HomePage() {
         {/* ── Health packages ── */}
         <section className="lp-section" id="packages">
           <div className="lp-container">
-            <div className="lp-pkg-header-row">
-              <div className="lp-pkg-inner">
-                <div className="lp-pkg-inner-head">
-                  <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
-                </div>
-              </div>
-              <PkgMobileHeaderNav
-                safePkgPage={safePkgPage}
-                totalPkgPages={totalPkgPages}
-                setPkgPage={setPkgPage}
-              />
-            </div>
+            <h2 className="lp-section-heading">Health Packages</h2>
             {loadingPackages ? (
               <CircularLoader size={26} />
             ) : packages.length === 0 ? (
               <p className="lp-empty">Packages will be listed here once added by the lab.</p>
             ) : (
-              <>
-                <div className="lp-pkg-grid">
-                  {visiblePackages.map((pkg) => (
-                    <article key={pkg.id} className="lp-pkg-card">
-                      <div className="lp-pkg-top">
-                        <h3>{pkg.name}</h3>
-                        <span className="lp-pkg-price">₹{pkg.price}</span>
-                      </div>
-                      {(pkg.testsIncluded || []).length > 0 && (
-                        <ul className="lp-pkg-tests">
-                          {(pkg.testsIncluded || []).map((t, i) => (
-                            <li key={i}>{t}</li>
-                          ))}
-                        </ul>
-                      )}
-                      {pkg.turnaroundHours && (
-                        <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
-                      )}
-                      <button
-                        className="lp-btn-primary lp-pkg-btn"
-                        onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
-                      >
-                        Book this package
-                      </button>
-                    </article>
-                  ))}
-                </div>
-                {totalPkgPages > 1 && (
-                  <div className="lp-pagination" aria-label="Health packages pagination">
-                    <span className="lp-page-info">
-                      Showing {pkgStart + 1}–{Math.min(pkgStart + PKG_PER_PAGE, packages.length)} of {packages.length}
-                    </span>
-                    <div className="lp-page-controls">
-                      <button
-                        type="button"
-                        className="lp-page-btn"
-                        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.max(1, p - 1), e)}
-                        disabled={safePkgPage === 1}
-                      >
-                        ← Prev
-                      </button>
-                      {Array.from({ length: totalPkgPages }, (_, i) => i + 1).map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
-                          onClick={(e) => updatePkgPageWithoutJump(setPkgPage, n, e)}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        className="lp-page-btn"
-                        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.min(totalPkgPages, p + 1), e)}
-                        disabled={safePkgPage === totalPkgPages}
-                      >
-                        Next →
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
+              <OffersPackageDeck packages={packages} navigate={navigate} />
             )}
           </div>
         </section>
@@ -2346,10 +2213,6 @@ function PublicInfoPage({ page }) {
   const [query, setQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState("All");
   const [showAllTests, setShowAllTests] = useState(false);
-  const [pkgPage, setPkgPage] = useState(1);
-
-  const PKG_PER_PAGE = usePkgPerPage();
-
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
@@ -2395,7 +2258,6 @@ function PublicInfoPage({ page }) {
   }
 
   useEffect(() => {
-    setPkgPage(1);
   }, [page]);
 
   const config = {
@@ -2423,11 +2285,6 @@ function PublicInfoPage({ page }) {
   });
 
   const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
-  const totalPkgPages = Math.max(1, Math.ceil(packages.length / PKG_PER_PAGE));
-  const safePkgPage = Math.min(pkgPage, totalPkgPages);
-  const pkgStart = (safePkgPage - 1) * PKG_PER_PAGE;
-  const visiblePackages = packages.slice(pkgStart, pkgStart + PKG_PER_PAGE);
-
   const renderContent = () => {
     if (page === "tests") {
       return (
@@ -2535,75 +2392,7 @@ function PublicInfoPage({ page }) {
           ) : packages.length === 0 ? (
             <p className="lp-empty">Packages will be listed here once added by the lab.</p>
           ) : (
-            <>
-              <div className="lp-pkg-grid">
-                {visiblePackages.map((pkg) => (
-                  <article key={pkg.id} className="lp-pkg-card">
-                    <div className="lp-pkg-top">
-                      <h3>{pkg.name}</h3>
-                      <span className="lp-pkg-price">₹{pkg.price}</span>
-                    </div>
-                    {pkg.originalPrice && Number(pkg.originalPrice) > Number(pkg.price) && (
-                      <div className="lp-pkg-saving-row">
-                        <span className="lp-pkg-mrp">₹{pkg.originalPrice}</span>
-                        {pkg.savingPercent && <span className="lp-pkg-save-pill">Save {pkg.savingPercent}%</span>}
-                      </div>
-                    )}
-                    {(pkg.testsIncluded || []).length > 0 && (
-                      <ul className="lp-pkg-tests">
-                        {(pkg.testsIncluded || []).map((t, i) => (
-                          <li key={i}>{t}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {pkg.turnaroundHours && (
-                      <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
-                    )}
-                    <button
-                      className="lp-btn-primary lp-pkg-btn"
-                      onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
-                    >
-                      Book this package
-                    </button>
-                  </article>
-                ))}
-              </div>
-              {totalPkgPages > 1 && (
-                <div className="lp-pagination" aria-label="Health packages pagination">
-                  <span className="lp-page-info">
-                    Showing {pkgStart + 1}–{Math.min(pkgStart + PKG_PER_PAGE, packages.length)} of {packages.length}
-                  </span>
-                  <div className="lp-page-controls">
-                    <button
-                      type="button"
-                      className="lp-page-btn"
-                      onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.max(1, p - 1), e)}
-                      disabled={safePkgPage === 1}
-                    >
-                      ← Prev
-                    </button>
-                    {Array.from({ length: totalPkgPages }, (_, i) => i + 1).map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        className={`lp-page-btn num ${n === safePkgPage ? "active" : ""}`}
-                        onClick={(e) => updatePkgPageWithoutJump(setPkgPage, n, e)}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      className="lp-page-btn"
-                      onClick={(e) => updatePkgPageWithoutJump(setPkgPage, (p) => Math.min(totalPkgPages, p + 1), e)}
-                      disabled={safePkgPage === totalPkgPages}
-                    >
-                      Next →
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
+            <OffersPackageDeck packages={packages} navigate={navigate} />
           )}
         </>
       );
@@ -2982,13 +2771,7 @@ function PublicInfoPage({ page }) {
                 {description && <p className="lp-section-sub">{description}</p>}
               </div>
             </div>
-            {page === "offers" && (
-              <PkgMobileHeaderNav
-                safePkgPage={safePkgPage}
-                totalPkgPages={totalPkgPages}
-                setPkgPage={setPkgPage}
-              />
-            )}
+
           </div>
 
           {renderContent()}
