@@ -1128,8 +1128,7 @@ function LpHeader({ active = "" }) {
         </nav>
 
         <div className="lp-header-actions">
-          <button className="lp-btn-primary" onClick={() => navigate("/book")}>Book a test</button>
-          <button className="lp-btn-ghost" onClick={() => navigate(token ? "/" : "/login")}>
+          <button className="lp-btn-primary" onClick={() => navigate(token ? "/" : "/login")}>
             {token ? (user?.role === "PATIENT" ? "My portal" : "Dashboard") : "Sign in"}
           </button>
         </div>
@@ -1156,9 +1155,6 @@ function LpHeader({ active = "" }) {
             }}
           >
             {token ? (user?.role === "PATIENT" ? "My portal" : "Dashboard") : "Sign in"}
-          </button>
-          <button className="lp-btn-primary" onClick={() => { navigate("/book"); setMobileNavOpen(false); }}>
-            Book a test
           </button>
         </div>
       )}
