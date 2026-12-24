@@ -5033,7 +5033,9 @@ function Patients() {
       </div>
 
       <div className="panel">
-        <PatientTable rows={rows} />
+        {rows === null
+          ? <div className="empty"><CircularLoader size={26} /></div>
+          : <PatientTable rows={rows} />}
       </div>
 
       {show && (
@@ -5233,8 +5235,8 @@ function TestSelector({ activeTests, selectedTests, onToggle, onSelectGroup }) {
 // Staff Operations: Tests & Packages Management
 // ----------------------------------------------------
 function Tests() {
-  const [rows, setRows] = useState([]);
-  const [packages, setPackages] = useState([]);
+  const [rows, setRows] = useState(null);
+  const [packages, setPackages] = useState(null);
   const [activeTab, setActiveTab] = useState("tests"); // "tests" or "packages"
   const [statusFilter, setStatusFilter] = useState("ALL"); // "ALL", "ACTIVE", "INACTIVE"
   const [searchQuery, setSearchQuery] = useState("");
@@ -5285,7 +5287,7 @@ function Tests() {
     load();
   }, []);
 
-  const activeTests = rows.filter((t) => t.active);
+  const activeTests = (rows || []).filter((t) => t.active);
 
   function toggleTestInAddPkg(testName) {
     const list = Array.isArray(pkgForm.testsIncluded)
@@ -6151,7 +6153,7 @@ function Tests() {
 function Appointments() {
   const { user } = useApp();
   const isAdmin = user?.role === "ADMIN";
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState(null);
   const [patients, setPatients] = useState([]);
   const [technicians, setTechnicians] = useState([]);
   const [tests, setTests] = useState([]);
@@ -6220,7 +6222,7 @@ function Appointments() {
     }
   }
 
-  const filtered = rows.filter((r) => {
+  const filtered = (rows || []).filter((r) => {
     if (statusFilter === "UNPAID" && r.paymentStatus === "PAID") return false;
     if (statusFilter !== "ALL" && statusFilter !== "UNPAID" && r.status !== statusFilter) return false;
     if (q.trim()) {
@@ -6234,7 +6236,7 @@ function Appointments() {
     return true;
   });
 
-  const unpaidCount = rows.filter((r) => r.paymentStatus !== "PAID").length;
+  const unpaidCount = (rows || []).filter((r) => r.paymentStatus !== "PAID").length;
   const requestedCount = rows.filter((r) => r.status === "REQUESTED").length;
   const confirmedCount = rows.filter((r) => r.status === "CONFIRMED").length;
   const completedCount = rows.filter((r) => r.status === "COMPLETED").length;
@@ -6491,7 +6493,7 @@ function Appointments() {
 function Reports() {
   const { user } = useApp();
   const isAdmin = user?.role === "ADMIN";
-  const [rows, setRows] = useState([]);
+  const [rows, setRows] = useState(null);
   const [patients, setPatients] = useState([]);
   const [tests, setTests] = useState([]);
   const [technicians, setTechnicians] = useState([]);
@@ -6605,11 +6607,11 @@ function Reports() {
     return true;
   });
 
-  const draftCount = rows.filter((r) => r.status === "DRAFT").length;
-  const procCount = rows.filter((r) => r.status === "PROCESSING").length;
-  const subCount = rows.filter((r) => r.status === "SUBMITTED").length;
-  const verCount = rows.filter((r) => r.status === "VERIFIED").length;
-  const pubCount = rows.filter((r) => r.status === "PUBLISHED").length;
+  const draftCount = (rows || []).filter((r) => r.status === "DRAFT").length;
+  const procCount = (rows || []).filter((r) => r.status === "PROCESSING").length;
+  const subCount = (rows || []).filter((r) => r.status === "SUBMITTED").length;
+  const verCount = (rows || []).filter((r) => r.status === "VERIFIED").length;
+  const pubCount = (rows || []).filter((r) => r.status === "PUBLISHED").length;
 
   return (
     <>
