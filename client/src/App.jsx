@@ -4961,17 +4961,21 @@ function PatientTable({ rows, compact = false }) {
 
 function Patients() {
   const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [show, setShow] = useState(false);
   const [form, setForm] = useState({ fullName: "", phone: "", gender: "Male", dateOfBirth: "", email: "", address: "" });
   const [error, setError] = useState("");
 
   async function load() {
+    setLoading(true);
     try {
       const data = await request(`/patients?q=${encodeURIComponent(q)}`);
       setRows(data);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -5033,7 +5037,12 @@ function Patients() {
       </div>
 
       <div className="panel">
-        <PatientTable rows={rows} />
+        {loading
+          ? <div className="empty"><CircularLoader size={26} /></div>
+          : rows.length === 0
+            ? <div className="empty">No patients found.</div>
+            : <PatientTable rows={rows} />
+        }
       </div>
 
       {show && (
@@ -5268,7 +5277,10 @@ function Tests() {
     testsIncluded: [],
   });
 
+  const [loading, setLoading] = useState(true);
+
   async function load() {
+    setLoading(true);
     try {
       const [t, p] = await Promise.all([
         request("/tests?all=true"),
@@ -5278,6 +5290,8 @@ function Tests() {
       setPackages(Array.isArray(p) ? p : []);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -5619,6 +5633,11 @@ function Tests() {
 
       {activeTab === "tests" ? (
         <div className="panel">
+          {loading ? (
+            <div className="empty"><CircularLoader size={26} /></div>
+          ) : filteredTests.length === 0 ? (
+            <div className="empty">No tests found.</div>
+          ) : (
           <div className="table-scroll">
             <table>
               <thead>
@@ -6161,8 +6180,10 @@ function Appointments() {
   const [form, setForm] = useState({ patientId: "", scheduledAt: "", notes: "", testIds: [] });
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
+  const [loading, setLoading] = useState(true);
 
   async function load() {
+    setLoading(true);
     try {
       const [a, p, t, allTests] = await Promise.all([
         request("/appointments"),
@@ -6176,6 +6197,8 @@ function Appointments() {
       setTests(allTests);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -6304,6 +6327,11 @@ function Appointments() {
       </div>
 
       <div className="panel">
+        {loading ? (
+          <div className="empty"><CircularLoader size={26} /></div>
+        ) : filtered.length === 0 ? (
+          <div className="empty">No appointments found.</div>
+        ) : (
         <div className="table-scroll">
           <table>
             <thead>
@@ -6492,6 +6520,7 @@ function Reports() {
   const { user } = useApp();
   const isAdmin = user?.role === "ADMIN";
   const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [patients, setPatients] = useState([]);
   const [tests, setTests] = useState([]);
   const [technicians, setTechnicians] = useState([]);
@@ -6510,6 +6539,7 @@ function Reports() {
   });
 
   async function load() {
+    setLoading(true);
     try {
       const [r, p, t, tech] = await Promise.all([
         request("/reports"),
@@ -6523,6 +6553,8 @@ function Reports() {
       setTechnicians(tech);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -6668,6 +6700,11 @@ function Reports() {
       </div>
 
       <div className="panel">
+        {loading ? (
+          <div className="empty"><CircularLoader size={26} /></div>
+        ) : filtered.length === 0 ? (
+          <div className="empty">No reports found.</div>
+        ) : (
         <div className="table-scroll">
           <table>
             <thead>
