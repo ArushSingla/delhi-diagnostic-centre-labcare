@@ -361,7 +361,7 @@ function App() {
         sessionStorage.removeItem("labcare_post_login_redirect");
       } catch { /* ignore */ }
     }
-    navigate(target && target.startsWith("/") ? target : "/");
+    navigate(target && target.startsWith("/") ? target : "/", { replace: true });
   }, [navigate]);
 
   const logout = useCallback(() => {
@@ -527,7 +527,7 @@ function App() {
         <Route path="/reviews" element={<PublicInfoPage page="reviews" />} />
         <Route path="/hours" element={<PublicInfoPage page="hours" />} />
         <Route path="/payments" element={<PublicInfoPage page="payments" />} />
-        <Route path="/login" element={<Login onLogin={login} token={token} />} />
+        <Route path="/login" element={token ? <Navigate to="/" replace /> : <Login onLogin={login} token={token} />} />
         <Route path="/dashboard" element={token ? <Navigate to="/" replace /> : <Navigate to="/login" replace />} />
 
         <Route
