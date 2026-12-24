@@ -8,6 +8,7 @@ import {
   useNavigate,
   useParams,
   useLocation,
+  useNavigationType,
   Navigate,
 } from "react-router-dom";
 import {
@@ -72,8 +73,20 @@ import {
   FAQ_DATA,
   SAAS_PLANS,
 } from "./constants";
+import {
+  FastingPlanner,
+  OpenStatus,
+  PackagePicker,
+  PublicFooter,
+  SampleJourney,
+  TestDirectory,
+  TubeRack,
+  VisitPanel,
+} from "./PublicSections";
 
 const API = (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) || "/api";
+// Pages that already show a booking action, so the floating button would only cover it
+const PAGES_WITH_BOOKING = new Set(["/", "/home", "/tests-packages", "/offers", "/contact", "/map", "/book", "/login"]);
 const PHONE_REGEX = /^\d{10}$/;
 const ADDRESS_REGEX = /^\s*(\S+(?:\s+\S+){0,99})?\s*$/;
 const countWords = (text) => (String(text || "").trim().match(/\S+/g) || []).length;
@@ -287,6 +300,12 @@ function CircularLoader({ fullScreen = false, size = 34, label = "" }) {
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
+
+  // New pages open at the top; back/forward keeps the browser's own scroll position
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [location.pathname, navigationType]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [token, setToken] = useState(null);
@@ -486,7 +505,7 @@ function App() {
       )}
 
       {/* Floating Book Test Button (Public Marketing Pages Only) */}
-      {!token && location.pathname !== "/login" && (
+      {!token && !PAGES_WITH_BOOKING.has(location.pathname) && (
         <button
           className="floating-book-test"
           onClick={() => navigate("/book")}
@@ -1039,40 +1058,7 @@ function SiteFooter() {
 }
 
 // ----------------------------------------------------
-// ----------------------------------------------------
-// Hero Photo Slider (5-second auto-advance)
-// ----------------------------------------------------
-// Hero Photo Slider
-// ----------------------------------------------------
-const LP_SLIDES = [
-  { src: 'https://images.unsplash.com/photo-1582719471384-894fbb16e074?w=800&q=80', alt: 'Blood sample collection' },
-  { src: 'https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80', alt: 'Laboratory testing' },
-  { src: 'https://images.unsplash.com/photo-1530026186672-2cd00ffc50fe?w=800&q=80', alt: 'Medical lab equipment' },
-  { src: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=800&q=80', alt: 'Doctor reviewing report' },
-];
-
-function HeroPhotoSlider() {
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setIdx((c) => (c + 1) % LP_SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <div className="lp-photo-slider">
-      {LP_SLIDES.map((s, i) => (
-        <img key={i} src={s.src} alt={s.alt} className={i === idx ? 'lp-slide active' : 'lp-slide'} />
-      ))}
-      <div className="lp-slide-dots">
-        {LP_SLIDES.map((_, i) => (
-          <button key={i} className={i === idx ? 'lp-dot active' : 'lp-dot'} onClick={() => setIdx(i)} aria-label={`Slide ${i + 1}`} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ----------------------------------------------------
-// Shared Minimal Header & Rich Footer (lp-*)
+// Shared Header (footer lives in PublicSections)
 // ----------------------------------------------------
 function GoogleMapsLogo({ size = 24 }) {
   return (
@@ -1136,9 +1122,10 @@ function LpHeader({ active = "" }) {
         <button
           className="lp-mobile-menu-btn"
           onClick={() => setMobileNavOpen((v) => !v)}
-          aria-label="Open menu"
+          aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
+          aria-expanded={mobileNavOpen}
         >
-          <Menu size={22} />
+          {mobileNavOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
 
@@ -1162,391 +1149,131 @@ function LpHeader({ active = "" }) {
   );
 }
 
-function LpFooter() {
-  return (
-    <footer className="lp-footer">
-      <div className="lp-container">
-        <div className="lp-footer-grid">
-          <div className="lp-footer-col lp-footer-brand-col">
-            <Link to="/home" className="lp-footer-brand">
-              <span className="lp-logo-mark lp-logo-mark-sm"><Activity size={16} /></span>
-              <span className="lp-footer-brand-title">{LAB_INFO.name}</span>
-            </Link>
-            <p className="lp-footer-desc">
-              NABL ISO 15189 compliant diagnostic laboratory in Jind offering doorstep sample collection and QR-verified digital reports.
-            </p>
-            <div className="lp-footer-contact-pills">
-              <a href={`tel:${LAB_INFO.phoneClean}`}>📞 {LAB_INFO.phone}</a>
-              <a
-                href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%20${encodeURIComponent(LAB_INFO.name)}%2C%20I%20want%20to%20book%20a%20test.`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                💬 WhatsApp
-              </a>
-            </div>
-          </div>
-
-          <div className="lp-footer-col">
-            <h4>Patient Services</h4>
-            <Link to="/home">Home</Link>
-            <Link to="/tests-packages">Tests Menu</Link>
-            <Link to="/offers">Health Packages</Link>
-            <Link to="/book">Book Home Collection</Link>
-            <Link to="/login">Download Reports</Link>
-          </div>
-
-          <div className="lp-footer-col">
-            <h4>Information</h4>
-            <Link to="/about">About Us</Link>
-            <Link to="/why-us">Why Choose Us</Link>
-            <Link to="/hours">Timings &amp; Hours</Link>
-            <Link to="/faq">FAQs</Link>
-          </div>
-
-          <div className="lp-footer-col">
-            <h4>Visit Us</h4>
-            <p className="lp-footer-addr">{LAB_INFO.address}</p>
-            <p className="lp-footer-hours">{LAB_INFO.hoursWeekday}</p>
-            <p className="lp-footer-hours">{LAB_INFO.hoursSunday}</p>
-            <a
-              href="https://www.google.com/maps/search/?api=1&query=Delhi+Laboratory+Shop+No+25+Gohana+Road+Jind+Haryana+126102"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="lp-footer-map-link lp-gmaps-inline"
-            >
-              <GoogleMapsLogo size={22} />
-              <span>Get directions →</span>
-            </a>
-          </div>
-        </div>
-
-        <div className="lp-footer-bottom">
-          <span>© {new Date().getFullYear()} {LAB_INFO.fullName}. All rights reserved.</span>
-          <div className="lp-footer-legal">
-            <Link to="/contact">Privacy</Link>
-            <Link to="/contact">Terms</Link>
-            <span>Reg. {LAB_INFO.regNo} · GSTIN {LAB_INFO.gstin}</span>
-          </div>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
-// pkg helpers removed
-
-
-
 // ----------------------------------------------------
 // Public Home Page
 // ----------------------------------------------------
 function HomePage() {
   const navigate = useNavigate();
-  const { user, token } = useApp() || {};
   const [tests, setTests] = useState([]);
   const [packages, setPackages] = useState([]);
-  const [query, setQuery] = useState("");
   const [loadingTests, setLoadingTests] = useState(true);
   const [loadingPackages, setLoadingPackages] = useState(true);
-  const [showAllTests, setShowAllTests] = useState(false);
+  const [tubeKey, setTubeKey] = useState(null);
+  const testsRef = useRef(null);
+
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
   }, []);
 
-  const filteredTests = tests.filter((t) =>
-    `${t.name || ""} ${t.category || ""} ${t.code || ""}`.toLowerCase().includes(query.toLowerCase())
-  );
+  function seeTestsFor(key) {
+    setTubeKey(key);
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    testsRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+  }
 
-  const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
   return (
     <div className="lp-root">
-
-      {/* ── Header ── */}
       <LpHeader active="home" />
 
       <main>
-
-        {/* ── Hero ── */}
-        <section className="lp-hero">
-          <div className="lp-container lp-hero-inner">
-            <div className="lp-hero-text">
-              <p className="lp-hero-location">Jind, Haryana</p>
-              <h1 className="lp-hero-title">
-                Blood tests in Jind,<br />
-                <span>with home sample collection.</span>
-              </h1>
-              <p className="lp-hero-sub">
-                Book online or by phone. A trained phlebotomist collects your sample at home. Results are shared on WhatsApp and available to download after secure login.
+        <section className="ddc-hero">
+          <div className="ddc-wrap ddc-hero-grid">
+            <div className="ddc-hero-text">
+              <h1>Blood tests in Jind, collected at your home.</h1>
+              <p>
+                Book online or by phone. A trained phlebotomist comes to you, and your report arrives on WhatsApp.
               </p>
-              <p className="lp-hero-note">
-                All results should be reviewed with your doctor before making any health decisions.
-              </p>
-              <div className="lp-hero-actions">
-                <button className="lp-btn-primary lp-btn-lg" onClick={() => navigate("/book")}>
-                  Book a test
-                </button>
-                <button className="lp-btn-outline lp-btn-lg" onClick={() => navigate("/login")}>
-                  Download report
-                </button>
+              <div className="ddc-actions">
+                <button type="button" className="ddc-btn" onClick={() => navigate("/book")}>Book a test</button>
+                <button type="button" className="ddc-btn is-outline" onClick={() => navigate("/login")}>Download report</button>
               </div>
-              <p className="lp-hero-phone">
-                Or call us: <a href={`tel:${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+              <p className="ddc-hero-call">
+                <a href={`tel:+${LAB_INFO.phoneClean}`}>{LAB_INFO.phone}</a>
+                <OpenStatus />
               </p>
             </div>
-            <div className="lp-hero-right">
-              <HeroPhotoSlider />
-              <div className="lp-info-strip">
-                <div className="lp-info-strip-item">
-                  <Clock3 size={15} />
-                  <div>
-                    <strong>Mon–Sat</strong>
-                    <span>6:30 AM – 8:30 PM</span>
-                  </div>
-                </div>
-                <div className="lp-info-strip-divider" />
-                <div className="lp-info-strip-item">
-                  <MapPin size={15} />
-                  <div>
-                    <strong>Gohana Road</strong>
-                    <span>Jind, Haryana</span>
-                  </div>
-                </div>
-                <div className="lp-info-strip-divider" />
-                <div className="lp-info-strip-item">
-                  <Phone size={15} />
-                  <div>
-                    <strong>Call us</strong>
-                    <a href={`tel:${LAB_INFO.phoneClean}`} style={{ color: "#0f5c63", fontWeight: 600, textDecoration: "none", fontSize: 13 }}>{LAB_INFO.phone}</a>
-                  </div>
-                </div>
-              </div>
+            <TubeRack tests={tests} onSeeTests={seeTestsFor} />
+          </div>
+        </section>
+
+        <section className="ddc-section" id="tests" ref={testsRef}>
+          <div className="ddc-wrap">
+            <h2>Find your test</h2>
+            <p className="ddc-lead">Prices, preparation and report time for every test we run.</p>
+            <TestDirectory
+              tests={tests}
+              loading={loadingTests}
+              tubeKey={tubeKey}
+              onTubeChange={setTubeKey}
+              onBook={(t) => navigate("/book", { state: { testId: t.id } })}
+            />
+          </div>
+        </section>
+
+        <section className="ddc-section ddc-dark">
+          <div className="ddc-wrap">
+            <h2>From your arm to your phone</h2>
+            <SampleJourney />
+            <div className="ddc-sign">
+              {LAB_INFO.pathologistPhoto && <img src={LAB_INFO.pathologistPhoto} alt="" />}
+              <p>{LAB_INFO.pathologist} reviews and authorises every report before you see it.</p>
             </div>
           </div>
         </section>
 
-        {/* ── Quick links ── */}
-        <section className="lp-quicklinks">
-          <div className="lp-container lp-quicklinks-grid">
-            <button className="lp-ql" onClick={() => navigate("/book")}>
-              <CalendarDays size={20} />
-              <span>Book home collection</span>
-            </button>
-            <button className="lp-ql" onClick={() => navigate("/tests-packages")}>
-              <FlaskConical size={20} />
-              <span>Browse tests</span>
-            </button>
-            <button className="lp-ql" onClick={() => navigate("/offers")}>
-              <HeartPulse size={20} />
-              <span>Health packages</span>
-            </button>
-            <button className="lp-ql" onClick={() => navigate("/login")}>
-              <FileText size={20} />
-              <span>Download report</span>
-            </button>
-          </div>
-        </section>
-
-        {/* ── Our pathologist ── */}
-        <section className="lp-section lp-section-alt" id="pathologist">
-          <div className="lp-container lp-narrow">
-            <h2 className="lp-section-heading">Our pathologist</h2>
-            <div className="lp-path-card">
-              <div className="lp-path-photo" aria-label={LAB_INFO.pathologist}>
-                {LAB_INFO.pathologistPhoto ? (
-                  <img src={LAB_INFO.pathologistPhoto} alt={LAB_INFO.pathologist} />
-                ) : (
-                  <div className="lp-path-photo-placeholder">
-                    <Stethoscope size={38} aria-hidden="true" />
-                    <span>Doctor Photo</span>
-                  </div>
-                )}
-              </div>
-              <div className="lp-path-info">
-                <strong>{LAB_INFO.pathologist}</strong>
-                {LAB_INFO.pathologistReg && <span>{LAB_INFO.pathologistReg}</span>}
-                <p>All reports are reviewed and authorised by our consultant pathologist before they are released to patients.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Health packages ── */}
-        <section className="lp-section" id="packages">
-          <div className="lp-container">
-            <h2 className="lp-section-heading">Health Packages</h2>
-            {loadingPackages ? (
-              <CircularLoader size={26} />
-            ) : packages.length === 0 ? (
-              <p className="lp-empty">Packages will be listed here once added by the lab.</p>
-            ) : (
-              <OffersPackageDeck packages={packages} navigate={navigate} />
-            )}
-          </div>
-        </section>
-
-        {/* ── Test search ── */}
-        <section className="lp-section lp-section-alt" id="tests">
-          <div className="lp-container">
-            <div className="lp-pkg-inner lp-tests-inner">
-              <div className="lp-pkg-inner-head">
-                <h2 className="lp-section-heading lp-pkg-heading lp-tests-heading">Find a Test</h2>
-              </div>
-            </div>
-            <div className="lp-search-wrap">
-              <label htmlFor="test-search" className="lp-search-label">Search tests</label>
-              <div className="lp-search-box lp-tests-search-box">
-                <Search size={18} aria-hidden="true" />
-                <input
-                  id="test-search"
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
-                  autoComplete="off"
+        {(loadingPackages || packages.length > 0) && (
+          <section className="ddc-section" id="packages">
+            <div className="ddc-wrap">
+              <h2>Health packages</h2>
+              {loadingPackages ? (
+                <CircularLoader size={26} />
+              ) : (
+                <PackagePicker
+                  packages={packages}
+                  onBook={(p) => navigate("/book", { state: { packageId: p.id } })}
                 />
-              </div>
+              )}
             </div>
+          </section>
+        )}
 
-            {loadingTests ? (
-              <CircularLoader size={26} />
-            ) : filteredTests.length === 0 ? (
-              <p className="lp-empty">
-                {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
-              </p>
-            ) : (
-              <>
-                <div className={`lp-tests-table-card ${showAllTests ? "is-expanded" : ""}`}>
-                  <table className="lp-test-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Test name</th>
-                        <th scope="col">Sample</th>
-                        <th scope="col">Fasting</th>
-                        <th scope="col">Report time</th>
-                        <th scope="col">Price</th>
-                        <th scope="col"><span className="lp-sr-only">Book</span></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleTests.map((test) => (
-                        <tr key={test.id}>
-                          <td>
-                            <strong>{test.name}</strong>
-                            {test.category && <span className="lp-test-cat">{test.category}</span>}
-                          </td>
-                          <td>{test.sampleType || "Blood"}</td>
-                          <td>{test.preparation || "—"}</td>
-                          <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
-                          <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
-                          <td>
-                            <button
-                              className="lp-btn-table"
-                              onClick={() => navigate("/book")}
-                            >
-                              Book
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {filteredTests.length > 6 && (
-                  <div className="lp-section-more-row">
-                    <button
-                      type="button"
-                      className="lp-btn-outline lp-show-more"
-                      onClick={() => setShowAllTests((v) => !v)}
-                    >
-                      {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
-                    </button>
-                    {showAllTests && (
-                      <span className="lp-slide-hint">Scroll inside the table to view all ↓</span>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
+        <section className="ddc-section ddc-prep" id="before-test">
+          <div className="ddc-wrap ddc-prep-grid">
+            <div>
+              <h2>When should you stop eating?</h2>
+              <FastingPlanner />
+            </div>
+            <dl className="ddc-rules">
+              <div>
+                <dt>Not every test needs fasting</dt>
+                <dd>Fasting sugar and lipid profile do. Check the test above, or ask us when you book.</dd>
+              </div>
+              <div>
+                <dt>Water is fine</dt>
+                <dd>It even helps with collection. Avoid tea, coffee, juice and milk.</dd>
+              </div>
+              <div>
+                <dt>Keep taking your medicines</dt>
+                <dd>Do not stop any without asking your doctor. Tell the phlebotomist what you take.</dd>
+              </div>
+              <div>
+                <dt>Show your doctor the result</dt>
+                <dd>Always review a report with them before making a health decision.</dd>
+              </div>
+            </dl>
           </div>
         </section>
 
-        {/* ── Before your test ── */}
-        <section className="lp-section" id="before-test">
-          <div className="lp-container lp-narrow">
-            <h2 className="lp-section-heading">Before your test</h2>
-            <div className="lp-prepare-grid">
-              <div className="lp-prepare-card">
-                <h3>Fasting</h3>
-                <p>Some tests such as fasting blood sugar and lipid profile require 8–12 hours without food. You may drink plain water. Check the specific test instructions or ask our staff when you book.</p>
-              </div>
-              <div className="lp-prepare-card">
-                <h3>Water</h3>
-                <p>Drinking water before your test is generally fine and helps with sample collection. Avoid tea, coffee, juice, or milk unless your doctor has told you otherwise.</p>
-              </div>
-              <div className="lp-prepare-card">
-                <h3>Medicines</h3>
-                <p>Do not stop any prescribed medication before a test without speaking to your doctor first. Tell the phlebotomist about any medicines you are taking.</p>
-              </div>
-              <div className="lp-prepare-card">
-                <h3>Home collection</h3>
-                <p>Book a time slot online or by phone. A trained phlebotomist will come to your home with sterile, single-use equipment. The visit takes about 10–15 minutes.</p>
-              </div>
-            </div>
+        <section className="ddc-section" id="visit" style={{ paddingTop: 0 }}>
+          <div className="ddc-wrap">
+            <h2>Visit the lab</h2>
+            <VisitPanel />
           </div>
         </section>
-
-        {/* ── Visit and contact ── */}
-        <section className="lp-section lp-section-alt" id="visit">
-          <div className="lp-container">
-            <h2 className="lp-section-heading">Visit and contact</h2>
-            <div className="lp-contact-grid">
-              <div className="lp-contact-block">
-                <h3>Address</h3>
-                <address>
-                  {LAB_INFO.address}
-                </address>
-                <a
-                  className="lp-link lp-gmaps-inline"
-                  href="https://www.google.com/maps/search/?api=1&query=Delhi+Diagnostic+Centre+Gohana+Road+Jind+Haryana"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <GoogleMapsLogo size={22} />
-                  <span>Open in Google Maps →</span>
-                </a>
-              </div>
-              <div className="lp-contact-block">
-                <h3>Hours</h3>
-                <p>{LAB_INFO.hoursWeekday}</p>
-                <p>{LAB_INFO.hoursSunday}</p>
-              </div>
-              <div className="lp-contact-block">
-                <h3>Phone and WhatsApp</h3>
-                <p><a href={`tel:${LAB_INFO.phoneClean}`} className="lp-contact-phone">{LAB_INFO.phone}</a></p>
-                <a
-                  className="lp-link"
-                  href={`https://wa.me/${LAB_INFO.phoneClean}?text=Hello%2C%20I%20want%20to%20book%20a%20test.`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Chat on WhatsApp →
-                </a>
-              </div>
-              <div className="lp-contact-block">
-                <h3>Payment</h3>
-                <p>Cash, UPI (Google Pay, PhonePe, Paytm), debit and credit cards accepted. GST invoice provided on request.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
       </main>
 
-      {/* ── Footer ── */}
-      <LpFooter />
-
+      <PublicFooter />
     </div>
   );
 }
@@ -2127,73 +1854,6 @@ function SaasPricingPage() {
 // ----------------------------------------------------
 // Offers page — stacked card deck with Prev / Next only
 // ----------------------------------------------------
-function usePerPage() {
-  const [n, setN] = useState(4);
-  useEffect(() => {
-    const update = () => {
-      const w = window.innerWidth;
-      setN(w <= 600 ? 1 : w <= 900 ? 2 : w <= 1200 ? 3 : 4);
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return n;
-}
-
-function OffersPackageDeck({ packages, navigate }) {
-  const perPage = usePerPage();
-  const [page, setPage] = useState(0);
-
-  useEffect(() => { setPage(0); }, [perPage]);
-
-  if (!packages.length) return null;
-
-  const totalPages = Math.ceil(packages.length / perPage);
-  const safePage = Math.min(page, totalPages - 1);
-  const slice = packages.slice(safePage * perPage, safePage * perPage + perPage);
-
-  return (
-    <div className="opd-wrap">
-      <div className="opd-grid">
-        {slice.map((p) => (
-          <article key={p.id} className="opd-card">
-            <div className="opd-header">
-              <h3>{p.name}</h3>
-              <span className="opd-price">₹{p.price}</span>
-            </div>
-            {(p.testsIncluded || []).length > 0 && (
-              <ul className="opd-tests">
-                {(p.testsIncluded || []).map((t, i) => <li key={i}>{t}</li>)}
-              </ul>
-            )}
-            {p.turnaroundHours && (
-              <p className="opd-meta">Report in approx. {p.turnaroundHours}h · {p.sampleType || "Blood"}</p>
-            )}
-            <button
-              className="lp-btn-primary opd-book-btn"
-              onClick={() => navigate("/book", { state: { packageId: p.id } })}
-            >
-              Book this package
-            </button>
-          </article>
-        ))}
-      </div>
-      {totalPages > 1 && (
-        <div className="opd-nav">
-          <button className="opd-btn" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0}>
-            ← Prev
-          </button>
-          <span className="opd-count">{safePage + 1} / {totalPages}</span>
-          <button className="opd-btn" onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={safePage >= totalPages - 1}>
-            Next →
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ----------------------------------------------------
 // Public Informational Subpages
 // ----------------------------------------------------
@@ -2203,9 +1863,6 @@ function PublicInfoPage({ page }) {
   const [packages, setPackages] = useState([]);
   const [loadingTests, setLoadingTests] = useState(true);
   const [loadingPackages, setLoadingPackages] = useState(true);
-  const [query, setQuery] = useState("");
-  const [selectedCat, setSelectedCat] = useState("All");
-  const [showAllTests, setShowAllTests] = useState(false);
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
@@ -2271,123 +1928,26 @@ function PublicInfoPage({ page }) {
 
   const [title, description, innerTone, headingTone] = config[page] || config.about;
 
-  const filteredTests = tests.filter((t) => {
-    const matchesQ = `${t.name || ""} ${t.category || ""} ${t.code || ""}`.toLowerCase().includes(query.toLowerCase());
-    const matchesC = selectedCat === "All" || (t.category || "").toLowerCase() === selectedCat.toLowerCase();
-    return matchesQ && matchesC;
-  });
-
-  const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
   const renderContent = () => {
     if (page === "tests") {
       return (
-        <>
-          <div className="lp-search-wrap lp-sub-search-wrap">
-            <label htmlFor="sub-test-search" className="lp-search-label">Search tests</label>
-            <div className="lp-search-box lp-tests-search-box lp-sub-search-box">
-              <Search size={18} aria-hidden="true" />
-              <input
-                id="sub-test-search"
-                type="search"
-                value={query}
-                onChange={(e) => { setQuery(e.target.value); setShowAllTests(false); }}
-                placeholder="e.g. CBC, blood sugar, thyroid, vitamin D"
-                autoComplete="off"
-              />
-              <span className="lp-search-count">{filteredTests.length} tests</span>
-            </div>
-          </div>
-
-          <div className="lp-cat-pills" role="tablist" aria-label="Filter tests by category">
-            {["All", "Hematology", "Biochemistry", "Diabetes", "Endocrinology", "Serology", "Clinical Pathology"].map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={selectedCat === c}
-                className={`lp-cat-pill ${selectedCat === c ? "active" : ""}`}
-                onClick={() => { setSelectedCat(c); setShowAllTests(false); }}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          {loadingTests ? (
-            <CircularLoader size={26} />
-          ) : filteredTests.length === 0 ? (
-            <p className="lp-empty">
-              {query ? `No tests found for "${query}".` : "No tests available in this category."}
-            </p>
-          ) : (
-            <>
-              <div className={`lp-tests-table-card ${showAllTests ? "is-expanded" : ""}`}>
-                <table className="lp-test-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Test name</th>
-                      <th scope="col">Sample</th>
-                      <th scope="col">Fasting</th>
-                      <th scope="col">Report time</th>
-                      <th scope="col">Price</th>
-                      <th scope="col"><span className="lp-sr-only">Book</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleTests.map((test) => (
-                      <tr key={test.id}>
-                        <td>
-                          <strong>{test.name}</strong>
-                          {test.category && <span className="lp-test-cat">{test.category}</span>}
-                        </td>
-                        <td>{test.sampleType || "Blood"}</td>
-                        <td>{test.preparation || "—"}</td>
-                        <td>{test.turnaroundHours ? `${test.turnaroundHours}h` : "—"}</td>
-                        <td><strong>₹{Number(test.price || 0).toFixed(0)}</strong></td>
-                        <td>
-                          <button
-                            className="lp-btn-table"
-                            onClick={() => navigate("/book")}
-                          >
-                            Book
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {filteredTests.length > 6 && (
-                <div className="lp-section-more-row">
-                  <button
-                    type="button"
-                    className="lp-btn-outline lp-show-more"
-                    onClick={() => setShowAllTests((v) => !v)}
-                  >
-                    {showAllTests ? "Show fewer" : `Show all ${filteredTests.length} tests`}
-                  </button>
-                  {showAllTests && (
-                    <span className="lp-slide-hint">Scroll inside the table to view all ↓</span>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </>
+        <TestDirectory
+          tests={tests}
+          loading={loadingTests}
+          filterBy="category"
+          onBook={(t) => navigate("/book", { state: { testId: t.id } })}
+        />
       );
     }
 
     if (page === "offers") {
+      if (loadingPackages) return <CircularLoader size={26} />;
+      if (packages.length === 0) return <p className="ddc-empty">Packages will be listed here once added by the lab.</p>;
       return (
-        <>
-          {loadingPackages ? (
-            <CircularLoader size={26} />
-          ) : packages.length === 0 ? (
-            <p className="lp-empty">Packages will be listed here once added by the lab.</p>
-          ) : (
-            <OffersPackageDeck packages={packages} navigate={navigate} />
-          )}
-        </>
+        <PackagePicker
+          packages={packages}
+          onBook={(p) => navigate("/book", { state: { packageId: p.id } })}
+        />
       );
     }
 
@@ -2771,7 +2331,7 @@ function PublicInfoPage({ page }) {
         </div>
       </main>
 
-      <LpFooter />
+      <PublicFooter />
     </div>
   );
 }
@@ -2907,6 +2467,13 @@ function PublicBooking() {
       }
     }
   }, [packages, catalogue, location.state]);
+
+  // Pre-tick the test a visitor chose on the homepage or test list
+  useEffect(() => {
+    const testId = location.state?.testId;
+    if (!testId || !catalogue.some((t) => t.id === testId)) return;
+    setForm((c) => (c.testIds.includes(testId) ? c : { ...c, testIds: [...c.testIds, testId] }));
+  }, [catalogue, location.state]);
 
   function toggleTest(id, checked) {
     setForm((current) => {
@@ -3793,7 +3360,7 @@ function PublicBooking() {
         </div>
       </main>
 
-      <LpFooter />
+      <PublicFooter />
     </div>
   );
 }
@@ -8087,7 +7654,7 @@ function Login({ onLogin, token }) {
         </div>
         </div>
       </main>
-      <LpFooter />
+      <PublicFooter />
     </div>
   );
 }
@@ -8153,4 +7720,3 @@ export default function AppWithBoundary() {
   );
 }
 
-// HeroPhotoSlider — appended
