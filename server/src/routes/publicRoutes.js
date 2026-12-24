@@ -129,23 +129,43 @@ async function authorizePublicReport(req, res, include) {
 }
 
 // ----------------------------------------------------
-// Public Tests & Packages Catalogue
+// Public Tests & Packages Catalogue (with in-memory cache to reduce DB hits)
 // ----------------------------------------------------
+let _testsCache = null;
+let _testsCacheAt = 0;
+const TESTS_TTL = 5 * 60 * 1000; // 5 minutes
+
 router.get(
   "/tests",
   asyncRoute(async (_req, res) => {
+    const now = Date.now();
+    if (_testsCache && (now - _testsCacheAt) < TESTS_TTL) {
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return res.json(_testsCache);
+    }
     const tests = await prisma.test.findMany({
       where: { active: true },
       orderBy: { name: "asc" },
     });
-    res.setHeader("Cache-Control", "public, max-age=120");
-    res.json(tests.map((t) => ({ ...t, price: t.pricePaise / 100 })));
+    _testsCache = tests.map((t) => ({ ...t, price: t.pricePaise / 100 }));
+    _testsCacheAt = now;
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json(_testsCache);
   }),
 );
+
+let _pkgsCache = null;
+let _pkgsCacheAt = 0;
+const PKGS_TTL = 5 * 60 * 1000; // 5 minutes
 
 router.get(
   "/packages",
   asyncRoute(async (_req, res) => {
+    const now = Date.now();
+    if (_pkgsCache && (now - _pkgsCacheAt) < PKGS_TTL) {
+      res.setHeader("Cache-Control", "public, max-age=300");
+      return res.json(_pkgsCache);
+    }
     const packages = await prisma.testPackage.findMany({
       where: { active: true },
       orderBy: { pricePaise: "asc" },
@@ -181,7 +201,9 @@ router.get(
         ],
       };
     });
-    res.setHeader("Cache-Control", "public, max-age=120");
+    _pkgsCache = parsed;
+    _pkgsCacheAt = Date.now();
+    res.setHeader("Cache-Control", "public, max-age=300");
     res.json(parsed);
   }),
 );

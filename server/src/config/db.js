@@ -16,13 +16,20 @@ if (!process.env.DATABASE_URL) {
   }
 }
 
-const prisma = new PrismaClient({
+// Singleton pattern — reuse connection across serverless invocations
+const globalForPrisma = globalThis;
+
+const prisma = globalForPrisma._prisma ?? new PrismaClient({
   log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  datasources: {
+    db: {
+      url: process.env.DATABASE_URL,
+    },
+  },
 });
 
-// Graceful cleanup on application termination
-process.on("beforeExit", async () => {
-  await prisma.$disconnect();
-});
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma._prisma = prisma;
+}
 
 export default prisma;
