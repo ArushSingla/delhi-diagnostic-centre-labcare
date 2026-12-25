@@ -4954,7 +4954,7 @@ function PatientTable({ rows, compact = false }) {
           ))}
         </tbody>
       </table>
-      {!rows.length && <div className="empty">No patient records found.</div>}
+      {!(rows || []).length && <div className="empty">No patient records found.</div>}
     </div>
   );
 }
@@ -5505,7 +5505,7 @@ function Tests() {
   }
 
   // Filtered views
-  const filteredTests = rows.filter((t) => {
+  const filteredTests = (rows || []).filter((t) => {
     const matchesQuery =
       !searchQuery ||
       `${t.code} ${t.name} ${t.category} ${t.sampleType}`.toLowerCase().includes(searchQuery.toLowerCase());
@@ -5576,7 +5576,7 @@ function Tests() {
             className={`btn ${activeTab === "tests" ? "primary" : "secondary"}`}
             onClick={() => setActiveTab("tests")}
           >
-            Individual Tests ({rows.length})
+            Individual Tests ({(rows || []).length})
           </button>
           <button
             className={`btn ${activeTab === "packages" ? "primary" : "secondary"}`}
@@ -6267,7 +6267,7 @@ function Appointments() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {[
-            { id: "ALL", label: `All (${rows.length})` },
+            { id: "ALL", label: `All (${(rows || []).length})` },
             { id: "UNPAID", label: `Unpaid (${unpaidCount})` },
             { id: "REQUESTED", label: `Requested (${requestedCount})` },
             { id: "CONFIRMED", label: `Confirmed (${confirmedCount})` },
@@ -6595,7 +6595,7 @@ function Reports() {
     window.open(`https://wa.me/${r.patient.phone?.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank");
   }
 
-  const filtered = rows.filter((r) => {
+  const filtered = (rows || []).filter((r) => {
     if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
     if (q.trim()) {
       const query = q.toLowerCase();
@@ -6631,7 +6631,7 @@ function Reports() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14, marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {[
-            { id: "ALL", label: `All (${rows.length})` },
+            { id: "ALL", label: `All (${(rows || []).length})` },
             { id: "DRAFT", label: `Drafts (${draftCount})` },
             { id: "PROCESSING", label: `In-Lab (${procCount})` },
             { id: "SUBMITTED", label: `Submitted (${subCount})` },
