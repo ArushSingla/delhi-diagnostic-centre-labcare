@@ -7413,6 +7413,8 @@ function Login({ onLogin, token }) {
   const [googleProfile, setGoogleProfile] = useState(null);
   const [mfaTicket, setMfaTicket] = useState("");
   const [totpCode, setTotpCode] = useState("");
+  const [emailVerifyCode, setEmailVerifyCode] = useState("");
+  const [resendBusy, setResendBusy] = useState(false);
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [info, setInfo] = useState("");
@@ -7421,13 +7423,6 @@ function Login({ onLogin, token }) {
   const [googleConfig, setGoogleConfig] = useState({ googleEnabled: false, googleClientId: null });
   const [googleConfigLoading, setGoogleConfigLoading] = useState(true);
   const googleBtnRef = useRef(null);
-
-  // Phone OTP state (registration)
-  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
-  const [phoneOtpCode, setPhoneOtpCode] = useState("");
-  const [phoneToken, setPhoneToken] = useState(""); // set after OTP verified
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [otpBusy, setOtpBusy] = useState(false);
 
   const isRegister = mode === "register";
   const isGoogleRegister = mode === "google_register";
@@ -7645,6 +7640,15 @@ function Login({ onLogin, token }) {
         onLogin(data);
         return;
       }
+      if (mode === "verify-email") {
+        const data = await request("/auth/email-otp/verify", {
+          method: "POST",
+          body: JSON.stringify({ email, code: emailVerifyCode }),
+        });
+        setEmailVerifyCode("");
+        onLogin(data);
+        return;
+      }
       if (mode === "forgot") {
         const data = await request("/auth/forgot-password", {
           method: "POST",
@@ -7672,11 +7676,6 @@ function Login({ onLogin, token }) {
           setBusy(false);
           return;
         }
-        if (!phoneVerified) {
-          setError("Please verify your phone number with OTP before creating an account.");
-          setBusy(false);
-          return;
-        }
         if (address.trim() && !ADDRESS_REGEX.test(address)) {
           setError("Address must not exceed 100 words.");
           setBusy(false);
@@ -7685,9 +7684,16 @@ function Login({ onLogin, token }) {
       }
       const endpoint = isRegister ? "/auth/register" : "/auth/login";
       const payload = isRegister
-        ? { email, password, name, phone, gender, address, phoneToken }
+        ? { email, password, name, phone, gender, address }
         : { email, password };
       const data = await request(endpoint, { method: "POST", body: JSON.stringify(payload) });
+      if (data.emailVerificationRequired) {
+        if (data.email) setEmail(data.email);
+        setEmailVerifyCode("");
+        setInfo(data.message || "Please verify your email address. Enter the 6-digit code sent to your email.");
+        setMode("verify-email");
+        return;
+      }
       if (data.mfaRequired && data.mfaTicket) {
         setMfaTicket(data.mfaTicket);
         setInfo(data.message || "Enter your 6-digit authenticator code.");
@@ -8051,99 +8057,19 @@ function Login({ onLogin, token }) {
                 />
               </Field>
               <Field label="Phone Number *">
-                <div style={{ display: "flex", gap: 8 }}>
-                  <input
-                    required
-                    type="tel"
-                    inputMode="numeric"
-                    minLength={10}
-                    maxLength={10}
-                    pattern="[0-9]{10}"
-                    onKeyDown={strictPhoneKeyDown}
-                    placeholder="10-digit mobile number"
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(sanitizePhone(e.target.value));
-                      setPhoneVerified(false);
-                      setPhoneOtpSent(false);
-                      setPhoneOtpCode("");
-                      setPhoneToken("");
-                    }}
-                    style={{ flex: 1 }}
-                  />
-                  {!phoneVerified && (
-                    <button
-                      type="button"
-                      className="btn secondary"
-                      style={{ whiteSpace: "nowrap", padding: "0 12px", fontSize: 12 }}
-                      disabled={phone.length !== 10 || otpBusy}
-                      onClick={async () => {
-                        if (phone.length !== 10) return;
-                        setOtpBusy(true);
-                        setError("");
-                        try {
-                          await request("/auth/phone-otp/send", { method: "POST", body: JSON.stringify({ phone }) });
-                          setPhoneOtpSent(true);
-                        } catch (e) {
-                          setError(e.message);
-                        } finally {
-                          setOtpBusy(false);
-                        }
-                      }}
-                    >
-                      {otpBusy ? "Sending…" : phoneOtpSent ? "Resend" : "Send OTP"}
-                    </button>
-                  )}
-                  {phoneVerified && (
-                    <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#15803d", fontSize: 13, fontWeight: 700, padding: "0 8px" }}>
-                      ✓ Verified
-                    </span>
-                  )}
-                </div>
+                <input
+                  required
+                  type="tel"
+                  inputMode="numeric"
+                  minLength={10}
+                  maxLength={10}
+                  pattern="[0-9]{10}"
+                  onKeyDown={strictPhoneKeyDown}
+                  placeholder="10-digit mobile number"
+                  value={phone}
+                  onChange={(e) => setPhone(sanitizePhone(e.target.value))}
+                />
               </Field>
-
-              {phoneOtpSent && !phoneVerified && (
-                <Field label="Enter OTP sent to your phone *">
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={6}
-                      placeholder="6-digit OTP"
-                      value={phoneOtpCode}
-                      onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      style={{ flex: 1, letterSpacing: 4, fontSize: 18, textAlign: "center" }}
-                    />
-                    <button
-                      type="button"
-                      className="btn primary"
-                      style={{ whiteSpace: "nowrap", padding: "0 14px", fontSize: 12 }}
-                      disabled={phoneOtpCode.length !== 6 || otpBusy}
-                      onClick={async () => {
-                        setOtpBusy(true);
-                        setError("");
-                        try {
-                          const data = await request("/auth/phone-otp/verify", { method: "POST", body: JSON.stringify({ phone, code: phoneOtpCode }) });
-                          setPhoneToken(data.phoneToken);
-                          setPhoneVerified(true);
-                          setPhoneOtpSent(false);
-                          setPhoneOtpCode("");
-                        } catch (e) {
-                          setError(e.message);
-                        } finally {
-                          setOtpBusy(false);
-                        }
-                      }}
-                    >
-                      {otpBusy ? "Verifying…" : "Verify OTP"}
-                    </button>
-                  </div>
-                  <small style={{ color: "#5a6e76", fontSize: 11, marginTop: 4 }}>
-                    Check your WhatsApp/SMS. OTP is valid for 10 minutes.
-                    (In development, check the server console log.)
-                  </small>
-                </Field>
-              )}
               <Field label="Gender *">
                 <select value={gender} onChange={(e) => setGender(e.target.value)}>
                   <option value="Male">Male</option>
@@ -8200,6 +8126,50 @@ function Login({ onLogin, token }) {
             </Field>
           )}
 
+          {mode === "verify-email" && (
+            <>
+              <div style={{ fontSize: 13, color: "#334155", marginBottom: 10 }}>
+                Verifying <strong>{email}</strong>
+              </div>
+              <Field label="6-Digit Email Verification Code *">
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={emailVerifyCode}
+                    onChange={(e) => setEmailVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    style={{ flex: 1, letterSpacing: 4, fontSize: 18, textAlign: "center" }}
+                  />
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    disabled={resendBusy}
+                    style={{ whiteSpace: "nowrap", padding: "0 12px", fontSize: 12 }}
+                    onClick={async () => {
+                      setResendBusy(true);
+                      setError("");
+                      try {
+                        const res = await request("/auth/email-otp/resend", {
+                          method: "POST",
+                          body: JSON.stringify({ email }),
+                        });
+                        setInfo(res.message || "Verification code sent to your email.");
+                      } catch (e) {
+                        setError(e.message);
+                      } finally {
+                        setResendBusy(false);
+                      }
+                    }}
+                  >
+                    {resendBusy ? "Sending…" : "Resend"}
+                  </button>
+                </div>
+              </Field>
+            </>
+          )}
+
           {mode === "mfa" && (
             <Field label="6-Digit Authenticator Code *">
               <input
@@ -8251,8 +8221,10 @@ function Login({ onLogin, token }) {
                 ? "Complete Registration & Sign In"
                 : mode === "register"
                   ? "Create My Account"
-                  : mode === "mfa"
-                    ? "Verify Code & Sign In"
+                  : mode === "verify-email"
+                    ? "Verify Email & Sign In"
+                    : mode === "mfa"
+                      ? "Verify Code & Sign In"
                     : mode === "forgot"
                       ? "Send Reset Code"
                       : mode === "reset"
