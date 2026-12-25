@@ -21,7 +21,7 @@ if (config.smtp.host && config.smtp.user) {
 async function sendMailNow({ to, subject, html }) {
   if (!transporter) {
     console.log(`[COMMUNICATION - EMAIL SIMULATED] To: ${maskEmail(to)}`);
-    return false;
+    return { ok: false, error: "SMTP is not configured on the server (missing SMTP_HOST or SMTP_USER)." };
   }
   try {
     await transporter.sendMail({
@@ -31,10 +31,13 @@ async function sendMailNow({ to, subject, html }) {
       html,
     });
     console.log(`[COMMUNICATION - EMAIL DELIVERED] To: ${maskEmail(to)}`);
-    return true;
+    return { ok: true };
   } catch (err) {
     console.warn(`[COMMUNICATION - SMTP FAILED] To: ${maskEmail(to)} | ${err.message}`);
-    return false;
+    return {
+      ok: false,
+      error: `SMTP error: ${err.code || err.responseCode || "SEND_FAILED"} — ${String(err.message || "").slice(0, 120)}`,
+    };
   }
 }
 
@@ -185,7 +188,7 @@ export const communicationService = {
     `;
 
     console.log(`[COMMUNICATION - AUTH OTP ${purpose} QUEUED] To: ${maskEmail(to)}`);
-    const delivered = await sendMailNow({ to, subject, html });
-    return { success: delivered };
+    const result = await sendMailNow({ to, subject, html });
+    return { success: Boolean(result?.ok), error: result?.error };
   },
 };

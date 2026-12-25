@@ -673,7 +673,9 @@ router.post(
       code,
     });
     if (!sent?.success) {
-      return res.status(502).json({ error: "Could not send OTP email. Please try again." });
+      return res.status(502).json({
+        error: sent?.error || "Could not send OTP email. Please try again.",
+      });
     }
 
     const challengeToken = jwt.sign(
