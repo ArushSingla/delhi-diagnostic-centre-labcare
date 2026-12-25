@@ -8178,21 +8178,21 @@ function Login({ onLogin, token }) {
           )}
 
           {isRegister && regEmailOtpSent && !regEmailVerified && (
-            <Field label="Enter 6-Digit OTP sent to your email *">
-              <div style={{ display: "flex", gap: 8 }}>
+            <Field label="Enter 6-Digit OTP *">
+              <div className="lp-otp-row">
                 <input
                   type="tel"
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
-                  placeholder="6-digit OTP"
+                  placeholder="• • • • • •"
+                  className={`lp-otp-input ${regEmailOtpCode ? "has-value" : ""}`}
                   value={regEmailOtpCode}
                   onChange={(e) => setRegEmailOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  style={{ flex: 1, letterSpacing: 4, fontSize: 18, textAlign: "center" }}
                 />
                 <button
                   type="button"
-                  className="btn primary"
-                  style={{ whiteSpace: "nowrap", padding: "0 14px", fontSize: 12 }}
+                  className="btn primary lp-otp-btn"
                   disabled={regEmailOtpCode.length !== 6 || regOtpBusy}
                   onClick={async () => {
                     setRegOtpBusy(true);
@@ -8221,6 +8221,7 @@ function Login({ onLogin, token }) {
                   {regOtpBusy ? "Checking…" : "Verify OTP"}
                 </button>
               </div>
+              <small className="lp-otp-hint">Code sent to your email. Check spam if not visible.</small>
             </Field>
           )}
 
@@ -8242,21 +8243,22 @@ function Login({ onLogin, token }) {
                 Verifying <strong>{email}</strong>
               </div>
               <Field label="6-Digit Email Verification Code *">
-                <div style={{ display: "flex", gap: 8 }}>
+                <div className="lp-otp-row">
                   <input
                     required
+                    type="tel"
                     inputMode="numeric"
+                    autoComplete="one-time-code"
                     maxLength={6}
-                    placeholder="123456"
+                    placeholder="• • • • • •"
+                    className={`lp-otp-input ${emailVerifyCode ? "has-value" : ""}`}
                     value={emailVerifyCode}
                     onChange={(e) => setEmailVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    style={{ flex: 1, letterSpacing: 4, fontSize: 18, textAlign: "center" }}
                   />
                   <button
                     type="button"
-                    className="btn secondary"
+                    className="btn secondary lp-otp-btn"
                     disabled={resendBusy}
-                    style={{ whiteSpace: "nowrap", padding: "0 12px", fontSize: 12 }}
                     onClick={async () => {
                       setResendBusy(true);
                       setError("");
