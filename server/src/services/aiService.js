@@ -2,8 +2,15 @@ import { config } from "../config/env.js";
 
 const LAB_FACTS = {
   name: "Delhi Diagnostic Centre",
+  fullName: "Delhi Diagnostic Centre & Research Laboratory",
   address: "Shop No. 25, Gohana Road, near Bal Bhawan, Rani Talab, Jind, Haryana 126102",
   phone: "+91 93068 48671",
+  email: "care@delhilab.in",
+  website: "www.delhilab.in",
+  pathologist: "Dr. Amit Singla",
+  pathologistTitle: "Consultant Pathologist",
+  technologist: "Pooja Verma, M.Sc (MLT)",
+  accreditation: "NABL ISO 15189:2012 Compliant · ICMR Approved Lab",
   hoursWeekday: "Monday – Saturday: 6:30 AM – 8:30 PM",
   hoursSunday: "Sunday: 7:00 AM – 2:00 PM",
   homeFeeText: "FREE on orders of ₹500 or above (₹100 for smaller orders)",
@@ -213,8 +220,14 @@ Never diagnose a disease or prescribe medicines; always remind the user to consu
 If the user asks about a major/dangerous disease or serious symptom (e.g. cancer, tumor, heart attack, chest pain, stroke, breathing difficulty, severe bleeding, kidney/liver failure, HIV, TB, poisoning, suicidal thoughts), begin your response with the exact token [URGENT_ALERT] on the first line, briefly give calm general information if helpful, and clearly advise seeing a qualified doctor immediately (or calling 112 / 108 in an emergency).
 
 LAB FACTS:
+- Lab Name: ${LAB_FACTS.fullName} (${LAB_FACTS.name})
+- Consultant Pathologist / Doctor: ${LAB_FACTS.pathologist} (${LAB_FACTS.pathologistTitle})
+- Senior Technologist: ${LAB_FACTS.technologist}
+- Accreditation: ${LAB_FACTS.accreditation}
 - Address: ${LAB_FACTS.address}
 - Phone/WhatsApp: ${LAB_FACTS.phone}
+- Email: ${LAB_FACTS.email}
+- Website: ${LAB_FACTS.website}
 - Hours: ${LAB_FACTS.hoursWeekday}; ${LAB_FACTS.hoursSunday}
 - Home collection fee: ${LAB_FACTS.homeFeeText}
 - Home collection pincode rule: ${LAB_FACTS.homePincodeRule}
@@ -457,7 +470,29 @@ Use ONLY exact prices and facts from the data above. When helpful, end with a sh
       };
     }
 
-    // 7. Lab location, hours, phone, payment
+    // 6.5. Doctor / Pathologist / Team info
+    if (
+      /\b(doctor|dr|pathologist|consultant|technologist|lab\s*tech|owner|head|director)\b/i.test(lower) &&
+      !/\b(consult (?:a|your|my) doctor|ask (?:a|your|my) doctor)\b/i.test(lower)
+    ) {
+      return {
+        reply: `**Our Lab Team at ${LAB_FACTS.name}:**\n• **${LAB_FACTS.pathologist}** — ${LAB_FACTS.pathologistTitle} (reviews and authorises all reports)\n• **${LAB_FACTS.technologist}** — Senior Lab Technologist\n\nFor appointments or queries, call or WhatsApp **${LAB_FACTS.phone}**.`,
+        source: "assistant",
+        suggestions: ["Lab address & timings", "Show health packages", "Check my latest report"],
+      };
+    }
+
+    // 7. Lab name, identity, location, hours, phone, email, accreditation
+    if (
+      /\b(lab\s*(?:name|ka\s*naam|naam)|centre\s*name|center\s*name|name\s*of\s*(?:the\s*|this\s*|your\s*)?(?:lab|centre|center)|which\s*lab|what\s*(?:is\s*(?:the\s*|your\s*)?)?lab|who\s*are\s*you|about\s*(?:the\s*|this\s*)?lab|email|website|nabl|icmr|accreditation|certif)/i.test(lower)
+    ) {
+      return {
+        reply: `**${LAB_FACTS.fullName}** (${LAB_FACTS.name})\n• **Consultant Pathologist:** ${LAB_FACTS.pathologist}\n• **Accreditation:** ${LAB_FACTS.accreditation}\n• **Address:** ${LAB_FACTS.address}\n• **Hours:** ${LAB_FACTS.hoursWeekday} | ${LAB_FACTS.hoursSunday}\n• **Phone / WhatsApp:** ${LAB_FACTS.phone}\n• **Email:** ${LAB_FACTS.email}`,
+        source: "assistant",
+        suggestions: ["Show health packages", "Home collection charges", "What is the price of CBC?"],
+      };
+    }
+
     if (
       lower.includes("address") ||
       lower.includes("location") ||
