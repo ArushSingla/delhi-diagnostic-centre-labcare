@@ -4487,6 +4487,9 @@ function PatientPortal() {
         {
           role: "assistant",
           content: result.reply,
+          urgentAlert: Boolean(result.urgentAlert),
+          alertTitle: result.alertTitle || "",
+          alertMessage: result.alertMessage || "",
           time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
           suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
         },
@@ -4976,7 +4979,21 @@ function PatientPortal() {
                         {m.role === "assistant" && (
                           <div className="pd3-chat-avatar sm"><Sparkles size={13} /></div>
                         )}
-                        <div className="pd3-bubble">
+                        <div className={`pd3-bubble ${m.urgentAlert ? "is-urgent" : ""}`}>
+                          {m.urgentAlert && (
+                            <div className="pd3-urgent-alert" role="alert">
+                              <div className="pd3-urgent-head">
+                                <AlertTriangle size={15} />
+                                <strong>{m.alertTitle || "Important Medical Alert — Consult a Doctor Immediately"}</strong>
+                              </div>
+                              {m.alertMessage && <p>{m.alertMessage}</p>}
+                              <div className="pd3-urgent-actions">
+                                <a href="tel:112" className="pd3-urgent-pill emergency">Call 112</a>
+                                <a href="tel:108" className="pd3-urgent-pill emergency">Ambulance 108</a>
+                                <a href={`tel:${LAB_INFO.phoneClean}`} className="pd3-urgent-pill">Call Lab</a>
+                              </div>
+                            </div>
+                          )}
                           {m.role === "assistant" ? renderChatText(m.content) : m.content}
                           <div className="pd3-bubble-meta">
                             {m.time && <span>{m.time}</span>}

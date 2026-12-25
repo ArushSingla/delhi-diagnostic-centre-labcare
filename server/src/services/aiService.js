@@ -50,6 +50,22 @@ function normalizeTestMatch(tests, queryLower) {
   });
 }
 
+function detectUrgentMedicalQuery(message) {
+  const text = ` ${String(message || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ")} `;
+  const patterns = [
+    // Cancer & serious growths
+    { re: /\b(cancer|tumor|tumour|carcinoma|leukemia|lymphoma|malignan|biopsy|chemo|chemotherapy|oncolog|metastasis|breast lump|gaan?th)\b/, category: "major condition" },
+    // Cardiac / stroke / breathing emergencies
+    { re: /\b(heart attack|cardiac arrest|chest pain|seene me dard|chhati me dard|stroke|paralysis|lakwa|shortness of breath|difficulty breathing|cant breathe|can t breathe|saans nahi|breathing problem|unconscious|behosh|seizure|convulsion)\b/, category: "emergency symptom" },
+    // Severe bleeding / acute danger / crisis
+    { re: /\b(severe bleeding|heavy bleeding|blood vomiting|vomiting blood|khoon ki ulti|coughing blood|blood in stool|blood in urine|poison|overdose|zahar|suicid|self harm|kill myself|end my life)\b/, category: "emergency" },
+    // Major organ / critical infectious diseases
+    { re: /\b(kidney failure|renal failure|liver failure|cirrhosis|sepsis|meningitis|hiv|aids|tuberculosis|hepatitis|brain bleed|brain hemorrhage|aneurysm|heart failure|critical value)\b/, category: "major disease" },
+  ];
+  const hit = patterns.find((p) => p.re.test(text));
+  return hit ? { urgent: true, category: hit.category } : { urgent: false, category: null };
+}
+
 function buildSuggestions(intent) {
   switch (intent) {
     case "report":
@@ -148,6 +164,13 @@ Rules:
   }) {
     const cleanMsg = String(message || "").trim();
     const lower = cleanMsg.toLowerCase();
+    const urgentCheck = detectUrgentMedicalQuery(cleanMsg);
+    const alertPayload = {
+      urgentAlert: true,
+      alertTitle: "Important Medical Alert — Consult a Doctor Immediately",
+      alertMessage:
+        "This question involves a potentially serious medical condition or symptom. Please consult a qualified doctor or visit the nearest hospital right away. For emergencies in India, call 112 or 108.",
+    };
 
     // Build compact authoritative context for LLM
     const testContext = tests
@@ -187,6 +210,7 @@ Rules:
 Reply concisely and clearly in the SAME language the user writes (English or Hinglish).
 Use short paragraphs, clean bullet points (starting with "• "), and **bold** for test names, prices, and key facts so replies are super easy to scan on mobile.
 Never diagnose a disease or prescribe medicines; always remind the user to consult their doctor for abnormal findings or symptoms.
+If the user asks about a major/dangerous disease or serious symptom (e.g. cancer, tumor, heart attack, chest pain, stroke, breathing difficulty, severe bleeding, kidney/liver failure, HIV, TB, poisoning, suicidal thoughts), begin your response with the exact token [URGENT_ALERT] on the first line, briefly give calm general information if helpful, and clearly advise seeing a qualified doctor immediately (or calling 112 / 108 in an emergency).
 
 LAB FACTS:
 - Address: ${LAB_FACTS.address}
@@ -246,9 +270,14 @@ Use ONLY exact prices and facts from the data above. When helpful, end with a sh
           const data = await response.json();
           const text = data.choices?.[0]?.message?.content;
           if (text) {
+            const rawReply = text.trim();
+            const aiFlaggedUrgent = rawReply.includes("[URGENT_ALERT]");
+            const cleanedReply = rawReply.replace(/\[URGENT_ALERT\]\s*/g, "").trim();
+            const isUrgent = urgentCheck.urgent || aiFlaggedUrgent;
             return {
-              reply: text.trim(),
+              reply: cleanedReply,
               source: "ai",
+              ...(isUrgent ? alertPayload : {}),
               suggestions: buildSuggestions(
                 lower.includes("report") ? "report" : lower.includes("package") ? "package" : "default",
               ),
@@ -262,6 +291,17 @@ Use ONLY exact prices and facts from the data above. When helpful, end with a sh
 
     // Live DB-aware fallback assistant (always accurate even without GROQ_API_KEY)
     const matchedTests = normalizeTestMatch(tests, lower);
+
+    // 0. Urgent / major disease safety alert (always triggers even if AI API is unavailable)
+    if (urgentCheck.urgent) {
+      return {
+        reply:
+          "Because this relates to a **serious medical condition or urgent symptom**, please do not rely on online chat or lab tests alone.\n• **Consult a qualified doctor or specialist immediately** for proper examination and guidance.\n• If you are experiencing severe symptoms right now (chest pain, breathing trouble, heavy bleeding, fainting), **visit the nearest emergency room or call 112 / 108 immediately**.\n• If a doctor has already prescribed screening tests, our lab team can assist you at **+91 93068 48671**.",
+        source: "assistant",
+        ...alertPayload,
+        suggestions: ["Lab address & timings", "Check my latest report", "Show health packages"],
+      };
+    }
 
     // 1. Patient's own reports
     if (
