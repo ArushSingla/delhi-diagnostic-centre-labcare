@@ -10796,24 +10796,11 @@ video {
   transition: background-color 0.15s ease;
 }
 
-/* 3D card stack depth on mobile Health Packages deck */
-.lp-pkg-stack .lp-pkg-card {
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 0.26s ease,
-              box-shadow 0.34s ease;
-}
-.lp-pkg-stack .lp-pkg-card.is-active {
-  transform: perspective(950px) translateY(0) rotateX(0deg) scale(1);
-  box-shadow: 0 18px 34px -14px rgba(15, 23, 42, 0.28);
-}
-.lp-pkg-stack .lp-pkg-card.is-stacked {
-  opacity: 0.92;
-  transform: perspective(950px) translateY(-10px) rotateX(3deg) scale(0.96);
-  box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.22);
-}
-.lp-pkg-stack .lp-pkg-card.is-upcoming {
-  opacity: 0;
-  transform: perspective(950px) translateY(28px) rotateX(-6deg) scale(0.95);
+/* Mobile Health Packages: keep card switching crisp and lightweight */
+@media (max-width: 768px) {
+  .lp-pkg-reveal.is-revealed .lp-pkg-grid .lp-pkg-card {
+    animation: none !important;
+  }
 }
 
 /* Accessibility: respect reduced motion */

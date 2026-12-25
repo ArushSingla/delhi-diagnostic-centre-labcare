@@ -1315,18 +1315,11 @@ function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
   );
 
   if (isMobile) {
+    const activePkg = packages[safeMobileIndex];
     return (
       <div ref={deckRef} className={`lp-pkg-reveal ${revealed ? "is-revealed" : ""}`}>
-        <div className="lp-pkg-stack">
-          {packages.map((pkg, idx) => {
-            const stackClass =
-              idx === safeMobileIndex
-                ? "is-active"
-                : idx < safeMobileIndex
-                  ? "is-stacked"
-                  : "is-upcoming";
-            return renderCard(pkg, stackClass, { zIndex: idx + 1 });
-          })}
+        <div className="lp-pkg-grid">
+          {activePkg && renderCard(activePkg)}
         </div>
         {packages.length > 1 && (
           <div className="lp-pagination lp-pagination-simple" aria-label="Health packages navigation">
