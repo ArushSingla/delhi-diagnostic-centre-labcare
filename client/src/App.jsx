@@ -3570,12 +3570,20 @@ function PublicBooking() {
 
                         <label className="lp-book-field">
                           <span>Preferred Date &amp; Time *</span>
-                          <input
-                            required
-                            type="datetime-local"
-                            value={form.scheduledAt}
-                            onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
-                          />
+                          <div className="lp-datetime-wrap">
+                            <input
+                              required
+                              type="datetime-local"
+                              className={form.scheduledAt ? "" : "is-empty"}
+                              value={form.scheduledAt}
+                              onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
+                            />
+                            {!form.scheduledAt && (
+                              <span className="lp-datetime-ph" aria-hidden="true">
+                                <CalendarDays size={15} /> Tap to select date &amp; time
+                              </span>
+                            )}
+                          </div>
                         </label>
 
                         {isHome ? (
