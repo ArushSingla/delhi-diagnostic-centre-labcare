@@ -6237,9 +6237,9 @@ function Appointments() {
   });
 
   const unpaidCount = (rows || []).filter((r) => r.paymentStatus !== "PAID").length;
-  const requestedCount = rows.filter((r) => r.status === "REQUESTED").length;
-  const confirmedCount = rows.filter((r) => r.status === "CONFIRMED").length;
-  const completedCount = rows.filter((r) => r.status === "COMPLETED").length;
+  const requestedCount = (rows || []).filter((r) => r.status === "REQUESTED").length;
+  const confirmedCount = (rows || []).filter((r) => r.status === "CONFIRMED").length;
+  const completedCount = (rows || []).filter((r) => r.status === "COMPLETED").length;
 
   return (
     <>
