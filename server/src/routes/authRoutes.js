@@ -1,6 +1,5 @@
 import { Router } from "express";
 import crypto from "node:crypto";
-import dns from "node:dns/promises";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import prisma from "../config/db.js";
@@ -666,16 +665,6 @@ router.post(
       });
     }
 
-    const domain = cleanEmail.split("@")[1];
-    try {
-      const mxRecords = await dns.resolveMx(domain);
-      if (!mxRecords || mxRecords.length === 0) {
-        return res.status(400).json({ error: "No email found" });
-      }
-    } catch {
-      return res.status(400).json({ error: "No email found" });
-    }
-
     const code = generateOtp();
     const sent = await communicationService.sendAuthCodeEmail({
       to: cleanEmail,
@@ -684,7 +673,7 @@ router.post(
       code,
     });
     if (!sent?.success) {
-      return res.status(400).json({ error: "No email found" });
+      return res.status(502).json({ error: "Could not send OTP email. Please try again." });
     }
 
     const challengeToken = jwt.sign(
