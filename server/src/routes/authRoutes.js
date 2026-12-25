@@ -419,18 +419,6 @@ router.post(
       });
     }
 
-    const existingPatient = await prisma.patient.findFirst({
-      where: { phone: cleanPhone },
-      select: { id: true, userId: true },
-    });
-    if (existingPatient) {
-      return res.status(409).json({
-        error: existingPatient.userId
-          ? "An account is already registered with this phone number. Please sign in."
-          : "A clinic record with this phone number already exists. Please contact the lab desk to verify your identity and link your account.",
-      });
-    }
-
     const passwordHash = await bcrypt.hash(String(password), 12);
 
     const user = await prisma.$transaction(async (tx) => {
