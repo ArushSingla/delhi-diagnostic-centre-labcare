@@ -17,7 +17,6 @@ export const LAB_INFO = {
   pathologist: "Dr. Amit Singla",
   pathologistReg: "",
   pathologistPhoto: "", // Save photo as public/pathologist.jpg and set "/pathologist.jpg"
-  technologist: "Pooja Verma, M.Sc (MLT)",
 };
 
 export const TUBE_GUIDE = {

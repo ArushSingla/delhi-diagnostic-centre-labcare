@@ -9,7 +9,6 @@ const LAB_FACTS = {
   website: "www.delhilab.in",
   pathologist: "Dr. Amit Singla",
   pathologistTitle: "Consultant Pathologist",
-  technologist: "Pooja Verma, M.Sc (MLT)",
   accreditation: "NABL ISO 15189:2012 Compliant · ICMR Approved Lab",
   hoursWeekday: "Monday – Saturday: 6:30 AM – 8:30 PM",
   hoursSunday: "Sunday: 7:00 AM – 2:00 PM",
@@ -222,7 +221,6 @@ If the user asks about a major/dangerous disease or serious symptom (e.g. cancer
 LAB FACTS:
 - Lab Name: ${LAB_FACTS.fullName} (${LAB_FACTS.name})
 - Consultant Pathologist / Doctor: ${LAB_FACTS.pathologist} (${LAB_FACTS.pathologistTitle})
-- Senior Technologist: ${LAB_FACTS.technologist}
 - Accreditation: ${LAB_FACTS.accreditation}
 - Address: ${LAB_FACTS.address}
 - Phone/WhatsApp: ${LAB_FACTS.phone}
@@ -476,7 +474,7 @@ Use ONLY exact prices and facts from the data above. When helpful, end with a sh
       !/\b(consult (?:a|your|my) doctor|ask (?:a|your|my) doctor)\b/i.test(lower)
     ) {
       return {
-        reply: `**Our Lab Team at ${LAB_FACTS.name}:**\n• **${LAB_FACTS.pathologist}** — ${LAB_FACTS.pathologistTitle} (reviews and authorises all reports)\n• **${LAB_FACTS.technologist}** — Senior Lab Technologist\n\nFor appointments or queries, call or WhatsApp **${LAB_FACTS.phone}**.`,
+        reply: `**Consultant Pathologist at ${LAB_FACTS.name}:**\n• **${LAB_FACTS.pathologist}** — ${LAB_FACTS.pathologistTitle} (reviews and authorises all reports)\n\nFor appointments or queries, call or WhatsApp **${LAB_FACTS.phone}**.`,
         source: "assistant",
         suggestions: ["Lab address & timings", "Show health packages", "Check my latest report"],
       };
