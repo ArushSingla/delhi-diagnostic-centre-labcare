@@ -2382,6 +2382,8 @@ function PublicInfoPage({ page }) {
   const [fbRating, setFbRating] = useState(5);
   const [fbComment, setFbComment] = useState("");
   const [fbDone, setFbDone] = useState(false);
+  const [fbError, setFbError] = useState("");
+  const [fbBusy, setFbBusy] = useState(false);
   const [userFeedbacks, setUserFeedbacks] = useState(() => {
     try {
       const saved = localStorage.getItem("labcare_patient_feedbacks");
@@ -2391,29 +2393,50 @@ function PublicInfoPage({ page }) {
     }
   });
 
-  function submitFeedback(e) {
+  async function submitFeedback(e) {
     e.preventDefault();
-    if (!fbName.trim() || !fbComment.trim()) return;
-    const entry = {
-      id: `fb-${Date.now()}`,
-      name: fbName.trim(),
-      location: "Jind",
-      date: new Date().toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
-      rating: fbRating,
-      test: fbTest.trim() || "Diagnostic Service",
-      comment: fbComment.trim(),
-    };
-    const next = [entry, ...userFeedbacks];
-    setUserFeedbacks(next);
+    const cleanName = fbName.trim();
+    const cleanComment = fbComment.trim();
+    if (!cleanName || !cleanComment) return;
+    setFbBusy(true);
+    setFbError("");
+    setFbDone(false);
     try {
-      localStorage.setItem("labcare_patient_feedbacks", JSON.stringify(next));
-    } catch { /* ignore storage errors */ }
-    setFbName("");
-    setFbTest("");
-    setFbRating(5);
-    setFbComment("");
-    setFbDone(true);
-    setTimeout(() => setFbDone(false), 4000);
+      const r = await fetch(API + "/public/feedback/verify-name", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cleanName }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.verified) {
+        setFbError(d.error || "Name not found in our records. Only registered patients can submit feedback.");
+        return;
+      }
+      const entry = {
+        id: `fb-${Date.now()}`,
+        name: cleanName,
+        location: "Jind",
+        date: new Date().toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
+        rating: fbRating,
+        test: fbTest.trim() || "Diagnostic Service",
+        comment: cleanComment,
+      };
+      const next = [entry, ...userFeedbacks];
+      setUserFeedbacks(next);
+      try {
+        localStorage.setItem("labcare_patient_feedbacks", JSON.stringify(next));
+      } catch { /* ignore storage errors */ }
+      setFbName("");
+      setFbTest("");
+      setFbRating(5);
+      setFbComment("");
+      setFbDone(true);
+      setTimeout(() => setFbDone(false), 4000);
+    } catch {
+      setFbError("Unable to verify your name right now. Please try again.");
+    } finally {
+      setFbBusy(false);
+    }
   }
 
   const config = {
@@ -2763,14 +2786,16 @@ function PublicInfoPage({ page }) {
                     />
                   </label>
 
+                  {fbError && <div className="error" style={{ marginTop: 4 }}>{fbError}</div>}
+
                   {fbDone && (
                     <div className="lp-fb-success">
                       Thank you! Your feedback has been added to Patient Reviews.
                     </div>
                   )}
 
-                  <button type="submit" className="lp-btn-primary" style={{ alignSelf: "flex-start" }}>
-                    Submit Feedback
+                  <button type="submit" className="lp-btn-primary" disabled={fbBusy} style={{ alignSelf: "flex-start" }}>
+                    {fbBusy ? "Checking..." : "Submit Feedback"}
                   </button>
                 </form>
               </div>

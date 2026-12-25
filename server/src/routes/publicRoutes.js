@@ -607,4 +607,35 @@ router.post(
   }),
 );
 
+router.post(
+  "/feedback/verify-name",
+  publicReportRateLimiter,
+  asyncRoute(async (req, res) => {
+    const cleanName = String(req.body?.name || "").trim();
+    if (cleanName.length < 2) {
+      return res.status(400).json({ verified: false, error: "Please enter your full name." });
+    }
+
+    const [patientMatch, userMatch] = await Promise.all([
+      prisma.patient.findFirst({
+        where: { fullName: { equals: cleanName, mode: "insensitive" } },
+        select: { id: true },
+      }),
+      prisma.user.findFirst({
+        where: { name: { equals: cleanName, mode: "insensitive" } },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!patientMatch && !userMatch) {
+      return res.status(403).json({
+        verified: false,
+        error: "Name not found in our records. Only registered patients can submit feedback.",
+      });
+    }
+
+    res.json({ verified: true });
+  }),
+);
+
 export default router;
