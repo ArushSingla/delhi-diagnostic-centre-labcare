@@ -10699,8 +10699,6 @@ video {
 
 .lp-quicklinks-grid,
 .lp-path-card,
-.lp-pkg-grid,
-.lp-pkg-stack,
 .lp-tests-table-card,
 .stat-grid,
 .sd-stats,
@@ -10710,15 +10708,30 @@ video {
   animation: dcFadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Staggered pop-up for KPI & package cards */
+/* Scroll-triggered 3D pop-up for Health Packages */
+.lp-pkg-reveal {
+  opacity: 0;
+  transform: perspective(1000px) translateY(34px) rotateX(5deg) scale(0.97);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-pkg-reveal.is-revealed {
+  opacity: 1;
+  transform: perspective(1000px) translateY(0) rotateX(0deg) scale(1);
+}
+.lp-pkg-reveal:not(.is-revealed) .lp-pkg-card {
+  animation: none !important;
+}
+
+/* Staggered pop-up for KPI & revealed package cards */
 .stat,
 .sd-stat,
-.lp-pkg-grid .lp-pkg-card {
-  animation: dcPopIn3D 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+.lp-pkg-reveal.is-revealed .lp-pkg-grid .lp-pkg-card {
+  animation: dcPopIn3D 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.stat:nth-child(2), .sd-stat:nth-child(2), .lp-pkg-grid .lp-pkg-card:nth-child(2) { animation-delay: 0.05s; }
-.stat:nth-child(3), .sd-stat:nth-child(3), .lp-pkg-grid .lp-pkg-card:nth-child(3) { animation-delay: 0.1s; }
-.stat:nth-child(4), .sd-stat:nth-child(4), .lp-pkg-grid .lp-pkg-card:nth-child(4) { animation-delay: 0.15s; }
+.stat:nth-child(2), .sd-stat:nth-child(2), .lp-pkg-reveal.is-revealed .lp-pkg-grid .lp-pkg-card:nth-child(2) { animation-delay: 0.06s; }
+.stat:nth-child(3), .sd-stat:nth-child(3), .lp-pkg-reveal.is-revealed .lp-pkg-grid .lp-pkg-card:nth-child(3) { animation-delay: 0.12s; }
+.stat:nth-child(4), .sd-stat:nth-child(4), .lp-pkg-reveal.is-revealed .lp-pkg-grid .lp-pkg-card:nth-child(4) { animation-delay: 0.18s; }
 
 /* Smooth 3D spring modal & mobile drawer pop-up */
 .modal-backdrop {
@@ -10834,6 +10847,11 @@ video {
   .modal,
   .lp-mobile-nav {
     animation: none !important;
+  }
+  .lp-pkg-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
   .lp-photo-slider,
   .lp-btn-primary,

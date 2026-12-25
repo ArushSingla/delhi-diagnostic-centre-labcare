@@ -1238,6 +1238,8 @@ function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
   const [isMobile, setIsMobile] = useState(false);
   const [mobileIndex, setMobileIndex] = useState(0);
   const [desktopPage, setDesktopPage] = useState(1);
+  const [revealed, setRevealed] = useState(false);
+  const deckRef = useRef(null);
 
   useEffect(() => {
     const update = () => setIsMobile(window.innerWidth <= 768);
@@ -1245,6 +1247,25 @@ function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
+
+  useEffect(() => {
+    const el = deckRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -30px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [packages.length]);
 
   useEffect(() => {
     setMobileIndex(0);
@@ -1295,7 +1316,7 @@ function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
 
   if (isMobile) {
     return (
-      <>
+      <div ref={deckRef} className={`lp-pkg-reveal ${revealed ? "is-revealed" : ""}`}>
         <div className="lp-pkg-stack">
           {packages.map((pkg, idx) => {
             const stackClass =
@@ -1329,12 +1350,12 @@ function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
             </div>
           </div>
         )}
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div ref={deckRef} className={`lp-pkg-reveal ${revealed ? "is-revealed" : ""}`}>
       <div className="lp-pkg-grid">
         {visibleDesktopPackages.map((pkg) => renderCard(pkg))}
       </div>
@@ -1360,7 +1381,7 @@ function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
