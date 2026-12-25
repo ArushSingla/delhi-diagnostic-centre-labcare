@@ -10586,3 +10586,37 @@ video {
     backdrop-filter: blur(2px);
   }
 }
+
+/* ── Skeleton loading animation ── */
+@keyframes sk-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.sk-line, .sk-btn, .sk-btn-sm, .sk-title, .sk-price, .sk-test-name, .sk-test-meta, .sk-test-price {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e8edf0 25%, #f4f7f8 50%, #e8edf0 75%);
+  background-size: 800px 100%;
+  animation: sk-shimmer 1.4s infinite linear;
+}
+.sk-card { pointer-events: none; }
+.sk-title  { height: 18px; width: 75%; margin-bottom: 10px; }
+.sk-price  { height: 24px; width: 40%; margin-bottom: 14px; }
+.sk-line   { height: 13px; width: 90%; margin-bottom: 8px; }
+.sk-line:nth-child(4) { width: 70%; }
+.sk-line:nth-child(5) { width: 80%; }
+.sk-btn    { height: 40px; width: 100%; border-radius: 8px; margin-top: auto; }
+
+/* Test table skeleton */
+.lp-test-skeleton { width: 100%; }
+.sk-test-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 0.8fr 0.6fr;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 14px;
+  border-bottom: 1px solid #eef0f1;
+}
+.sk-test-name  { height: 14px; width: 85%; }
+.sk-test-meta  { height: 12px; width: 70%; }
+.sk-test-price { height: 16px; width: 60%; }
+.sk-btn-sm     { height: 30px; width: 60px; border-radius: 6px; }

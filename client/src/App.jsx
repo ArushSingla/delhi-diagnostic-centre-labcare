@@ -1377,7 +1377,16 @@ function HomePage() {
           <div className="lp-container">
             <h2 className="lp-section-heading">Health Packages</h2>
             {loadingPackages ? (
-              <CircularLoader size={26} />
+              <div className="opd-grid">
+                {[1,2,3,4].map(i => (
+                  <div key={i} className="opd-card sk-card">
+                    <div className="sk-line sk-title" />
+                    <div className="sk-line sk-price" />
+                    <div className="sk-line" /><div className="sk-line" /><div className="sk-line" />
+                    <div className="sk-btn" />
+                  </div>
+                ))}
+              </div>
             ) : packages.length === 0 ? (
               <p className="lp-empty">Packages will be listed here once added by the lab.</p>
             ) : (
@@ -1410,7 +1419,17 @@ function HomePage() {
             </div>
 
             {loadingTests ? (
-              <CircularLoader size={26} />
+              <div className="lp-test-skeleton">
+                {[1,2,3,4,5,6].map(i => (
+                  <div key={i} className="sk-test-row">
+                    <div className="sk-line sk-test-name" />
+                    <div className="sk-line sk-test-meta" />
+                    <div className="sk-line sk-test-meta" />
+                    <div className="sk-line sk-test-price" />
+                    <div className="sk-btn-sm" />
+                  </div>
+                ))}
+              </div>
             ) : filteredTests.length === 0 ? (
               <p className="lp-empty">
                 {query ? `No tests found for "${query}".` : "Tests will appear here once added by the lab."}
