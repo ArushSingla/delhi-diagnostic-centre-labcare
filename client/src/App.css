@@ -10796,10 +10796,20 @@ video {
   transition: background-color 0.15s ease;
 }
 
-/* Mobile Health Packages: keep card switching crisp and lightweight */
+/* Mobile Health Packages: keep card switching crisp, lightweight & uniform height */
 @media (max-width: 768px) {
   .lp-pkg-reveal.is-revealed .lp-pkg-grid .lp-pkg-card {
     animation: none !important;
+  }
+  .lp-pkg-grid .lp-pkg-card {
+    height: 410px;
+  }
+  .lp-pkg-tests {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    scrollbar-width: thin;
   }
 }
 
