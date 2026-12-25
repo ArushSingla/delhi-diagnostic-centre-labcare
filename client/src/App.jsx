@@ -2988,6 +2988,7 @@ function PublicBooking() {
     notes: "",
     collectionType: "HOME", // "HOME" or "CENTRE"
     address: "",
+    pincode: "",
     landmark: "",
   });
   const [catalogue, setCatalogue] = useState([]);
@@ -3132,7 +3133,7 @@ function PublicBooking() {
     setBusy(true);
     setError("");
     try {
-      const combinedNotes = `${form.collectionType === "HOME" ? `[Home Collection at: ${form.address} Landmark: ${form.landmark}] ` : "[Centre Visit] "}${form.notes || ""}`;
+      const combinedNotes = `${form.collectionType === "HOME" ? `[Home Collection at: ${form.address}, Pincode: ${form.pincode} Landmark: ${form.landmark}] ` : "[Centre Visit] "}${form.notes || ""}`;
       const payload = { ...form, notes: combinedNotes, paymentMethod: "COD", packageId: activePackage?.id || null };
       const r = await fetch(API + "/public/appointments", {
         method: "POST",
@@ -3153,13 +3154,14 @@ function PublicBooking() {
     setBusy(true);
     setError("");
     try {
-      const combinedNotes = `${form.collectionType === "HOME" ? `[Home Collection at: ${form.address} Landmark: ${form.landmark}] ` : "[Centre Visit] "}${form.notes || ""}`;
+      const combinedNotes = `${form.collectionType === "HOME" ? `[Home Collection at: ${form.address}, Pincode: ${form.pincode} Landmark: ${form.landmark}] ` : "[Centre Visit] "}${form.notes || ""}`;
       const bookingSig = JSON.stringify({
         fullName: form.fullName,
         phone: form.phone,
         scheduledAt: form.scheduledAt,
         collectionType: form.collectionType,
         address: form.address,
+        pincode: form.pincode,
         testIds: [...form.testIds].sort(),
         packageId: activePackage?.id || null,
       });
@@ -3274,12 +3276,18 @@ function PublicBooking() {
           const resolved = parts.length ? parts.join(", ") : data?.display_name || "";
           const near = a.amenity || a.suburb || a.neighbourhood || "";
           if (resolved) {
+            const detectedPin = a.postcode ? String(a.postcode).replace(/\D/g, "").slice(0, 6) : "";
             setForm((prev) => ({
               ...prev,
               address: resolved,
+              pincode: detectedPin || prev.pincode,
               landmark: prev.landmark || (near && !resolved.startsWith(near) ? near : prev.landmark),
             }));
-            setLocMsg("Location added. Please add house/flat number if needed.");
+            if (detectedPin && detectedPin !== "126102") {
+              setLocMsg(`Detected pincode ${detectedPin}. Home collection is only available for 126102 — please switch to Centre Visit.`);
+            } else {
+              setLocMsg("Location added. Please add house/flat number if needed.");
+            }
           } else {
             throw new Error("empty address");
           }
@@ -3468,6 +3476,14 @@ function PublicBooking() {
                     setError("Please enter your home address for sample collection.");
                     return;
                   }
+                  if (isHome && !/^\d{6}$/.test(form.pincode.trim())) {
+                    setError("Please enter a valid 6-digit pincode for home sample collection.");
+                    return;
+                  }
+                  if (isHome && form.pincode.trim() !== "126102") {
+                    setError("Home sample collection is only available for pincode 126102. Please select Centre Visit instead.");
+                    return;
+                  }
                   if (!form.testIds.length) {
                     setError("Please select at least one test or health package.");
                     return;
@@ -3626,7 +3642,47 @@ function PublicBooking() {
                               />
                               {locMsg && <small className="lp-loc-msg">{locMsg}</small>}
                             </div>
-                            <label className="lp-book-field lp-book-span-2">
+                            <label className="lp-book-field">
+                              <span>Pincode * (Home pickup: 126102 only)</span>
+                              <input
+                                required
+                                type="tel"
+                                inputMode="numeric"
+                                maxLength={6}
+                                pattern="[0-9]{6}"
+                                placeholder="126102"
+                                value={form.pincode}
+                                onChange={(e) => {
+                                  const clean = e.target.value.replace(/\D/g, "").slice(0, 6);
+                                  setForm({ ...form, pincode: clean });
+                                  if (error) setError("");
+                                }}
+                              />
+                              {form.pincode.length === 6 && form.pincode === "126102" && (
+                                <small style={{ color: "#15803d", fontSize: 12, fontWeight: 600 }}>
+                                  ✓ Home sample collection available in 126102
+                                </small>
+                              )}
+                              {form.pincode.length === 6 && form.pincode !== "126102" && (
+                                <div style={{ marginTop: 4, fontSize: 12, color: "#b45309", background: "#fffbeb", border: "1px solid #fcd34d", borderRadius: 8, padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6 }}>
+                                  <span>
+                                    Home sample collection is only available for pincode <strong>126102</strong>. You can book a <strong>Centre Visit</strong> instead.
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="lp-loc-btn"
+                                    style={{ alignSelf: "flex-start" }}
+                                    onClick={() => {
+                                      setForm((prev) => ({ ...prev, collectionType: "CENTRE" }));
+                                      setError("");
+                                    }}
+                                  >
+                                    Switch to Centre Visit
+                                  </button>
+                                </div>
+                              )}
+                            </label>
+                            <label className="lp-book-field">
                               <span>Nearby Landmark</span>
                               <input
                                 placeholder="e.g. Near Bal Bhawan"

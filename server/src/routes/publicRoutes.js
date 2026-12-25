@@ -271,6 +271,17 @@ router.post(
       notes,
     });
 
+    if (isHome) {
+      const explicitPin = String(req.body.pincode || "").trim();
+      const extractedPin = (String(`${address || ""} ${notes || ""}`).match(/\b\d{6}\b/) || [])[0] || "";
+      const bookingPin = explicitPin || extractedPin;
+      if (bookingPin !== "126102") {
+        return res.status(400).json({
+          error: "Home sample collection is only available for pincode 126102. Please select Centre Visit instead.",
+        });
+      }
+    }
+
     const bookingNote = `${isHome ? "[HOME PICKUP] " : "[CENTRE VISIT] "}${String(notes || "").slice(0, 1000)}`;
 
     // Security: NEVER auto-mark ONLINE bookings as PAID without verified payment gateway confirmation

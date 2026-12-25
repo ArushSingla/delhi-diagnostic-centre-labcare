@@ -201,6 +201,16 @@ router.post(
 
     const testTotalPaise = selectedTests.reduce((sum, t) => sum + t.pricePaise, 0);
     const isHome = collectionType === "HOME" || (typeof notes === "string" && notes.includes("HOME PICKUP"));
+    if (isHome) {
+      const explicitPin = String(req.body.pincode || "").trim();
+      const extractedPin = (String(`${notes || ""} ${patient.address || ""}`).match(/\b\d{6}\b/) || [])[0] || "";
+      const bookingPin = explicitPin || extractedPin;
+      if (bookingPin && bookingPin !== "126102") {
+        return res.status(400).json({
+          error: "Home sample collection is only available for pincode 126102. Please select Centre Visit instead.",
+        });
+      }
+    }
     const homeFeePaise = isHome && testTotalPaise < 50000 && testTotalPaise > 0 ? 15000 : 0;
     const finalTotalPaise = testTotalPaise + homeFeePaise;
 
