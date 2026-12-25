@@ -1,6 +1,8 @@
 import { Router } from "express";
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import prisma from "../config/db.js";
 import { config } from "../config/env.js";
 import {
@@ -383,13 +385,13 @@ router.post(
 );
 
 // ----------------------------------------------------
-// Register (strict password policy, blocks phone hijack, sends email OTP)
+// Register (strict password policy, email OTP verified, allows shared phone)
 // ----------------------------------------------------
 router.post(
   "/register",
   authRateLimiter,
   asyncRoute(async (req, res) => {
-    const { email, password, name, phone, gender, address } = req.body;
+    const { email, password, name, phone, gender, address, emailToken } = req.body;
     if (!email || !password || !name || !phone) {
       return res.status(400).json({
         error: "Full name, mobile phone number, email and password are required",
@@ -412,6 +414,19 @@ router.post(
       return res.status(400).json({ error: "Address must not exceed 100 words." });
     }
 
+    // Verify inline email OTP token
+    if (!emailToken) {
+      return res.status(400).json({ error: "Please verify your email address with OTP before creating an account." });
+    }
+    try {
+      const payload = jwt.verify(emailToken, config.jwtSecret);
+      if (payload?.typ !== "email_verified" || payload?.email !== cleanEmail) {
+        return res.status(400).json({ error: "Email verification does not match. Please verify your email again." });
+      }
+    } catch {
+      return res.status(400).json({ error: "Email verification expired. Please request a new OTP." });
+    }
+
     const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existing) {
       return res.status(409).json({
@@ -428,7 +443,7 @@ router.post(
           passwordHash,
           name: String(name).trim(),
           role: "PATIENT",
-          emailVerified: false,
+          emailVerified: true,
         },
       });
 
@@ -447,16 +462,9 @@ router.post(
       return u;
     });
 
-    await createAndSendOtp(user, "EMAIL_VERIFY").catch((err) =>
-      console.warn("Email verification OTP dispatch failed:", err?.message || err),
-    );
-
     await audit(user.id, "REGISTER", "User", user.id);
-    res.status(201).json({
-      emailVerificationRequired: true,
-      email: user.email,
-      message: "Account created! Please enter the 6-digit verification code sent to your email.",
-    });
+    const session = await issueAuthSession(req, res, user);
+    res.status(201).json(session);
   }),
 );
 
@@ -638,6 +646,102 @@ router.post(
   }),
 );
 
+// Pre-registration inline email OTP send & verify
+router.post(
+  "/email-otp/send-register",
+  passwordResetRateLimiter,
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const cleanEmail = String(req.body?.email || "").toLowerCase().trim();
+    const cleanName = String(req.body?.name || "User").trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailPattern.test(cleanEmail)) {
+      return res.status(400).json({ error: "No email found" });
+    }
+
+    const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
+    if (existing) {
+      return res.status(409).json({
+        error: "An account with this email address already exists. Please sign in.",
+      });
+    }
+
+    const domain = cleanEmail.split("@")[1];
+    try {
+      const mxRecords = await dns.resolveMx(domain);
+      if (!mxRecords || mxRecords.length === 0) {
+        return res.status(400).json({ error: "No email found" });
+      }
+    } catch {
+      return res.status(400).json({ error: "No email found" });
+    }
+
+    const code = generateOtp();
+    const sent = await communicationService.sendAuthCodeEmail({
+      to: cleanEmail,
+      name: cleanName,
+      purpose: "EMAIL_VERIFY",
+      code,
+    });
+    if (!sent?.success) {
+      return res.status(400).json({ error: "No email found" });
+    }
+
+    const challengeToken = jwt.sign(
+      { typ: "email_register_otp", email: cleanEmail, otpHash: hashToken(code) },
+      config.jwtSecret,
+      { expiresIn: "10m" },
+    );
+
+    res.json({
+      success: true,
+      challengeToken,
+      message: "6-digit OTP sent to your email.",
+    });
+  }),
+);
+
+router.post(
+  "/email-otp/verify-register",
+  authRateLimiter,
+  asyncRoute(async (req, res) => {
+    const cleanEmail = String(req.body?.email || "").toLowerCase().trim();
+    const cleanCode = String(req.body?.code || "").trim();
+    const { challengeToken } = req.body || {};
+
+    if (!challengeToken || !/^\d{6}$/.test(cleanCode)) {
+      return res.status(400).json({ error: "Invalid OTP" });
+    }
+
+    let payload;
+    try {
+      payload = jwt.verify(challengeToken, config.jwtSecret);
+    } catch {
+      return res.status(400).json({ error: "Invalid OTP" });
+    }
+
+    if (
+      payload?.typ !== "email_register_otp" ||
+      payload?.email !== cleanEmail ||
+      payload?.otpHash !== hashToken(cleanCode)
+    ) {
+      return res.status(400).json({ error: "Invalid OTP" });
+    }
+
+    const emailToken = jwt.sign(
+      { typ: "email_verified", email: cleanEmail },
+      config.jwtSecret,
+      { expiresIn: "20m" },
+    );
+
+    res.json({
+      success: true,
+      emailToken,
+      message: "Email verified successfully.",
+    });
+  }),
+);
+
 // Public Email Verification during Sign In / Sign Up (issues session on success)
 router.post(
   "/email-otp/verify",
@@ -646,15 +750,15 @@ router.post(
     const cleanEmail = String(req.body?.email || "").toLowerCase().trim();
     const { code } = req.body || {};
     if (!cleanEmail || !code) {
-      return res.status(400).json({ error: "Email address and 6-digit verification code are required." });
+      return res.status(400).json({ error: "Invalid OTP" });
     }
     const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (!user) {
-      return res.status(400).json({ error: "Invalid or expired verification code." });
+      return res.status(400).json({ error: "No email found" });
     }
     const valid = await consumeValidOtp(user.id, "EMAIL_VERIFY", code);
     if (!valid) {
-      return res.status(400).json({ error: "Invalid or expired verification code." });
+      return res.status(400).json({ error: "Invalid OTP" });
     }
     const updatedUser = await prisma.user.update({
       where: { id: user.id },

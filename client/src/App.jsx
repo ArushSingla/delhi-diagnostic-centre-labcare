@@ -7415,6 +7415,12 @@ function Login({ onLogin, token }) {
   const [totpCode, setTotpCode] = useState("");
   const [emailVerifyCode, setEmailVerifyCode] = useState("");
   const [resendBusy, setResendBusy] = useState(false);
+  const [regEmailOtpSent, setRegEmailOtpSent] = useState(false);
+  const [regEmailOtpCode, setRegEmailOtpCode] = useState("");
+  const [regEmailChallenge, setRegEmailChallenge] = useState("");
+  const [regEmailToken, setRegEmailToken] = useState("");
+  const [regEmailVerified, setRegEmailVerified] = useState(false);
+  const [regOtpBusy, setRegOtpBusy] = useState(false);
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [info, setInfo] = useState("");
@@ -7676,6 +7682,11 @@ function Login({ onLogin, token }) {
           setBusy(false);
           return;
         }
+        if (!regEmailVerified || !regEmailToken) {
+          setError("Please verify your email address with OTP before creating an account.");
+          setBusy(false);
+          return;
+        }
         if (address.trim() && !ADDRESS_REGEX.test(address)) {
           setError("Address must not exceed 100 words.");
           setBusy(false);
@@ -7684,7 +7695,7 @@ function Login({ onLogin, token }) {
       }
       const endpoint = isRegister ? "/auth/register" : "/auth/login";
       const payload = isRegister
-        ? { email, password, name, phone, gender, address }
+        ? { email, password, name, phone, gender, address, emailToken: regEmailToken }
         : { email, password };
       const data = await request(endpoint, { method: "POST", body: JSON.stringify(payload) });
       if (data.emailVerificationRequired) {
@@ -8102,15 +8113,114 @@ function Login({ onLogin, token }) {
             </>
           )}
 
-          {mode !== "mfa" && !isGoogleRegister && (
+          {mode !== "mfa" && mode !== "verify-email" && !isGoogleRegister && (
             <Field label="Email Address *">
-              <input
-                required
-                type="email"
-                placeholder="name@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              {isRegister ? (
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    required
+                    type="email"
+                    placeholder="name@email.com"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setRegEmailVerified(false);
+                      setRegEmailToken("");
+                      setRegEmailOtpSent(false);
+                      setRegEmailOtpCode("");
+                      setRegEmailChallenge("");
+                    }}
+                    style={{ flex: 1 }}
+                  />
+                  {!regEmailVerified ? (
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      style={{ whiteSpace: "nowrap", padding: "0 14px", fontSize: 12 }}
+                      disabled={!email.trim() || regOtpBusy}
+                      onClick={async () => {
+                        setRegOtpBusy(true);
+                        setError("");
+                        setInfo("");
+                        try {
+                          const data = await request("/auth/email-otp/send-register", {
+                            method: "POST",
+                            body: JSON.stringify({ email, name }),
+                          });
+                          setRegEmailChallenge(data.challengeToken);
+                          setRegEmailOtpSent(true);
+                          setInfo(data.message || "6-digit OTP sent to your email.");
+                        } catch (e) {
+                          setError(e.message || "No email found");
+                        } finally {
+                          setRegOtpBusy(false);
+                        }
+                      }}
+                    >
+                      {regOtpBusy ? "Sending…" : regEmailOtpSent ? "Resend" : "Verify"}
+                    </button>
+                  ) : (
+                    <span style={{ display: "flex", alignItems: "center", gap: 4, color: "#15803d", fontSize: 13, fontWeight: 700, padding: "0 8px", whiteSpace: "nowrap" }}>
+                      ✓ Verified
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <input
+                  required
+                  type="email"
+                  placeholder="name@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
+
+          {isRegister && regEmailOtpSent && !regEmailVerified && (
+            <Field label="Enter 6-Digit OTP sent to your email *">
+              <div style={{ display: "flex", gap: 8 }}>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-digit OTP"
+                  value={regEmailOtpCode}
+                  onChange={(e) => setRegEmailOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  style={{ flex: 1, letterSpacing: 4, fontSize: 18, textAlign: "center" }}
+                />
+                <button
+                  type="button"
+                  className="btn primary"
+                  style={{ whiteSpace: "nowrap", padding: "0 14px", fontSize: 12 }}
+                  disabled={regEmailOtpCode.length !== 6 || regOtpBusy}
+                  onClick={async () => {
+                    setRegOtpBusy(true);
+                    setError("");
+                    try {
+                      const data = await request("/auth/email-otp/verify-register", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          email,
+                          code: regEmailOtpCode,
+                          challengeToken: regEmailChallenge,
+                        }),
+                      });
+                      setRegEmailToken(data.emailToken);
+                      setRegEmailVerified(true);
+                      setRegEmailOtpSent(false);
+                      setRegEmailOtpCode("");
+                      setInfo("Email verified! You can now create your account.");
+                    } catch (e) {
+                      setError(e.message || "Invalid OTP");
+                    } finally {
+                      setRegOtpBusy(false);
+                    }
+                  }}
+                >
+                  {regOtpBusy ? "Checking…" : "Verify OTP"}
+                </button>
+              </div>
             </Field>
           )}
 
