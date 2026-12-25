@@ -62,6 +62,7 @@ import {
   User,
   Mail,
   Save,
+  Copy,
 } from "lucide-react";
 import {
   LAB_INFO,
@@ -4430,13 +4431,49 @@ function PatientPortal() {
     }
   }
 
+  function renderChatText(text) {
+    const formatInline = (line, keyPrefix) =>
+      line.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+        part.startsWith("**") && part.endsWith("**")
+          ? <strong key={`${keyPrefix}-b-${idx}`}>{part.slice(2, -2)}</strong>
+          : <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>,
+      );
+
+    const blocks = [];
+    let listItems = [];
+    const flushList = (key) => {
+      if (listItems.length) {
+        blocks.push(<ul key={`ul-${key}`} className="pd3-chat-list">{listItems}</ul>);
+        listItems = [];
+      }
+    };
+
+    String(text || "").split(/\r?\n/).forEach((raw, i) => {
+      const line = raw.trim();
+      if (!line) {
+        flushList(i);
+        return;
+      }
+      if (/^([•\-*]|\d+\.)\s+/.test(line)) {
+        const clean = line.replace(/^([•\-*]|\d+\.)\s+/, "");
+        listItems.push(<li key={`li-${i}`}>{formatInline(clean, `li-${i}`)}</li>);
+      } else {
+        flushList(i);
+        blocks.push(<p key={`p-${i}`}>{formatInline(line, `p-${i}`)}</p>);
+      }
+    });
+    flushList("end");
+    return blocks;
+  }
+
   async function sendChat(e, overrideText = null) {
     e?.preventDefault();
     const text = (overrideText ?? chatInput).trim();
     if (!text || chatBusy) return;
 
-    const historySnapshot = chatMessages.slice(-6);
-    setChatMessages((c) => [...c, { role: "user", content: text }]);
+    const historySnapshot = chatMessages.slice(-6).map((m) => ({ role: m.role, content: m.content }));
+    const timeLabel = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+    setChatMessages((c) => [...c, { role: "user", content: text, time: timeLabel }]);
     if (!overrideText) setChatInput("");
     setChatBusy(true);
 
@@ -4450,6 +4487,7 @@ function PatientPortal() {
         {
           role: "assistant",
           content: result.reply,
+          time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
           suggestions: Array.isArray(result.suggestions) ? result.suggestions : [],
         },
       ]);
@@ -4459,6 +4497,7 @@ function PatientPortal() {
         {
           role: "assistant",
           content: err?.message || "Unable to reach the assistant right now. Please try again in a moment.",
+          time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
     } finally {
@@ -4887,43 +4926,117 @@ function PatientPortal() {
           {/* ══ AI ASSISTANT ══ */}
           {activeTab === "assistant" && (
             <div className="pd3-chat">
+              <div className="pd3-chat-head">
+                <div className="pd3-chat-head-info">
+                  <div className="pd3-chat-avatar"><Sparkles size={16} /></div>
+                  <div>
+                    <strong>AI Health Assistant</strong>
+                    <span className="pd3-chat-status">
+                      <i /> Online · Lab-aware
+                    </span>
+                  </div>
+                </div>
+                {chatMessages.length > 0 && (
+                  <button
+                    type="button"
+                    className="pd3-chat-clear"
+                    onClick={() => setChatMessages([])}
+                  >
+                    New chat
+                  </button>
+                )}
+              </div>
+
               <div className="pd3-chat-messages">
                 {chatMessages.length === 0 && (
                   <div className="pd3-chat-welcome">
                     <div className="pd3-chat-welcome-icon"><Sparkles size={26} /></div>
-                    <h3>AI Health Assistant</h3>
-                    <p>Ask anything about your tests, reports, or how to prepare for a blood test.</p>
+                    <h3>Hi {firstName || "there"}, how can I help?</h3>
+                    <p>Ask in English or Hinglish about test prices, fasting rules, home collection, packages, or your reports.</p>
                     <div className="pd3-suggestions">
-                      {["What is CBC?", "How to prepare for LFT?", "What does Vitamin D deficiency mean?"].map(q => (
-                        <button key={q} className="pd3-suggestion" onClick={() => sendChat(null, q)}>{q}</button>
+                      {[
+                        "What is the price of CBC?",
+                        "Show health packages",
+                        "Check my latest report",
+                        "Home collection & pincode rules",
+                      ].map((q) => (
+                        <button key={q} className="pd3-suggestion" onClick={() => sendChat(null, q)}>
+                          {q}
+                        </button>
                       ))}
                     </div>
                   </div>
                 )}
-                {chatMessages.map((m, i) => (
-                  <div key={i} className={`pd3-bubble-wrap ${m.role}`}>
-                    <div className="pd3-bubble">{m.content}</div>
-                  </div>
-                ))}
+
+                {chatMessages.map((m, i) => {
+                  const isLastAssistant = m.role === "assistant" && i === chatMessages.length - 1;
+                  return (
+                    <div key={i} className={`pd3-msg-group ${m.role}`}>
+                      <div className={`pd3-bubble-wrap ${m.role}`}>
+                        {m.role === "assistant" && (
+                          <div className="pd3-chat-avatar sm"><Sparkles size={13} /></div>
+                        )}
+                        <div className="pd3-bubble">
+                          {m.role === "assistant" ? renderChatText(m.content) : m.content}
+                          <div className="pd3-bubble-meta">
+                            {m.time && <span>{m.time}</span>}
+                            {m.role === "assistant" && (
+                              <button
+                                type="button"
+                                className="pd3-copy-btn"
+                                onClick={() => navigator.clipboard?.writeText(m.content)}
+                                title="Copy reply"
+                              >
+                                <Copy size={11} /> Copy
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      {isLastAssistant && !chatBusy && Array.isArray(m.suggestions) && m.suggestions.length > 0 && (
+                        <div className="pd3-followup-row">
+                          {m.suggestions.map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              className="pd3-suggestion sm"
+                              onClick={() => sendChat(null, s)}
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
                 {chatBusy && (
                   <div className="pd3-bubble-wrap assistant">
+                    <div className="pd3-chat-avatar sm"><Sparkles size={13} /></div>
                     <div className="pd3-bubble pd3-typing"><span /><span /><span /></div>
                   </div>
                 )}
                 <div ref={chatEndRef} />
               </div>
-              <form className="pd3-chat-bar" onSubmit={sendChat}>
-                <input
-                  className="pd3-chat-input"
-                  value={chatInput}
-                  onChange={e => setChatInput(e.target.value)}
-                  placeholder="Ask about your health or tests…"
-                  disabled={chatBusy}
-                />
-                <button type="submit" className="pd3-cta-btn" disabled={chatBusy || !chatInput.trim()} style={{ padding: "10px 16px" }}>
-                  <Send size={16} />
-                </button>
-              </form>
+
+              <div className="pd3-chat-footer">
+                <form className="pd3-chat-bar" onSubmit={sendChat}>
+                  <input
+                    className="pd3-chat-input"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="Ask in English or Hinglish…"
+                    disabled={chatBusy}
+                  />
+                  <button type="submit" className="pd3-cta-btn pd3-send-btn" disabled={chatBusy || !chatInput.trim()}>
+                    <Send size={16} />
+                  </button>
+                </form>
+                <small className="pd3-chat-disclaimer">
+                  Informational only — always consult your doctor for medical advice or abnormal results.
+                </small>
+              </div>
             </div>
           )}
 

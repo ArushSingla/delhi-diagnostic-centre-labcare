@@ -7,6 +7,7 @@ const LAB_FACTS = {
   hoursWeekday: "Monday – Saturday: 6:30 AM – 8:30 PM",
   hoursSunday: "Sunday: 7:00 AM – 2:00 PM",
   homeFeeText: "FREE on orders of ₹500 or above (₹100 for smaller orders)",
+  homePincodeRule: "Home sample collection is available ONLY for pincode 126102 (Jind). Patients from other pincodes can book a Centre Visit.",
 };
 
 function normalizeTestMatch(tests, queryLower) {
@@ -182,15 +183,17 @@ Rules:
 
     if (config.groqApiKey) {
       try {
-        const systemPrompt = `You are the helpful patient assistant for ${LAB_FACTS.name} in Jind, Haryana.
-Reply clearly and concisely in the same language the user uses (English or Hinglish).
-Never diagnose a medical condition or prescribe medicines. Always remind the patient to review abnormal results or symptoms with their doctor.
+        const systemPrompt = `You are the friendly, knowledgeable AI health assistant for ${LAB_FACTS.name} in Jind, Haryana.
+Reply concisely and clearly in the SAME language the user writes (English or Hinglish).
+Use short paragraphs, clean bullet points (starting with "• "), and **bold** for test names, prices, and key facts so replies are super easy to scan on mobile.
+Never diagnose a disease or prescribe medicines; always remind the user to consult their doctor for abnormal findings or symptoms.
 
 LAB FACTS:
 - Address: ${LAB_FACTS.address}
 - Phone/WhatsApp: ${LAB_FACTS.phone}
 - Hours: ${LAB_FACTS.hoursWeekday}; ${LAB_FACTS.hoursSunday}
 - Home collection fee: ${LAB_FACTS.homeFeeText}
+- Home collection pincode rule: ${LAB_FACTS.homePincodeRule}
 - Patient: ${patient?.fullName || "Patient"} (ID: ${patient?.patientCode || "N/A"})
 
 AVAILABLE TESTS:
@@ -205,7 +208,7 @@ ${apptContext || "No recent appointments"}
 PATIENT'S PUBLISHED REPORTS:
 ${reportContext || "No published reports yet"}
 
-Use exact prices and facts from the data above. Keep answers well-structured and easy to scan.`;
+Use ONLY exact prices and facts from the data above. When helpful, end with a short next step (e.g. "You can book this directly from the Book a Test button.").`;
 
         const safeHistory = Array.isArray(history)
           ? history
@@ -234,9 +237,9 @@ Use exact prices and facts from the data above. Keep answers well-structured and
               { role: "user", content: cleanMsg.slice(0, 800) },
             ],
             temperature: 0.35,
-            max_tokens: 450,
+            max_tokens: 550,
           }),
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(12000),
         });
 
         if (response.ok) {
@@ -433,6 +436,14 @@ Use exact prices and facts from the data above. Keep answers well-structured and
         reply: `${LAB_FACTS.name}\nAddress: ${LAB_FACTS.address}\nHours: ${LAB_FACTS.hoursWeekday} | ${LAB_FACTS.hoursSunday}\nPhone / WhatsApp: ${LAB_FACTS.phone}`,
         source: "assistant",
         suggestions: buildSuggestions("default"),
+      };
+    }
+
+    if (lower.includes("pincode") || lower.includes("pin code") || lower.includes("126102") || lower.includes("area") || lower.includes("home collection") || lower.includes("home sample")) {
+      return {
+        reply: `**Home Sample Collection:**\n• Available **only for pincode 126102** (Jind).\n• Fee: ${LAB_FACTS.homeFeeText}.\n• If your pincode is outside 126102, you can still book a **Centre Visit** at ${LAB_FACTS.address}.`,
+        source: "assistant",
+        suggestions: ["Show health packages", "Lab address & timings", "Check my latest report"],
       };
     }
 
