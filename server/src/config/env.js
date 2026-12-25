@@ -44,9 +44,9 @@ export const config = {
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
     ""
   ).trim(),
-  aiApiUrl: process.env.AI_API_URL || "https://api.groq.com/openai/v1/chat/completions",
-  groqApiKey: process.env.GROQ_API_KEY || "",
-  aiModel: process.env.AI_MODEL || "openai/gpt-oss-120b",
+  aiApiUrl: (process.env.AI_API_URL || "https://api.groq.com/openai/v1/chat/completions").trim(),
+  groqApiKey: (process.env.GROQ_API_KEY || "").trim().replace(/^["']|["']$/g, ""),
+  aiModel: (process.env.AI_MODEL || "llama-3.3-70b-versatile").trim().replace(/^["']|["']$/g, ""),
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || "",
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || "",

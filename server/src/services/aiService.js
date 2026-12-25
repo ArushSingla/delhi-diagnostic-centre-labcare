@@ -294,6 +294,13 @@ Use ONLY exact prices and facts from the data above. When helpful, end with a sh
               ),
             };
           }
+          console.warn("AI chat API returned empty content for model:", config.aiModel);
+        } else {
+          const errText = await response.text().catch(() => "");
+          console.warn(
+            `AI chat API error (${response.status}) [model=${config.aiModel}]:`,
+            errText.slice(0, 400),
+          );
         }
       } catch (err) {
         console.warn("AI chat API failed, falling back to live DB assistant:", err.message);
