@@ -10611,3 +10611,167 @@ video {
 .sk-test-meta  { height: 12px; width: 70%; }
 .sk-test-price { height: 16px; width: 60%; }
 .sk-btn-sm     { height: 30px; width: 60px; border-radius: 6px; }
+
+/* ============================================================
+   BALANCED CLINICAL MICRO-INTERACTIONS & MOTION POLISH
+   ============================================================ */
+@keyframes dcFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dcFadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dcFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes dcModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Subtle hero & dashboard content reveal */
+.lp-hero-copy {
+  animation: dcFadeSlideUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lp-hero-slider {
+  animation: dcFadeSlideUp 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+.lp-quicklinks-grid,
+.lp-path-card,
+.lp-pkg-grid,
+.lp-pkg-stack,
+.lp-tests-table-card,
+.stat-grid,
+.sd-stats,
+.rev-chart-wrap,
+.panel,
+.pd-hero {
+  animation: dcFadeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth modal & mobile drawer entry */
+.modal-backdrop {
+  animation: dcFadeIn 0.18s ease-out both;
+}
+.modal {
+  animation: dcModalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.lp-mobile-nav {
+  animation: dcFadeSlideDown 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tactile button & link polish */
+.lp-btn-primary,
+.lp-btn-outline,
+.lp-btn-ghost,
+.lp-btn-table,
+.lp-page-btn,
+.btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.18s ease,
+              color 0.18s ease;
+}
+.lp-btn-primary:hover:not(:disabled),
+.lp-btn-outline:hover:not(:disabled),
+.lp-page-btn:hover:not(:disabled),
+.btn.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.lp-btn-primary:active:not(:disabled),
+.lp-btn-outline:active:not(:disabled),
+.lp-btn-ghost:active:not(:disabled),
+.lp-btn-table:active:not(:disabled),
+.lp-page-btn:active:not(:disabled),
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Card & row hover smoothness */
+.lp-ql,
+.lp-path-card,
+.stat,
+.sd-stat,
+.sd-appt-card {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.2s ease,
+              box-shadow 0.2s ease,
+              background-color 0.2s ease;
+}
+.lp-ql:hover,
+.stat:hover,
+.sd-stat:hover,
+.sd-appt-card:hover {
+  transform: translateY(-2px);
+}
+
+.lp-test-table tbody tr,
+.table-scroll tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* Subtle stack depth on mobile package deck */
+.lp-pkg-stack .lp-pkg-card.is-stacked {
+  box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.2);
+}
+
+/* Accessibility: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero-copy,
+  .lp-hero-slider,
+  .lp-quicklinks-grid,
+  .lp-path-card,
+  .lp-pkg-grid,
+  .lp-pkg-stack,
+  .lp-tests-table-card,
+  .stat-grid,
+  .sd-stats,
+  .rev-chart-wrap,
+  .panel,
+  .pd-hero,
+  .modal-backdrop,
+  .modal,
+  .lp-mobile-nav {
+    animation: none !important;
+  }
+  .lp-btn-primary,
+  .lp-btn-outline,
+  .lp-btn-ghost,
+  .lp-btn-table,
+  .lp-page-btn,
+  .btn,
+  .lp-ql,
+  .lp-path-card,
+  .stat,
+  .sd-stat,
+  .sd-appt-card,
+  .lp-pkg-stack .lp-pkg-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}
