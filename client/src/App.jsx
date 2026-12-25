@@ -1234,9 +1234,135 @@ function LpFooter() {
   );
 }
 
-// pkg helpers removed
+function HealthPackagesDeck({ packages, navigate, showSavings = false }) {
+  const [isMobile, setIsMobile] = useState(false);
+  const [mobileIndex, setMobileIndex] = useState(0);
+  const [desktopPage, setDesktopPage] = useState(1);
 
+  useEffect(() => {
+    const update = () => setIsMobile(window.innerWidth <= 768);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
+  useEffect(() => {
+    setMobileIndex(0);
+    setDesktopPage(1);
+  }, [packages.length]);
+
+  const safeMobileIndex = Math.min(mobileIndex, Math.max(0, packages.length - 1));
+  const totalDesktopPages = Math.max(1, Math.ceil(packages.length / 4));
+  const safeDesktopPage = Math.min(desktopPage, totalDesktopPages);
+  const desktopStart = (safeDesktopPage - 1) * 4;
+  const visibleDesktopPackages = packages.slice(desktopStart, desktopStart + 4);
+
+  const renderCard = (pkg, stackClass = "", stackStyle = undefined) => (
+    <article
+      key={pkg.id}
+      className={`lp-pkg-card ${stackClass}`}
+      style={stackStyle}
+      aria-hidden={stackClass && stackClass !== "is-active" ? true : undefined}
+    >
+      <div className="lp-pkg-top">
+        <h3>{pkg.name}</h3>
+        <span className="lp-pkg-price">₹{pkg.price}</span>
+      </div>
+      {showSavings && pkg.originalPrice && Number(pkg.originalPrice) > Number(pkg.price) && (
+        <div className="lp-pkg-saving-row">
+          <span className="lp-pkg-mrp">₹{pkg.originalPrice}</span>
+          {pkg.savingPercent && <span className="lp-pkg-save-pill">Save {pkg.savingPercent}%</span>}
+        </div>
+      )}
+      {(pkg.testsIncluded || []).length > 0 && (
+        <ul className="lp-pkg-tests">
+          {(pkg.testsIncluded || []).map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+        </ul>
+      )}
+      {pkg.turnaroundHours && (
+        <p className="lp-pkg-meta">Report in approx. {pkg.turnaroundHours} hours · {pkg.sampleType || "Blood"}</p>
+      )}
+      <button
+        className="lp-btn-primary lp-pkg-btn"
+        onClick={() => navigate("/book", { state: { packageId: pkg.id } })}
+      >
+        Book this package
+      </button>
+    </article>
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        <div className="lp-pkg-stack">
+          {packages.map((pkg, idx) => {
+            const stackClass =
+              idx === safeMobileIndex
+                ? "is-active"
+                : idx < safeMobileIndex
+                  ? "is-stacked"
+                  : "is-upcoming";
+            return renderCard(pkg, stackClass, { zIndex: idx + 1 });
+          })}
+        </div>
+        {packages.length > 1 && (
+          <div className="lp-pagination lp-pagination-simple" aria-label="Health packages navigation">
+            <div className="lp-page-controls">
+              <button
+                type="button"
+                className="lp-page-btn"
+                onClick={() => setMobileIndex((i) => Math.max(0, i - 1))}
+                disabled={safeMobileIndex === 0}
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                className="lp-page-btn"
+                onClick={() => setMobileIndex((i) => Math.min(packages.length - 1, i + 1))}
+                disabled={safeMobileIndex >= packages.length - 1}
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="lp-pkg-grid">
+        {visibleDesktopPackages.map((pkg) => renderCard(pkg))}
+      </div>
+      {totalDesktopPages > 1 && (
+        <div className="lp-pagination lp-pagination-simple" aria-label="Health packages navigation">
+          <div className="lp-page-controls">
+            <button
+              type="button"
+              className="lp-page-btn"
+              onClick={() => setDesktopPage((p) => Math.max(1, p - 1))}
+              disabled={safeDesktopPage === 1}
+            >
+              ← Prev
+            </button>
+            <button
+              type="button"
+              className="lp-page-btn"
+              onClick={() => setDesktopPage((p) => Math.min(totalDesktopPages, p + 1))}
+              disabled={safeDesktopPage === totalDesktopPages}
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 // ----------------------------------------------------
 // Public Home Page
@@ -1250,6 +1376,7 @@ function HomePage() {
   const [loadingTests, setLoadingTests] = useState(true);
   const [loadingPackages, setLoadingPackages] = useState(true);
   const [showAllTests, setShowAllTests] = useState(false);
+
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
@@ -1260,6 +1387,7 @@ function HomePage() {
   );
 
   const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
+
   return (
     <div className="lp-root">
 
@@ -1375,7 +1503,11 @@ function HomePage() {
         {/* ── Health packages ── */}
         <section className="lp-section" id="packages">
           <div className="lp-container">
-            <h2 className="lp-section-heading">Health Packages</h2>
+            <div className="lp-pkg-inner">
+              <div className="lp-pkg-inner-head">
+                <h2 className="lp-section-heading lp-pkg-heading">Health Packages</h2>
+              </div>
+            </div>
             {loadingPackages ? (
               <div className="opd-grid">
                 {[1,2,3,4].map(i => (
@@ -1390,7 +1522,7 @@ function HomePage() {
             ) : packages.length === 0 ? (
               <p className="lp-empty">Packages will be listed here once added by the lab.</p>
             ) : (
-              <OffersPackageDeck packages={packages} navigate={navigate} />
+              <HealthPackagesDeck packages={packages} navigate={navigate} />
             )}
           </div>
         </section>
@@ -2225,6 +2357,7 @@ function PublicInfoPage({ page }) {
   const [query, setQuery] = useState("");
   const [selectedCat, setSelectedCat] = useState("All");
   const [showAllTests, setShowAllTests] = useState(false);
+
   useEffect(() => {
     fetchPublicTests().then(setTests).finally(() => setLoadingTests(false));
     fetchPublicPackages().then(setPackages).finally(() => setLoadingPackages(false));
@@ -2269,9 +2402,6 @@ function PublicInfoPage({ page }) {
     setTimeout(() => setFbDone(false), 4000);
   }
 
-  useEffect(() => {
-  }, [page]);
-
   const config = {
     tests: ["Tests & Prices", "", "lp-tests-inner", "lp-tests-heading"],
     timeline: ["Quality Timeline", "Milestones, EQAS proficiency participation, and automated analyzer calibration logs.", "lp-info-inner", "lp-info-heading"],
@@ -2297,6 +2427,7 @@ function PublicInfoPage({ page }) {
   });
 
   const visibleTests = showAllTests ? filteredTests : filteredTests.slice(0, 6);
+
   const renderContent = () => {
     if (page === "tests") {
       return (
@@ -2404,7 +2535,7 @@ function PublicInfoPage({ page }) {
           ) : packages.length === 0 ? (
             <p className="lp-empty">Packages will be listed here once added by the lab.</p>
           ) : (
-            <OffersPackageDeck packages={packages} navigate={navigate} />
+            <HealthPackagesDeck packages={packages} navigate={navigate} showSavings />
           )}
         </>
       );
@@ -2776,14 +2907,11 @@ function PublicInfoPage({ page }) {
             <span>{title}</span>
           </nav>
 
-          <div className={page === "offers" ? "lp-pkg-header-row" : undefined}>
-            <div className={`lp-pkg-inner ${innerTone}`}>
-              <div className="lp-pkg-inner-head">
-                <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
-                {description && <p className="lp-section-sub">{description}</p>}
-              </div>
+          <div className={`lp-pkg-inner ${innerTone}`}>
+            <div className="lp-pkg-inner-head">
+              <h1 className={`lp-section-heading lp-pkg-heading ${headingTone}`}>{title}</h1>
+              {description && <p className="lp-section-sub">{description}</p>}
             </div>
-
           </div>
 
           {renderContent()}
@@ -4742,10 +4870,15 @@ function PatientPortal() {
 function AccountPage() {
   const { user } = useApp();
   const [d, setD] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    request("/dashboard").then(setD).catch((e) => setErr(e.message));
+    setLoading(true);
+    request("/dashboard")
+      .then(setD)
+      .catch((e) => setErr(e.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const todayRev = ((d?.todayRevenuePaise || 0) / 100).toLocaleString("en-IN");
@@ -4765,6 +4898,13 @@ function AccountPage() {
       <PageTitle eyebrow="ACCOUNT" title="Financial Summary" desc="Revenue and collection data. Only counts appointments marked as Paid." />
       {err && <div className="error">{err}</div>}
 
+      {loading && !d ? (
+        <div className="panel" style={{ padding: "56px 16px" }}>
+          <CircularLoader size={34} />
+        </div>
+      ) : (
+        <>
+      {/* KPI Cards */}
       <div className="stat-grid">
         {stats.map((s) => {
           const Icon = s.icon;
@@ -4813,6 +4953,8 @@ function AccountPage() {
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </>
   );
@@ -4870,7 +5012,6 @@ function Dashboard() {
           Could not load live data — database may be starting up. Refresh in a moment.
         </div>
       )}
-
       {/* ── 4 stat cards ── */}
       <div className="sd-stats">
         {[
@@ -4896,7 +5037,9 @@ function Dashboard() {
       </div>
       <div className="sd-appt-scroll">
         {loading ? (
-          <div className="sd-appt-card sd-appt-skeleton">Loading…</div>
+          <div className="sd-appt-card sd-appt-skeleton">
+            <CircularLoader size={24} />
+          </div>
         ) : (d?.recentAppointments || []).length === 0 ? (
           <div className="sd-appt-card" style={{ color: "#64748b", fontSize: 14, padding: "24px 20px" }}>
             No appointments today yet.
@@ -4926,7 +5069,9 @@ function Dashboard() {
       </div>
       <div className="sd-table-wrap">
         {loading ? (
-          <div className="empty">Loading…</div>
+          <div style={{ padding: "36px 16px" }}>
+            <CircularLoader size={28} />
+          </div>
         ) : (
           <PatientTable rows={d?.recentPatients || []} compact />
         )}
@@ -4980,17 +5125,21 @@ function PatientTable({ rows, compact = false }) {
 
 function Patients() {
   const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [show, setShow] = useState(false);
   const [form, setForm] = useState({ fullName: "", phone: "", gender: "Male", dateOfBirth: "", email: "", address: "" });
   const [error, setError] = useState("");
 
   async function load() {
+    setLoading(true);
     try {
       const data = await request(`/patients?q=${encodeURIComponent(q)}`);
       setRows(data);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -5052,7 +5201,13 @@ function Patients() {
       </div>
 
       <div className="panel">
-        <PatientTable rows={rows} />
+        {loading ? (
+          <div style={{ padding: "48px 16px" }}>
+            <CircularLoader size={32} />
+          </div>
+        ) : (
+          <PatientTable rows={rows} />
+        )}
       </div>
 
       {show && (
@@ -5254,6 +5409,7 @@ function TestSelector({ activeTests, selectedTests, onToggle, onSelectGroup }) {
 function Tests() {
   const [rows, setRows] = useState([]);
   const [packages, setPackages] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("tests"); // "tests" or "packages"
   const [statusFilter, setStatusFilter] = useState("ALL"); // "ALL", "ACTIVE", "INACTIVE"
   const [searchQuery, setSearchQuery] = useState("");
@@ -5288,6 +5444,7 @@ function Tests() {
   });
 
   async function load() {
+    setLoading(true);
     try {
       const [t, p] = await Promise.all([
         request("/tests?all=true"),
@@ -5297,6 +5454,8 @@ function Tests() {
       setPackages(Array.isArray(p) ? p : []);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -5636,7 +5795,11 @@ function Tests() {
         </div>
       </div>
 
-      {activeTab === "tests" ? (
+      {loading ? (
+        <div className="panel" style={{ padding: "48px 16px" }}>
+          <CircularLoader size={32} />
+        </div>
+      ) : activeTab === "tests" ? (
         <div className="panel">
           <div className="table-scroll">
             <table>
@@ -6174,6 +6337,7 @@ function Appointments() {
   const [patients, setPatients] = useState([]);
   const [technicians, setTechnicians] = useState([]);
   const [tests, setTests] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [show, setShow] = useState(false);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [q, setQ] = useState("");
@@ -6182,6 +6346,7 @@ function Appointments() {
   const [msg, setMsg] = useState("");
 
   async function load() {
+    setLoading(true);
     try {
       const [a, p, t, allTests] = await Promise.all([
         request("/appointments"),
@@ -6195,6 +6360,8 @@ function Appointments() {
       setTests(allTests);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -6323,6 +6490,11 @@ function Appointments() {
       </div>
 
       <div className="panel">
+        {loading ? (
+          <div style={{ padding: "48px 16px" }}>
+            <CircularLoader size={32} />
+          </div>
+        ) : (
         <div className="table-scroll">
           <table>
             <thead>
@@ -6429,6 +6601,7 @@ function Appointments() {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {show && (
@@ -6514,6 +6687,7 @@ function Reports() {
   const [patients, setPatients] = useState([]);
   const [tests, setTests] = useState([]);
   const [technicians, setTechnicians] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [show, setShow] = useState(false);
   const [editing, setEditing] = useState(null);
   const [barcodeModalReport, setBarcodeModalReport] = useState(null);
@@ -6529,6 +6703,7 @@ function Reports() {
   });
 
   async function load() {
+    setLoading(true);
     try {
       const [r, p, t, tech] = await Promise.all([
         request("/reports"),
@@ -6542,6 +6717,8 @@ function Reports() {
       setTechnicians(tech);
     } catch (e) {
       setError(e.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -6687,6 +6864,11 @@ function Reports() {
       </div>
 
       <div className="panel">
+        {loading ? (
+          <div style={{ padding: "48px 16px" }}>
+            <CircularLoader size={32} />
+          </div>
+        ) : (
         <div className="table-scroll">
           <table>
             <thead>
@@ -6791,6 +6973,7 @@ function Reports() {
           </table>
           {!filtered.length && <div className="empty">No diagnostic reports found matching the filter.</div>}
         </div>
+        )}
       </div>
 
       {/* Result Entry Editor Modal */}

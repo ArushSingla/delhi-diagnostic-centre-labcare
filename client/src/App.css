@@ -4477,43 +4477,34 @@ tbody tr:last-child td {
 }
 
 /* ── Packages ── */
-.lp-pkg-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
+.lp-pkg-stack {
+  display: grid;
+  position: relative;
+  padding-top: 8px;
 }
-.lp-pkg-header-row .lp-pkg-inner {
-  margin-bottom: 0;
+.lp-pkg-stack .lp-pkg-card {
+  grid-area: 1 / 1;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, box-shadow 0.3s ease;
+  will-change: transform, opacity;
 }
-.lp-pkg-mobile-nav {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+.lp-pkg-stack .lp-pkg-card.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  box-shadow: 0 14px 30px -14px rgba(15, 23, 42, 0.24);
 }
-.lp-pkg-mobile-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: #334155;
-  min-width: 28px;
-  text-align: center;
+.lp-pkg-stack .lp-pkg-card.is-stacked {
+  opacity: 0.92;
+  transform: translateY(-8px) scale(0.975);
+  pointer-events: none;
 }
-@media (max-width: 768px) {
-  .lp-pkg-mobile-nav {
-    display: flex;
-  }
-  .lp-pkg-header-row .lp-pkg-inner {
-    padding: 12px 18px;
-  }
-  .lp-pkg-header-row .lp-pkg-heading {
-    font-size: 23px;
-  }
-  .lp-pagination {
-    display: none;
-  }
+.lp-pkg-stack .lp-pkg-card.is-upcoming {
+  opacity: 0;
+  transform: translateY(24px) scale(0.98);
+  pointer-events: none;
+}
+.lp-pagination-simple {
+  justify-content: center;
 }
 .lp-pkg-inner {
   display: block;
