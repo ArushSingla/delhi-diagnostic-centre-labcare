@@ -6599,10 +6599,19 @@ tbody tr:last-child td {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.7s ease;
+  transform: scale(1.07) translateX(16px);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 .lp-slide.active {
   opacity: 1;
+  transform: scale(1) translateX(0);
+  animation: lpKenBurns 5.4s ease-out forwards;
+}
+@keyframes lpKenBurns {
+  0%   { transform: scale(1) translateX(0); }
+  100% { transform: scale(1.055) translateX(-4px); }
 }
 .lp-slide-dots {
   position: absolute;
@@ -10854,6 +10863,8 @@ video {
     transition: none !important;
   }
   .lp-photo-slider,
+  .lp-slide,
+  .lp-slide.active,
   .lp-btn-primary,
   .lp-btn-outline,
   .lp-btn-ghost,
