@@ -7421,6 +7421,8 @@ function Login({ onLogin, token }) {
   const [regEmailToken, setRegEmailToken] = useState("");
   const [regEmailVerified, setRegEmailVerified] = useState(false);
   const [regOtpBusy, setRegOtpBusy] = useState(false);
+  const [onboardLocating, setOnboardLocating] = useState(false);
+  const [onboardLocMsg, setOnboardLocMsg] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [info, setInfo] = useState("");
@@ -7589,16 +7591,62 @@ function Login({ onLogin, token }) {
         setError("Phone number must be exactly 10 digits.");
         return;
       }
-      if (!address.trim()) {
-        setError("Please enter your address.");
-        return;
-      }
-      if (!ADDRESS_REGEX.test(address)) {
+      if (address.trim() && !ADDRESS_REGEX.test(address)) {
         setError("Address must not exceed 100 words.");
         return;
       }
       setOnboardStep(3);
     }
+  }
+
+  function fetchOnboardLiveLocation() {
+    setOnboardLocMsg("");
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setOnboardLocMsg("Location not supported on this browser.");
+      return;
+    }
+    setOnboardLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const r = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=en`,
+          );
+          if (!r.ok) throw new Error("lookup failed");
+          const data = await r.json();
+          const a = data?.address || {};
+          const parts = [
+            a.house_number,
+            a.road || a.street,
+            a.neighbourhood || a.suburb || a.residential,
+            a.state,
+            a.postcode,
+          ].filter(Boolean);
+          const resolved = parts.length ? parts.join(", ") : data?.display_name || "";
+          const detectedCity = a.city || a.town || a.village || a.county || "";
+          const detectedLandmark = a.amenity || a.suburb || a.neighbourhood || "";
+          if (resolved) setAddress(resolved);
+          if (detectedCity) setCity(detectedCity);
+          if (detectedLandmark && !landmark) setLandmark(detectedLandmark);
+          setOnboardLocMsg("Live location fetched.");
+        } catch {
+          setAddress(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
+          setOnboardLocMsg("Coordinates fetched. You can edit if needed.");
+        } finally {
+          setOnboardLocating(false);
+        }
+      },
+      (geoErr) => {
+        setOnboardLocating(false);
+        if (geoErr?.code === 1) {
+          setOnboardLocMsg("Location permission denied. You can skip or type manually.");
+        } else {
+          setOnboardLocMsg("Could not detect location. You can skip or type manually.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
   }
 
   const fullFormattedAddress = [
@@ -7812,14 +7860,25 @@ function Login({ onLogin, token }) {
                 <label className="onboard-field">
                   <span style={{ display: "flex", justifyContent: "space-between" }}>
                     <span>Address</span>
-                    <small style={{ color: countWords(address) > 100 ? "#dc2626" : "#94a3b8", fontWeight: 400 }}>
-                      {countWords(address)}/100 words
-                    </small>
+                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <button
+                        type="button"
+                        className="lp-loc-btn is-primary"
+                        onClick={fetchOnboardLiveLocation}
+                        disabled={onboardLocating}
+                        style={{ padding: "4px 10px", fontSize: 11.5 }}
+                      >
+                        <MapPin size={12} />
+                        {onboardLocating ? "Detecting..." : "Use live location"}
+                      </button>
+                      <small style={{ color: countWords(address) > 100 ? "#dc2626" : "#94a3b8", fontWeight: 400 }}>
+                        {countWords(address)}/100 words
+                      </small>
+                    </span>
                   </span>
                   <textarea
-                    required
                     rows={3}
-                    placeholder="House no, street"
+                    placeholder="Optional — house no, street or use live location"
                     value={address}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -7840,6 +7899,11 @@ function Login({ onLogin, token }) {
                       outline: "none",
                     }}
                   />
+                  {onboardLocMsg && (
+                    <small style={{ color: "#0f5c63", fontSize: 11.5, marginTop: 4, display: "block" }}>
+                      {onboardLocMsg}
+                    </small>
+                  )}
                 </label>
 
                 <div className="onboard-row-2">
@@ -7938,7 +8002,7 @@ function Login({ onLogin, token }) {
                 disabled={
                   busy ||
                   (onboardStep === 2 &&
-                    (!PHONE_REGEX.test(phone) || !address.trim() || !ADDRESS_REGEX.test(address)))
+                    (!PHONE_REGEX.test(phone) || (address.trim() && !ADDRESS_REGEX.test(address))))
                 }
               >
                 {busy ? "Saving..." : onboardStep < 3 ? "Next" : "Continue"}
