@@ -21,7 +21,7 @@ if (config.smtp.host && config.smtp.user) {
 async function sendMailNow({ to, subject, html }) {
   if (!transporter) {
     console.log(`[COMMUNICATION - EMAIL SIMULATED] To: ${maskEmail(to)}`);
-    return { ok: false, error: "SMTP is not configured on the server (missing SMTP_HOST or SMTP_USER)." };
+    return { ok: false, error: "Could not send OTP email. Please try again later." };
   }
   try {
     await transporter.sendMail({
@@ -36,7 +36,7 @@ async function sendMailNow({ to, subject, html }) {
     console.warn(`[COMMUNICATION - SMTP FAILED] To: ${maskEmail(to)} | ${err.message}`);
     return {
       ok: false,
-      error: `SMTP error: ${err.code || err.responseCode || "SEND_FAILED"} — ${String(err.message || "").slice(0, 120)}`,
+      error: "Could not send OTP email. Please try again later.",
     };
   }
 }
