@@ -18,6 +18,26 @@ if (config.smtp.host && config.smtp.user) {
   });
 }
 
+async function sendMailNow({ to, subject, html }) {
+  if (!transporter) {
+    console.log(`[COMMUNICATION - EMAIL SIMULATED] To: ${maskEmail(to)}`);
+    return false;
+  }
+  try {
+    await transporter.sendMail({
+      from: config.smtp.from,
+      to,
+      subject,
+      html,
+    });
+    console.log(`[COMMUNICATION - EMAIL DELIVERED] To: ${maskEmail(to)}`);
+    return true;
+  } catch (err) {
+    console.warn(`[COMMUNICATION - SMTP FAILED] To: ${maskEmail(to)} | ${err.message}`);
+    return false;
+  }
+}
+
 function sendMailAsync({ to, subject, html }) {
   if (!transporter) {
     console.log(`[COMMUNICATION - EMAIL SIMULATED] To: ${maskEmail(to)}`);
@@ -165,7 +185,7 @@ export const communicationService = {
     `;
 
     console.log(`[COMMUNICATION - AUTH OTP ${purpose} QUEUED] To: ${maskEmail(to)}`);
-    sendMailAsync({ to, subject, html });
-    return { success: true };
+    const delivered = await sendMailNow({ to, subject, html });
+    return { success: delivered };
   },
 };
